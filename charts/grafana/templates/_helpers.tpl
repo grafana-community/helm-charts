@@ -150,7 +150,10 @@ new password and use it.
 {{- if $secret }}
 {{- index $secret "data" "admin-password" }}
 {{- else }}
-{{- (randAlphaNum 40) | b64enc | quote }}
+{{- if not (hasKey .Values "__generatedAdminPassword") }}
+{{- $_ := set .Values "__generatedAdminPassword" ((randAlphaNum 40) | b64enc) }}
+{{- end }}
+{{- .Values.__generatedAdminPassword }}
 {{- end }}
 {{- end }}
 
