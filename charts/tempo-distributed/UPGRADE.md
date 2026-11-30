@@ -21,6 +21,11 @@ Check the following before you upgrade:
   whose image runs as root, with no numeric `runAsUser`, now fails to start with
   `container has runAsNonRoot and image will run as root`. Give such a container its own
   `securityContext.runAsUser`, or set `tempo.podSecurityContext.runAsNonRoot: false`.
+- Container-level seccomp profiles take precedence over pod-level profiles. If you set a custom
+  profile in `tempo.podSecurityContext.seccompProfile`, also set it in
+  `tempo.securityContext.seccompProfile`. For a component-specific profile, set
+  `<component>.containerSecurityContext.seccompProfile` as part of its complete container
+  security context.
 - A component-level `podSecurityContext` or `containerSecurityContext` replaces the `tempo.*`
   value as a whole, as before. If you set one, add `runAsNonRoot` and `seccompProfile` to it
   yourself to get the same result.
