@@ -24,8 +24,25 @@ tempo:
 
 When `memcachedExporter.enabled` is `true`, the `exporter` container of every memcached
 StatefulSet now has liveness and readiness probes on `/metrics`, configured with
-`memcachedExporter.livenessProbe` and `memcachedExporter.readinessProbe`. They are merged and
-disabled like the Tempo probes, for example `memcachedExporter.livenessProbe.enabled: false`.
+`memcachedExporter.livenessProbe` and `memcachedExporter.readinessProbe`. Partial overrides
+inherit the default fields. Set `enabled: false` on either probe to disable it, including from
+an umbrella chart, for example `memcachedExporter.livenessProbe.enabled: false`.
+
+To switch handler types, explicitly clear the default `httpGet` handler:
+
+```yaml
+memcachedExporter:
+  livenessProbe:
+    httpGet: null
+    tcpSocket:
+      port: http-metrics
+```
+
+For an umbrella chart, pass the deletion explicitly with
+`--set tempo-distributed.memcachedExporter.livenessProbe.httpGet=null`. Helm drops a `null`
+set in the parent chart's default `values.yaml`. Use the dependency's alias in place of
+`tempo-distributed` if one is configured.
+
 The memcached pods roll once on upgrade.
 
 ## v3.25 → v3.26
