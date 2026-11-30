@@ -1,20 +1,5 @@
 # Upgrade guide
 
-## v4.2 → v4.3
-
-### memcached liveness probe connects to the client port
-
-The memcached liveness probe ran `pgrep memcached`, which fails on images without `pgrep`, such
-as the Docker Hardened Images (DHI) memcached image. A handler set in `livenessProbe` was added
-next to it instead of replacing it. Each memcached section (`memcached`, `memcachedBloom`,
-`memcachedParquetFooter`, `memcachedFrontendSearch`, `memcachedParquetPage`) now defaults to
-`tcpSocket` on the `client` port, like its readiness probe. The memcached pods restart once on
-upgrade.
-
-If you replaced the command with `livenessProbe.exec`, also set `livenessProbe.tcpSocket: null`,
-or the probe has two handlers. From an umbrella chart, pass it with `-f` or `--set`, because Helm
-drops a `null` set in the parent chart's own `values.yaml`.
-
 ## v4.0 → v4.1
 
 ### The default liveness probe calls `/status/version` instead of `/ready`

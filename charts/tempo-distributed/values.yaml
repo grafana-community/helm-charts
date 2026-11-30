@@ -2786,10 +2786,9 @@ memcached:
     failureThreshold: 6
     successThreshold: 1
 
-  # -- configuration for liveness probe for memcached statefulset
+  # -- configuration for liveness probe for memcached statefulset.
+  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
-    tcpSocket:
-      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
@@ -2929,10 +2928,9 @@ memcachedBloom:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-bloom statefulset
+  # -- configuration for liveness probe for memcached-bloom statefulset.
+  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
-    tcpSocket:
-      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
@@ -3030,10 +3028,9 @@ memcachedParquetFooter:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-parquet-footer statefulset
+  # -- configuration for liveness probe for memcached-parquet-footer statefulset.
+  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
-    tcpSocket:
-      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
@@ -3131,10 +3128,9 @@ memcachedFrontendSearch:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-frontend-search statefulset
+  # -- configuration for liveness probe for memcached-frontend-search statefulset.
+  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
-    tcpSocket:
-      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
@@ -3236,10 +3232,9 @@ memcachedParquetPage:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-parquet-page statefulset
+  # -- configuration for liveness probe for memcached-parquet-page statefulset.
+  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
-    tcpSocket:
-      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
