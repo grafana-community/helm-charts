@@ -1,0 +1,59 @@
+sidecar:
+  plugins:
+    enabled: true
+    initPlugins: true
+    restartPolicy: Always
+    startupProbe:
+      httpGet:
+        path: /healthz
+        port: 8086
+      periodSeconds: 1
+      failureThreshold: 60
+
+extraInitContainers:
+  - name: verify-plugin-synchronization
+    image: docker.io/curlimages/curl:8.23.0
+    command: [sh, -ec, test -s /etc/grafana/provisioning/plugins/native-sidecar.yaml]
+    volumeMounts:
+      - name: sc-plugins-volume
+        mountPath: /etc/grafana/provisioning/plugins
+        readOnly: true
+
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: native-plugins
+      labels:
+        grafana_plugin: "1"
+    data:
+      native-sidecar.yaml: |
+        apiVersion: 1
+        apps: []
+  - |
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: {{ include "grafana.fullname" . }}-plugin-reload-test
+      annotations:
+        helm.sh/hook: test
+        helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: reload-plugins
+          image: docker.io/curlimages/curl:8.23.0
+          command: [sh, -ec]
+          args:
+            - curl --fail --silent --show-error --max-time 30 --user "${REQ_USERNAME}:${REQ_PASSWORD}" --request POST http://{{ include "grafana.fullname" . }}/api/admin/provisioning/plugins/reload
+          env:
+            - name: REQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grafana.fullname" . }}
+                  key: admin-user
+            - name: REQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "grafana.fullname" . }}
+                  key: admin-password
