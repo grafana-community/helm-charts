@@ -1,6 +1,6 @@
 # Upgrade guide
 
-## v4.1 → v4.2
+## v4.2 → v4.3
 
 ### memcached liveness probe connects to the client port
 
