@@ -1534,7 +1534,8 @@ sidecar:
     # Use native sidecar https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/
     # Together with initPlugins, the initContainer replaces the plugins sidecar container.
     # restartPolicy: Always
-    # # only applies to native sidecars
+    # Native sidecars wait for initial synchronization using /healthz on port 8080.
+    # Override the startup probe below; an HTTP probe's port also sets HEALTH_PORT.
     # startupProbe:
     #   httpGet:
     #     path: /healthz

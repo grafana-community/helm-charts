@@ -449,6 +449,7 @@ initContainers:
 {{- end}}
 {{- if and .Values.sidecar.plugins.enabled .Values.sidecar.plugins.initPlugins }}
   {{- $nativeSidecar := eq (.Values.sidecar.plugins.restartPolicy | default "") "Always" }}
+  {{- $healthPort := include "grafana.sidecar.plugins.healthPort" . }}
   - name: {{ include "grafana.name" . }}-init-sc-plugins
     {{- $registry := .Values.global.imageRegistry | default .Values.sidecar.image.registry -}}
     {{- if .Values.sidecar.image.sha }}
@@ -459,15 +460,30 @@ initContainers:
     imagePullPolicy: {{ .Values.sidecar.imagePullPolicy }}
     {{- if .Values.sidecar.plugins.restartPolicy }}
     restartPolicy: {{ .Values.sidecar.plugins.restartPolicy }}
-    {{- with .Values.sidecar.plugins.startupProbe }}
+    {{- if $nativeSidecar }}
     startupProbe:
+      {{- with .Values.sidecar.plugins.startupProbe }}
       {{- toYaml . | nindent 6 }}
+      {{- else }}
+      httpGet:
+        path: /healthz
+        port: {{ $healthPort | trimAll "\"" }}
+      initialDelaySeconds: 5
+      periodSeconds: 5
+      failureThreshold: 60
+      {{- end }}
     {{- end }}
     {{- end }}
     env:
       {{- range $key, $value := .Values.sidecar.plugins.env }}
+      {{- if or (not $nativeSidecar) (ne $key "HEALTH_PORT") }}
       - name: "{{ $key }}"
         value: "{{ $value }}"
+      {{- end }}
+      {{- end }}
+      {{- if $nativeSidecar }}
+      - name: HEALTH_PORT
+        value: {{ $healthPort }}
       {{- end }}
       {{- if .Values.sidecar.plugins.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -530,10 +546,8 @@ initContainers:
         value: {{ .Values.sidecar.plugins.reloadURL }}
       - name: REQ_METHOD
         value: POST
-      {{- if eq .Values.sidecar.plugins.watchMethod "WATCH" }}
       - name: REQ_SKIP_INIT
         value: "true"
-      {{- end }}
       {{- end }}
       {{- if .Values.sidecar.plugins.watchServerTimeout }}
       {{- if ne .Values.sidecar.plugins.watchMethod "WATCH" }}

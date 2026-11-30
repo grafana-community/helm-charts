@@ -1,0 +1,27 @@
+sidecar:
+  plugins:
+    enabled: true
+    initPlugins: true
+    restartPolicy: Always
+    watchMethod: SLEEP
+
+extraInitContainers:
+  - name: verify-plugin-synchronization
+    image: docker.io/curlimages/curl:8.23.0
+    command: [sh, -ec, test -s /etc/grafana/provisioning/plugins/native-sidecar.yaml]
+    volumeMounts:
+      - name: sc-plugins-volume
+        mountPath: /etc/grafana/provisioning/plugins
+        readOnly: true
+
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: native-plugins
+      labels:
+        grafana_plugin: "1"
+    data:
+      native-sidecar.yaml: |
+        apiVersion: 1
+        apps: []
