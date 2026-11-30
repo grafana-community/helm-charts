@@ -1,5 +1,50 @@
 # Upgrade guide
 
+## v4.0 → v4.1
+
+### The default liveness probe calls `/status/version` instead of `/ready`
+
+`defaults.livenessProbe.httpGet.path` is now `/status/version`, which answers as soon as the
+HTTP server is up. `/ready` also fails while a component is healthy but not ready for traffic,
+such as a live-store replaying its WAL and catching up with Kafka, or a query-frontend with no
+querier connected, so the liveness probe restarted those pods. The readiness probe is unchanged and
+still calls `/ready`. If you added a `startupProbe` or raised the liveness `initialDelaySeconds` or
+`failureThreshold` to work around these restarts, you can remove it.
+
+To keep the previous behavior, set the path back at the `tempo` or component level:
+
+```yaml
+tempo:
+  livenessProbe:
+    httpGet:
+      path: /ready
+```
+
+### The memcached exporter sidecar has liveness and readiness probes
+
+When `memcachedExporter.enabled` is `true`, the `exporter` container of every memcached
+StatefulSet now has liveness and readiness probes on `/metrics`, configured with
+`memcachedExporter.livenessProbe` and `memcachedExporter.readinessProbe`. Partial overrides
+inherit the default fields. Set `enabled: false` on either probe to disable it, including from
+an umbrella chart, for example `memcachedExporter.livenessProbe.enabled: false`.
+
+To switch handler types, explicitly clear the default `httpGet` handler:
+
+```yaml
+memcachedExporter:
+  livenessProbe:
+    httpGet: null
+    tcpSocket:
+      port: http-metrics
+```
+
+For an umbrella chart, pass the deletion explicitly with
+`--set tempo-distributed.memcachedExporter.livenessProbe.httpGet=null`. Helm drops a `null`
+set in the parent chart's default `values.yaml`. Use the dependency's alias in place of
+`tempo-distributed` if one is configured.
+
+The memcached pods roll once on upgrade.
+
 ## v3.30 → v4.0
 
 ### Pods run with the `RuntimeDefault` seccomp profile and `runAsNonRoot`
