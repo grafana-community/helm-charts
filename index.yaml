@@ -50152,6 +50152,42 @@ entries:
   tempo-distributed:
   - apiVersion: v2
     appVersion: 3.1.1
+    created: "2026-11-30T12:15:57.476340998Z"
+    dependencies:
+    - alias: grafana-agent-operator
+      condition: metaMonitoring.grafanaAgent.installOperator
+      name: grafana-agent-operator
+      repository: https://grafana.github.io/helm-charts
+      version: 0.5.2
+    - alias: rollout_operator
+      condition: rollout_operator.enabled
+      name: rollout-operator
+      repository: oci://ghcr.io/grafana/helm-charts
+      version: 0.56.0
+    description: Grafana Tempo in MicroService mode
+    digest: f985b818e15f0132c24509bfdb30a9ebb53ae9454e7a761a089241a5386249cf
+    home: https://grafana.com/docs/tempo/latest/
+    icon: https://raw.githubusercontent.com/grafana/tempo/main/cmd/tempo/app/static/tempo-icon.png
+    kubeVersion: ^1.25.0-0
+    maintainers:
+    - email: Ilia.lazebnik@gmail.com
+      name: Ilia Lazebnik
+      url: https://github.com/DrFaust92
+    - email: sheikhabubaker761@gmail.com
+      name: Mohammad Abubaker
+      url: https://github.com/Sheikh-Abubaker
+    - email: quentin.bisson@gmail.com
+      name: Quentin Bisson
+      url: https://github.com/QuentinBisson
+    name: tempo-distributed
+    sources:
+    - https://github.com/grafana/tempo
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/tempo-distributed-4.0.0/tempo-distributed-4.0.0.tgz
+    version: 4.0.0
+  - apiVersion: v2
+    appVersion: 3.1.1
     created: "2026-11-24T02:05:27.479348704Z"
     dependencies:
     - alias: grafana-agent-operator
@@ -67925,4 +67961,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-30T11:31:05.784943317Z"
+generated: "2026-11-30T12:15:57.479683345Z"
