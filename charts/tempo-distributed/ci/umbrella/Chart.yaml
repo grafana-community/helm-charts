@@ -1,6 +1,0 @@
-apiVersion: v2
-name: tempo-probe-umbrella
-version: 0.1.0
-dependencies:
-  - name: tempo-distributed
-    version: "*"
