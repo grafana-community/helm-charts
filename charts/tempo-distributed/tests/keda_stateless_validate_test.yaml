@@ -31,9 +31,17 @@ tests:
 
   - it: fails when gateway KEDA autoscaling has no triggers
     set:
+      gateway.enabled: true
       gateway.autoscaling.enabled: true
       gateway.autoscaling.keda.enabled: true
     asserts:
       - failedTemplate:
           errorMessage: gateway.autoscaling.keda.enabled needs at least one entry in gateway.autoscaling.keda.triggers; KEDA does not create a ScaledObject without triggers, and the HPA is not rendered while KEDA is enabled.
 
+  - it: does not validate KEDA triggers for a disabled gateway
+    set:
+      gateway.enabled: false
+      gateway.autoscaling.enabled: true
+      gateway.autoscaling.keda.enabled: true
+    asserts:
+      - notFailedTemplate: {}

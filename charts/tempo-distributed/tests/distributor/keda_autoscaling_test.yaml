@@ -78,3 +78,63 @@ tests:
       - hasDocuments:
           count: 0
         template: distributor/keda-scaledObject.yaml
+
+  - it: renders KEDA-only annotations when the distributor has none
+    set:
+      distributor.autoscaling.enabled: true
+      distributor.autoscaling.keda.enabled: true
+      distributor.autoscaling.keda.annotations:
+        autoscaling.keda.sh/paused: "true"
+      distributor.autoscaling.keda.triggers:
+        - type: cpu
+          metricType: Utilization
+          metadata:
+            value: "60"
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            autoscaling.keda.sh/paused: "true"
+        template: distributor/keda-scaledObject.yaml
+
+  - it: merges distributor and KEDA annotations, the KEDA value winning on conflicts
+    set:
+      distributor.annotations:
+        team: tracing
+        shared: workload
+      distributor.autoscaling.enabled: true
+      distributor.autoscaling.keda.enabled: true
+      distributor.autoscaling.keda.annotations:
+        autoscaling.keda.sh/paused: "true"
+        shared: keda
+      distributor.autoscaling.keda.triggers:
+        - type: cpu
+          metricType: Utilization
+          metadata:
+            value: "60"
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            team: tracing
+            shared: keda
+            autoscaling.keda.sh/paused: "true"
+        template: distributor/keda-scaledObject.yaml
+
+  - it: templates trigger metadata against the chart context
+    release:
+      namespace: tracing
+    set:
+      distributor.autoscaling.enabled: true
+      distributor.autoscaling.keda.enabled: true
+      distributor.autoscaling.keda.triggers:
+        - type: prometheus
+          metadata:
+            serverAddress: http://prometheus:9090
+            threshold: "10"
+            query: sum(rate(tempo_distributor_spans_received_total{namespace="{{ .Release.Namespace }}"}[1m]))
+    asserts:
+      - equal:
+          path: spec.triggers[0].metadata.query
+          value: sum(rate(tempo_distributor_spans_received_total{namespace="tracing"}[1m]))
+        template: distributor/keda-scaledObject.yaml
