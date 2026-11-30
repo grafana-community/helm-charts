@@ -24,6 +24,10 @@ tests:
       - equal:
           path: spec.template.spec.initContainers[0].name
           value: grafana-init-sc-plugins
+      - notExists:
+          path: spec.template.spec.initContainers[0].startupProbe
+      - notExists:
+          path: spec.template.spec.initContainers[0].restartPolicy
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
@@ -57,3 +61,183 @@ tests:
     asserts:
       - notExists:
           path: spec.template.spec.initContainers
+
+  - it: should run the plugins sidecar only as a native sidecar when initPlugins and restartPolicy Always are set
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: grafana-init-sc-plugins
+      - equal:
+          path: spec.template.spec.initContainers[0].restartPolicy
+          value: Always
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe
+          value:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 60
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HEALTH_PORT
+            value: "8080"
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: METHOD
+            value: WATCH
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: REQ_URL
+            value: http://localhost:3000/api/admin/provisioning/plugins/reload
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: REQ_SKIP_INIT
+            value: "true"
+      - notContains:
+          path: spec.template.spec.containers
+          content:
+            name: grafana-sc-plugins
+          any: true
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: grafana
+
+  - it: should keep the plugins sidecar container when restartPolicy is set without initPlugins
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.restartPolicy: Always
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+      - contains:
+          path: spec.template.spec.containers
+          content:
+            name: grafana-sc-plugins
+          any: true
+
+  - it: should not reload Grafana from the native plugins sidecar when skipReload is true
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.skipReload: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: REQ_URL
+          any: true
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe.httpGet.port
+          value: 8080
+
+  - it: should use the custom HTTP startup probe port for the health listener
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.startupProbe:
+        httpGet:
+          path: /healthz
+          port: 8086
+        periodSeconds: 2
+        failureThreshold: 30
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe
+          value:
+            httpGet:
+              path: /healthz
+              port: 8086
+            periodSeconds: 2
+            failureThreshold: 30
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HEALTH_PORT
+            value: "8086"
+
+  - it: should preserve a custom exec startup probe without adding an HTTP handler
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.startupProbe:
+        exec:
+          command: [sh, -c, test -s /etc/grafana/provisioning/plugins/plugins.yaml]
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe
+          value:
+            exec:
+              command: [sh, -c, test -s /etc/grafana/provisioning/plugins/plugins.yaml]
+
+  - it: should use an explicit health environment port for the default startup probe
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.env.HEALTH_PORT: "9090"
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe.httpGet.port
+          value: 9090
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HEALTH_PORT
+            value: "9090"
+          count: 1
+
+  - it: should prefer the HTTP probe port over the health environment port
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.env.HEALTH_PORT: "9090"
+      sidecar.plugins.startupProbe.httpGet:
+        path: /healthz
+        port: 8086
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HEALTH_PORT
+            value: "8086"
+          count: 1
+      - notContains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: HEALTH_PORT
+            value: "9090"
+
+  - it: should synchronize before Grafana starts in SLEEP mode without an initial reload
+    set:
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+      sidecar.plugins.watchMethod: SLEEP
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].startupProbe.httpGet.port
+          value: 8080
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: METHOD
+            value: SLEEP
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: REQ_SKIP_INIT
+            value: "true"
