@@ -4,6 +4,7 @@ MCP server for Grafana.
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/mcp-grafana>
 
 ## Requirements
