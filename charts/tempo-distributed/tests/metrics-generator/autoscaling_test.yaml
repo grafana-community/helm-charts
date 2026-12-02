@@ -95,7 +95,7 @@ tests:
       metricsGenerator.autoscaling.keda.enabled: true
       metricsGenerator.autoscaling.keda.triggers:
         - type: prometheus
-          metricType: Value
+          metricType: AverageValue
           metadata:
             serverAddress: http://prometheus:9090
             threshold: "1"
@@ -120,7 +120,7 @@ tests:
           path: spec.triggers
           value:
             - type: prometheus
-              metricType: Value
+              metricType: AverageValue
               metadata:
                 serverAddress: http://prometheus:9090
                 threshold: "1"
@@ -132,6 +132,43 @@ tests:
       - notExists:
           path: spec.replicas
         template: metrics-generator/statefulset-metrics-generator.yaml
+
+  - it: renders KEDA-only annotations on the ScaledObject
+    set:
+      metricsGenerator.autoscaling.enabled: true
+      metricsGenerator.autoscaling.keda.enabled: true
+      metricsGenerator.autoscaling.keda.annotations:
+        autoscaling.keda.sh/paused: "true"
+      metricsGenerator.autoscaling.keda.triggers:
+        - type: cpu
+          metricType: AverageValue
+          metadata:
+            value: 500m
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            autoscaling.keda.sh/paused: "true"
+        template: metrics-generator/keda-scaledObject-metrics-generator.yaml
+
+  - it: templates trigger metadata against the chart context
+    release:
+      namespace: tracing
+    set:
+      metricsGenerator.autoscaling.enabled: true
+      metricsGenerator.autoscaling.keda.enabled: true
+      metricsGenerator.autoscaling.keda.triggers:
+        - type: prometheus
+          metricType: AverageValue
+          metadata:
+            serverAddress: http://prometheus:9090
+            threshold: "1"
+            query: min(vector(12)) and on() up{namespace="{{ .Release.Namespace }}"}
+    asserts:
+      - equal:
+          path: spec.triggers[0].metadata.query
+          value: min(vector(12)) and on() up{namespace="tracing"}
+        template: metrics-generator/keda-scaledObject-metrics-generator.yaml
 
   - it: renders nothing while the metrics-generator is disabled
     set:

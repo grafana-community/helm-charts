@@ -287,7 +287,7 @@ metricsGenerator:
       #     value: 500m
       # Prometheus, with a query that returns the desired replica count itself:
       # - type: prometheus
-      #   metricType: Value
+      #   metricType: AverageValue
       #   metadata:
       #     serverAddress: "http://<prometheus-host>:9090"
       #     threshold: "1"
