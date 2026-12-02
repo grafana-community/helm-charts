@@ -4,6 +4,7 @@ Grafana Tempo in MicroService mode
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/tempo>
 
 ## Requirements
