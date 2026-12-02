@@ -4,6 +4,7 @@ The leading tool for querying and visualizing time series and metrics.
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/grafana>
 
 ## Requirements
