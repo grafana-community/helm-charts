@@ -96,7 +96,9 @@ tempo:
   podAnnotations: {}
   # -- The number of old ReplicaSets to retain to allow rollback
   revisionHistoryLimit: 10
-  # -- SecurityContext holds container-level security attributes and common container settings
+  # -- SecurityContext holds container-level security attributes and common container settings.
+  # Applies to every Tempo container, the gateway, memcached and the memcached exporter.
+  # A component-level `containerSecurityContext` replaces it as a whole.
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
@@ -106,9 +108,16 @@ tempo:
       drop:
         - ALL
     readOnlyRootFilesystem: true
-  # -- podSecurityContext holds pod-level security attributes and common container settings
+    seccompProfile:
+      type: RuntimeDefault
+  # -- podSecurityContext holds pod-level security attributes and common container settings.
+  # Applies to every Tempo pod, the gateway and memcached.
+  # A component-level `podSecurityContext` replaces it as a whole.
   podSecurityContext:
     fsGroup: 1000
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
   # -- Structured tempo configuration
   structuredConfig: {}
   # -- Memberlist service configuration.
@@ -179,9 +188,12 @@ defaults:
   # `tempo.livenessProbe` and `<component>.livenessProbe` are deep-merged over it, in that order.
   # A handler (`httpGet`, `tcpSocket`, `exec`, `grpc`) set at a higher level replaces an inherited handler of a different type.
   # Set `enabled: false` at any level to disable the probe; a higher level can set `enabled: true` to restore it.
+  # It calls `/status/version`, which answers as soon as the HTTP server is up, rather than `/ready`, because `/ready`
+  # also fails while a component is healthy but not ready for traffic: a live-store replaying its WAL and catching up
+  # with Kafka, or a query-frontend with no querier connected. A liveness probe on `/ready` restarts those pods instead.
   livenessProbe:
     httpGet:
-      path: /ready
+      path: /status/version
       port: http-metrics
     initialDelaySeconds: 60
     timeoutSeconds: 5
@@ -229,8 +241,57 @@ metricsGenerator:
   kind: Deployment
   # -- Annotations for the metrics-generator StatefulSet
   annotations: {}
-  # -- Number of replicas for the metrics-generator
+  # -- Number of replicas for the metrics-generator. Ignored when `autoscaling.enabled` is true.
   replicas: 1
+  # Autoscaling for the metrics-generator, through an HPA or a KEDA ScaledObject (pick one).
+  # With Kafka ingestion (Tempo 3), every metrics-generator consumes whole Kafka partitions, so
+  # replicas above the partition count stay idle: keep `maxReplicas` at or below it, or use a KEDA
+  # Prometheus trigger that caps the result at the partition count.
+  autoscaling:
+    # -- Enable autoscaling for the metrics-generator. Requires `hpa.enabled` or `keda.enabled`.
+    enabled: false
+    # -- Minimum autoscaling replicas for the metrics-generator
+    minReplicas: 1
+    # -- Maximum autoscaling replicas for the metrics-generator
+    maxReplicas: 3
+    # -- Autoscaling via HPA object
+    hpa:
+      enabled: false
+      # -- Autoscaling behavior configuration for the metrics-generator
+      behavior: {}
+      # -- Target CPU utilisation percentage for the metrics-generator
+      targetCPUUtilizationPercentage: 100
+      # -- Target memory utilisation percentage for the metrics-generator
+      targetMemoryUtilizationPercentage:
+    # -- Autoscaling via keda/ScaledObject
+    keda:
+      # requires https://keda.sh/
+      enabled: false
+      annotations: {}
+      #   scaledobject.keda.sh/transfer-hpa-ownership: "true" # Use to transfer an existing HPA ownership to this ScaledObject
+      #   autoscaling.keda.sh/paused: "true"                  # Use to pause autoscaling of objects explicitly
+      pollingInterval: null        # Optional. Default: 30 seconds
+      cooldownPeriod: null         # Optional. Default: 300 seconds
+      initialCooldownPeriod: null  # Optional. Default: 0 seconds
+      # Optional. Section to specify advanced options, see backendWorker.autoscaling.keda.advanced
+      advanced: {}
+      fallback: {}
+      #   failureThreshold: null # Mandatory if fallback section is included
+      #   replicas: null         # Mandatory if fallback section is included
+      # -- List of autoscaling triggers for the metrics-generator. At least one is required.
+      triggers: []
+      # CPU, as in Tempo's jsonnet (`metrics_generator.keda.target_cpu`):
+      # - type: cpu
+      #   metricType: AverageValue
+      #   metadata:
+      #     value: 500m
+      # Prometheus, with a query that returns the desired replica count itself:
+      # - type: prometheus
+      #   metricType: AverageValue
+      #   metadata:
+      #     serverAddress: "http://<prometheus-host>:9090"
+      #     threshold: "1"
+      #     query: <desired replica count, capped at the Kafka partition count>
   # -- hostAliases to add
   hostAliases: []
   #  - ip: 1.2.3.4
@@ -719,8 +780,10 @@ backendScheduler:
           block_retention: 48h
           # Duration to keep blocks that have been compacted elsewhere
           compacted_block_retention: 1h
-          # -- The time between compaction cycles
-          compaction_cycle: 30s
+          # `compaction_cycle` and `max_time_per_tenant` are no longer rendered by default. Tempo only
+          # read them in the ring-based compaction loop, which no component starts since Tempo 3.0;
+          # the backend-scheduler and backend-workers do not use them. Set them here only if you run an
+          # image that still needs them.
           # -- Blocks in this time window will be compacted together
           compaction_window: 1h
           # -- Maximum size of a compacted block in bytes
@@ -731,8 +794,6 @@ backendScheduler:
           max_block_bytes: 107374182400
           # -- Maximum number of traces in a compacted block. WARNING: Deprecated. Use max_block_bytes instead.
           max_compaction_objects: 6000000
-          # -- The maximum amount of time to spend compacting a single tenant before moving to the next
-          max_time_per_tenant: 5m
           # -- Number of tenants to process in parallel during retention
           retention_concurrency: 10
         # -- Maximum number of compaction jobs to create per tenant
@@ -1616,7 +1677,12 @@ queryFrontend:
       # max_result_limit: 262144 maximum number of results returned by search requests
     # -- Trace by ID lookup configuration
     trace_by_id:
-      # -- The number of shards to split a trace by ID query into.
+      # -- Number of blocks per shard of a trace by ID query (Tempo 3.1+). The number of shards follows
+      # the number of blocks in the queried time range, capped by `max_outstanding_per_tenant`. Unset
+      # uses Tempo's default of 30. Set to 0 to use the fixed `query_shards` instead.
+      blocks_per_shard: null
+      # -- Fixed number of shards to split a trace by ID query into. Since Tempo 3.1 it only applies
+      # when `blocks_per_shard` is 0.
       query_shards: 50
     metrics:
       # -- The number of concurrent jobs to execute when querying the backend.
@@ -2117,11 +2183,15 @@ config: |
         compaction:
           block_retention: {{ .Values.backendScheduler.config.provider.compaction.compaction.block_retention }}
           compacted_block_retention: {{ .Values.backendScheduler.config.provider.compaction.compaction.compacted_block_retention }}
-          compaction_cycle: {{ .Values.backendScheduler.config.provider.compaction.compaction.compaction_cycle }}
+          {{- with .Values.backendScheduler.config.provider.compaction.compaction.compaction_cycle }}
+          compaction_cycle: {{ . }}
+          {{- end }}
           compaction_window: {{ .Values.backendScheduler.config.provider.compaction.compaction.compaction_window }}
           max_block_bytes: {{ .Values.backendScheduler.config.provider.compaction.compaction.max_block_bytes }}
           max_compaction_objects: {{ .Values.backendScheduler.config.provider.compaction.compaction.max_compaction_objects }}
-          max_time_per_tenant: {{ .Values.backendScheduler.config.provider.compaction.compaction.max_time_per_tenant }}
+          {{- with .Values.backendScheduler.config.provider.compaction.compaction.max_time_per_tenant }}
+          max_time_per_tenant: {{ . }}
+          {{- end }}
           retention_concurrency: {{ .Values.backendScheduler.config.provider.compaction.compaction.retention_concurrency }}
         max_jobs_per_tenant: {{ .Values.backendScheduler.config.provider.compaction.max_jobs_per_tenant }}
         min_input_blocks: {{ .Values.backendScheduler.config.provider.compaction.min_input_blocks }}
@@ -2285,7 +2355,12 @@ config: |
       max_result_limit: {{ . }}
       {{- end }}
     trace_by_id:
-      query_shards: {{ .Values.queryFrontend.config.trace_by_id.query_shards }}
+      {{- with .Values.queryFrontend.config.trace_by_id }}
+      {{- if not (kindIs "invalid" .blocks_per_shard) }}
+      blocks_per_shard: {{ .blocks_per_shard }}
+      {{- end }}
+      query_shards: {{ .query_shards }}
+      {{- end }}
     metrics:
       concurrent_jobs:  {{ .Values.queryFrontend.config.metrics.concurrent_jobs }}
       target_bytes_per_job:  {{ .Values.queryFrontend.config.metrics.target_bytes_per_job }}
@@ -2791,6 +2866,24 @@ memcachedExporter:
   resources: {}
   # -- Additional CLI args for the memcached exporter
   extraArgs: []
+  # -- Liveness probe for the memcached exporter container. Set `enabled: false` to disable it.
+  livenessProbe:
+    httpGet:
+      path: /metrics
+      port: http-metrics
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  # -- Readiness probe for the memcached exporter container. Set `enabled: false` to disable it.
+  readinessProbe:
+    httpGet:
+      path: /metrics
+      port: http-metrics
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
 
 # -- Configuration for a dedicated memcached cluster for the bloom cache role.
 # When enabled, bloom cache is served by its own memcached StatefulSet.

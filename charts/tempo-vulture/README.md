@@ -4,6 +4,7 @@ Grafana Tempo Vulture - A tool to monitor Tempo performance.
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/tempo>
 
 ## Requirements
@@ -41,6 +42,13 @@ helm delete RELEASE-NAME
 See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?chart=tempo-vulture).
 
 ## Upgrading
+
+### To 0.17.0
+
+The new `prometheusRule` values can create a PrometheusRule with two alerts on the vulture's
+own metrics: `TempoVultureHighErrorRate`, the same expression as in the upstream tempo-mixin,
+and `TempoVultureNotReporting`, which fires when no vulture metrics are scraped. It is off by
+default, so nothing changes on upgrade.
 
 ### To 0.16.0
 
