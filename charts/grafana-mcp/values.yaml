@@ -339,7 +339,7 @@ tests:
       # -- The Docker repository
       repository: bats/bats
       # -- Image tag
-      tag: 1.11.1
+      tag: 1.14.0
 
 # -- Resource requests and limits
 resources: {}
