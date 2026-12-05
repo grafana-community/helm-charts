@@ -8673,7 +8673,7 @@ memcached:
     # -- Memcached Docker image repository
     repository: library/memcached
     # -- Memcached Docker image tag
-    tag: 1.6.45-alpine
+    tag: 1.6.46-alpine
     # -- Memcached Docker image pull policy
     pullPolicy: IfNotPresent
   # @schema skipProperties:true;additionalProperties:true
