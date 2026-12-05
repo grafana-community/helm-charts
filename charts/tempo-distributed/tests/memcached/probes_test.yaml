@@ -1,0 +1,108 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: memcached probes
+templates:
+  - memcached/statefulset-memcached.yaml
+  - memcached/statefulset-memcached-bloom.yaml
+  - memcached/statefulset-memcached-parquet-footer.yaml
+  - memcached/statefulset-memcached-frontend-search.yaml
+  - memcached/statefulset-memcached-parquet-page.yaml
+
+tests:
+  # The liveness probe runs `pgrep memcached` unless livenessProbe sets a handler. Images
+  # without pgrep, such as the Docker Hardened Images memcached image, set another one.
+  - it: checks memcached liveness with pgrep by default
+    template: memcached/statefulset-memcached.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
+          value:
+            exec:
+              command:
+                - pgrep
+                - memcached
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+            successThreshold: 1
+
+  - it: checks liveness with pgrep by default on every per-role memcached cluster
+    set:
+      memcachedBloom.enabled: true
+      memcachedParquetFooter.enabled: true
+      memcachedFrontendSearch.enabled: true
+      memcachedParquetPage.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
+          value:
+            command:
+              - pgrep
+              - memcached
+        template: memcached/statefulset-memcached-bloom.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
+          value:
+            command:
+              - pgrep
+              - memcached
+        template: memcached/statefulset-memcached-parquet-footer.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
+          value:
+            command:
+              - pgrep
+              - memcached
+        template: memcached/statefulset-memcached-frontend-search.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
+          value:
+            command:
+              - pgrep
+              - memcached
+        template: memcached/statefulset-memcached-parquet-page.yaml
+
+  - it: replaces pgrep when livenessProbe.tcpSocket is set
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe.tcpSocket.port: client
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
+          value:
+            tcpSocket:
+              port: client
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+            successThreshold: 1
+
+  - it: replaces the pgrep command when livenessProbe.exec is set
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe.exec.command: [/bin/true]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
+          value:
+            exec:
+              command: [/bin/true]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+            successThreshold: 1
+
+  - it: replaces pgrep on a per-role memcached cluster that sets a handler
+    template: memcached/statefulset-memcached-bloom.yaml
+    set:
+      memcachedBloom.enabled: true
+      memcachedBloom.livenessProbe.tcpSocket.port: client
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+          value:
+            port: client
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
