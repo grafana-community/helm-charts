@@ -4,6 +4,7 @@ Helm chart for Grafana Loki supporting monolithic, simple scalable, and microser
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/loki>
 * <https://grafana.com/oss/loki/>
 * <https://grafana.com/docs/loki/latest/>
