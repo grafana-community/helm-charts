@@ -319,6 +319,18 @@ sensitiveKeys:
 {{- $healthPort | quote -}}
 {{- end -}}
 
+{{- define "grafana.sidecar.plugins.healthPort" -}}
+{{- $healthPort := .Values.sidecar.plugins.env.HEALTH_PORT | default 8080 -}}
+{{- with .Values.sidecar.plugins.startupProbe -}}
+  {{- with .httpGet -}}
+    {{- with .port -}}
+      {{- $healthPort = . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $healthPort | quote -}}
+{{- end -}}
+
 {{/*
 Convert a Kubernetes memory quantity string to MiB (integer).
 Accepts Ti, Gi, Mi, Ki binary SI and T, G, M, K decimal SI suffixes,

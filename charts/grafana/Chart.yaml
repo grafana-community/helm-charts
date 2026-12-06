@@ -1,6 +1,6 @@
 apiVersion: v2
 name: grafana
-version: 14.7.0
+version: 14.8.0
 # renovate: docker=docker.io/grafana/grafana
 appVersion: 13.3.2
 kubeVersion: "^1.25.0-0"
@@ -8,8 +8,8 @@ description: The leading tool for querying and visualizing time series and metri
 home: https://grafana.com
 icon: https://artifacthub.io/image/b4fed1a7-6c8f-4945-b99d-096efa3e4116
 sources:
-  - https://github.com/grafana/grafana
   - https://github.com/grafana-community/helm-charts
+  - https://github.com/grafana/grafana
 annotations:
   "artifacthub.io/license": Apache-2.0
   "artifacthub.io/links": |

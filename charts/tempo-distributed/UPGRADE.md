@@ -1,5 +1,96 @@
 # Upgrade guide
 
+## v4.0 → v4.1
+
+### The default liveness probe calls `/status/version` instead of `/ready`
+
+`defaults.livenessProbe.httpGet.path` is now `/status/version`, which answers as soon as the
+HTTP server is up. `/ready` also fails while a component is healthy but not ready for traffic,
+such as a live-store replaying its WAL and catching up with Kafka, or a query-frontend with no
+querier connected, so the liveness probe restarted those pods. The readiness probe is unchanged and
+still calls `/ready`. If you added a `startupProbe` or raised the liveness `initialDelaySeconds` or
+`failureThreshold` to work around these restarts, you can remove it.
+
+To keep the previous behavior, set the path back at the `tempo` or component level:
+
+```yaml
+tempo:
+  livenessProbe:
+    httpGet:
+      path: /ready
+```
+
+### The memcached exporter sidecar has liveness and readiness probes
+
+When `memcachedExporter.enabled` is `true`, the `exporter` container of every memcached
+StatefulSet now has liveness and readiness probes on `/metrics`, configured with
+`memcachedExporter.livenessProbe` and `memcachedExporter.readinessProbe`. Partial overrides
+inherit the default fields. Set `enabled: false` on either probe to disable it, including from
+an umbrella chart, for example `memcachedExporter.livenessProbe.enabled: false`.
+
+To switch handler types, explicitly clear the default `httpGet` handler:
+
+```yaml
+memcachedExporter:
+  livenessProbe:
+    httpGet: null
+    tcpSocket:
+      port: http-metrics
+```
+
+For an umbrella chart, pass the deletion explicitly with
+`--set tempo-distributed.memcachedExporter.livenessProbe.httpGet=null`. Helm drops a `null`
+set in the parent chart's default `values.yaml`. Use the dependency's alias in place of
+`tempo-distributed` if one is configured.
+
+The memcached pods roll once on upgrade.
+
+## v3.30 → v4.0
+
+### Pods run with the `RuntimeDefault` seccomp profile and `runAsNonRoot`
+
+`tempo.podSecurityContext` now sets `runAsNonRoot: true` and `seccompProfile.type: RuntimeDefault`
+next to `fsGroup: 1000`, and `tempo.securityContext` adds `seccompProfile.type: RuntimeDefault`.
+Together with the existing container defaults, the pods of every Tempo component, the gateway,
+memcached and the memcached exporter now pass the `restricted`
+[Pod Security Standard](https://kubernetes.io/docs/concepts/security/pod-security-standards/).
+The UID, GID and `fsGroup` stay at 1000, so the ownership of existing volumes does not change.
+
+**Upgrading to 4.0 rolls every Tempo, gateway and memcached pod once**, because the pod templates
+change.
+
+Check the following before you upgrade:
+
+- The pod-level `runAsNonRoot: true` also applies to containers that have no security context of
+  their own, such as `initContainers` and `extraContainers` you add to a component. A container
+  whose image runs as root, with no numeric `runAsUser`, now fails to start with
+  `container has runAsNonRoot and image will run as root`. Give such a container its own
+  `securityContext.runAsUser`, or set `tempo.podSecurityContext.runAsNonRoot: false`.
+- Container-level seccomp profiles take precedence over pod-level profiles. If you set a custom
+  profile in `tempo.podSecurityContext.seccompProfile`, also set it in
+  `tempo.securityContext.seccompProfile`. For a component-specific profile, set
+  `<component>.containerSecurityContext.seccompProfile` as part of its complete container
+  security context.
+- A component-level `podSecurityContext` or `containerSecurityContext` replaces the `tempo.*`
+  value as a whole, as before. If you set one, add `runAsNonRoot` and `seccompProfile` to it
+  yourself to get the same result.
+- The gateway, memcached and the memcached exporter only read `tempo.podSecurityContext` and
+  `tempo.securityContext`.
+- The opt-in parts of the chart are not covered yet and still fail the `restricted` profile: the
+  `helm test` integration pod (`tests.integration.enabled`), the StatefulSet recreate hook Job
+  (`enableStatefulSetRecreationForSizeChange`) and the `grafana-agent-operator` subchart
+  (`metaMonitoring.grafanaAgent.installOperator`).
+- To keep the previous behaviour, set the new fields to `null`:
+
+  ```yaml
+  tempo:
+    podSecurityContext:
+      runAsNonRoot: null
+      seccompProfile: null
+    securityContext:
+      seccompProfile: null
+  ```
+
 ## v3.25 → v3.26
 
 ### memcached no longer receives `global.extraArgs`
