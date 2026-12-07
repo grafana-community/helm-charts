@@ -1,0 +1,66 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: memcached container probes
+templates:
+  - memcached/statefulset-memcached.yaml
+  - memcached/statefulset-memcached-bloom.yaml
+  - memcached/statefulset-memcached-parquet-footer.yaml
+  - memcached/statefulset-memcached-frontend-search.yaml
+  - memcached/statefulset-memcached-parquet-page.yaml
+
+tests:
+  - it: defaults memcached livenessProbe to TCP client like loki
+    template: memcached/statefulset-memcached.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe
+          value:
+            tcpSocket:
+              port: client
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.tcpSocket.port
+          value: client
+
+  - it: renders a user-provided memcached livenessProbe without injecting pgrep
+    set:
+      memcached.livenessProbe:
+        tcpSocket:
+          port: client
+        periodSeconds: 20
+    template: memcached/statefulset-memcached.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].livenessProbe.exec
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: client
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.periodSeconds
+          value: 20
+
+  - it: defaults per-role memcached clusters to the same TCP liveness probe
+    set:
+      memcachedBloom.enabled: true
+      memcachedParquetFooter.enabled: true
+      memcachedFrontendSearch.enabled: true
+      memcachedParquetPage.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: client
+        template: memcached/statefulset-memcached-bloom.yaml
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: client
+        template: memcached/statefulset-memcached-parquet-footer.yaml
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: client
+        template: memcached/statefulset-memcached-frontend-search.yaml
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.tcpSocket.port
+          value: client
+        template: memcached/statefulset-memcached-parquet-page.yaml

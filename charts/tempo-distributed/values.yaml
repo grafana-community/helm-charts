@@ -2901,11 +2901,12 @@ memcached:
   # -- configuration for liveness probe for memcached statefulset.
   # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
+    tcpSocket:
+      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
-    successThreshold: 1
+    failureThreshold: 3
 
 memcachedExporter:
   # -- Specifies whether the Memcached Exporter should be enabled
@@ -3043,11 +3044,12 @@ memcachedBloom:
   # -- configuration for liveness probe for memcached-bloom statefulset.
   # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
+    tcpSocket:
+      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
-    successThreshold: 1
+    failureThreshold: 3
 
 # -- Configuration for a dedicated memcached cluster for the parquet-footer cache role.
 # When enabled, parquet-footer cache is served by its own memcached StatefulSet.
@@ -3143,11 +3145,12 @@ memcachedParquetFooter:
   # -- configuration for liveness probe for memcached-parquet-footer statefulset.
   # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
+    tcpSocket:
+      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
-    successThreshold: 1
+    failureThreshold: 3
 
 # -- Configuration for a dedicated memcached cluster for the frontend-search cache role.
 # When enabled, frontend-search cache is served by its own memcached StatefulSet.
@@ -3243,11 +3246,12 @@ memcachedFrontendSearch:
   # -- configuration for liveness probe for memcached-frontend-search statefulset.
   # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
+    tcpSocket:
+      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
-    successThreshold: 1
+    failureThreshold: 3
 
 # -- Configuration for a dedicated memcached cluster for the parquet-page cache role.
 # When enabled, parquet-page cache is served by its own memcached StatefulSet.
@@ -3347,11 +3351,12 @@ memcachedParquetPage:
   # -- configuration for liveness probe for memcached-parquet-page statefulset.
   # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
+    tcpSocket:
+      port: client
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
-    failureThreshold: 6
-    successThreshold: 1
+    failureThreshold: 3
 
 metaMonitoring:
   # ServiceMonitor configuration
