@@ -2807,7 +2807,7 @@ memcached:
     # -- Optional list of imagePullSecrets. Overrides `global.image.pullSecrets`
     pullSecrets: []
     # -- Memcached Docker image repository
-    repository: memcached
+    repository: library/memcached
     # -- Memcached Docker image tag
     tag: 1.6.46-alpine
     # -- Memcached Docker image pull policy
