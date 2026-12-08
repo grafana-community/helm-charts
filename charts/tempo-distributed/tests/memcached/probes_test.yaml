@@ -21,6 +21,9 @@ tests:
             timeoutSeconds: 5
             failureThreshold: 6
             successThreshold: 1
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].readinessProbe.tcpSocket.port
+          value: client
 
   - it: checks liveness with TCP by default on every per-role memcached cluster
     set:
@@ -50,32 +53,33 @@ tests:
             port: client
         template: memcached/statefulset-memcached-parquet-page.yaml
 
-  - it: renders an explicit TCP handler without a duplicate fallback
+  - it: preserves an explicit TCP port and timing without a duplicate fallback
     template: memcached/statefulset-memcached.yaml
     set:
-      memcached.livenessProbe.tcpSocket.port: client
+      memcached.livenessProbe.tcpSocket.port: 11212
+      memcached.livenessProbe.periodSeconds: 20
     asserts:
       - equal:
           path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
           value:
             tcpSocket:
-              port: client
+              port: 11212
             initialDelaySeconds: 30
-            periodSeconds: 10
+            periodSeconds: 20
             timeoutSeconds: 5
             failureThreshold: 6
             successThreshold: 1
 
-  - it: replaces the TCP fallback when livenessProbe.exec is set
+  - it: supports opting into pgrep without clearing a default handler
     template: memcached/statefulset-memcached.yaml
     set:
-      memcached.livenessProbe.exec.command: [/bin/true]
+      memcached.livenessProbe.exec.command: [pgrep, memcached]
     asserts:
       - equal:
           path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
           value:
             exec:
-              command: [/bin/true]
+              command: [pgrep, memcached]
             initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
@@ -94,3 +98,93 @@ tests:
             port: client
       - notExists:
           path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec
+
+  - it: preserves pgrep overrides on every per-role memcached cluster
+    set:
+      memcachedBloom.enabled: true
+      memcachedBloom.livenessProbe.exec.command: [pgrep, memcached]
+      memcachedParquetFooter.enabled: true
+      memcachedParquetFooter.livenessProbe.exec.command: [pgrep, memcached]
+      memcachedFrontendSearch.enabled: true
+      memcachedFrontendSearch.livenessProbe.exec.command: [pgrep, memcached]
+      memcachedParquetPage.enabled: true
+      memcachedParquetPage.livenessProbe.exec.command: [pgrep, memcached]
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec.command
+          value: [pgrep, memcached]
+        template: memcached/statefulset-memcached-bloom.yaml
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+        template: memcached/statefulset-memcached-bloom.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec.command
+          value: [pgrep, memcached]
+        template: memcached/statefulset-memcached-parquet-footer.yaml
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+        template: memcached/statefulset-memcached-parquet-footer.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec.command
+          value: [pgrep, memcached]
+        template: memcached/statefulset-memcached-frontend-search.yaml
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+        template: memcached/statefulset-memcached-frontend-search.yaml
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.exec.command
+          value: [pgrep, memcached]
+        template: memcached/statefulset-memcached-parquet-page.yaml
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+        template: memcached/statefulset-memcached-parquet-page.yaml
+
+  - it: preserves an HTTP handler without adding TCP
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe.httpGet:
+        path: /health
+        port: 8080
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.httpGet
+          value:
+            path: /health
+            port: 8080
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+
+  - it: preserves a gRPC handler without adding TCP
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe.grpc.port: 9090
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.grpc.port
+          value: 9090
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe.tcpSocket
+
+  - it: uses TCP when only timing fields are overridden
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe.failureThreshold: 10
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
+          value:
+            tcpSocket:
+              port: client
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 10
+            successThreshold: 1
+
+  - it: omits liveness when disabled with null
+    template: memcached/statefulset-memcached.yaml
+    set:
+      memcached.livenessProbe: null
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "memcached")].livenessProbe
