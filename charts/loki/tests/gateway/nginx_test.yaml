@@ -30,7 +30,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["nginx.conf"]
-          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 64k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 32;\n    keepalive_requests 1000;\n    keepalive_time 1m;\n    keepalive_timeout 60s;\n  \}'
+          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 64k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 32;\n    keepalive_time 1m;\n    keepalive_timeout 60s;\n  \}'
       - matchRegex:
           path: data["nginx.conf"]
           pattern: 'upstream loki_ingester \{'
@@ -142,17 +142,15 @@ tests:
       gateway.nginxConfig.upstreamKeepalive:
         enabled: true
         connections: 64
-        requests: 500
         time: 30s
         timeout: 45s
-        zoneSize: 128k
       loki.tenants:
         - name: tenant-a
           password: secret
     asserts:
       - matchRegex:
           path: data["nginx.conf"]
-          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 128k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 64;\n    keepalive_requests 500;\n    keepalive_time 30s;\n    keepalive_timeout 45s;\n  \}'
+          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 64k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 64;\n    keepalive_time 30s;\n    keepalive_timeout 45s;\n  \}'
       - matchRegex:
           path: data["nginx.conf"]
           pattern: 'proxy_set_header X-Scope-OrgID \$remote_user;\n\s+proxy_set_header Connection "";\n\s+proxy_pass\s+https://loki_distributor;'

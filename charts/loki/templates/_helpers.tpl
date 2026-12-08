@@ -638,118 +638,8 @@ http {
     ""        "noop=";            # When header is empty, set noop=
     default   $http_x_query_tags; # Otherwise, preserve the original value
   }
-  {{- $namespace := include "loki.namespace" . }}
-  {{- $backendHost := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
-  {{- $readHost := include "loki.resourceName" (dict "ctx" . "component" "read") }}
-  {{- $writeHost := include "loki.resourceName" (dict "ctx" . "component" "write") }}
-
-  {{- $httpSchema := .Values.gateway.nginxConfig.schema }}
-
-  {{- $writeUrl    := printf "%s://%s.%s.svc.%s:%s" $httpSchema $writeHost   $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $readUrl     := printf "%s://%s.%s.svc.%s:%s" $httpSchema $readHost    $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $backendUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $backendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-  {{- if .Values.gateway.nginxConfig.customWriteUrl }}
-  {{- $writeUrl  = .Values.gateway.nginxConfig.customWriteUrl }}
-  {{- end }}
-  {{- if .Values.gateway.nginxConfig.customReadUrl }}
-  {{- $readUrl = .Values.gateway.nginxConfig.customReadUrl }}
-  {{- end }}
-  {{- if .Values.gateway.nginxConfig.customBackendUrl }}
-  {{- $backendUrl = .Values.gateway.nginxConfig.customBackendUrl }}
-  {{- end }}
-
-  {{- $monolithicHost := include "loki.fullname" . }}
-  {{- $monolithicUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-  {{- $distributorHost := include "loki.resourceName" (dict "ctx" . "component" "distributor") }}
-  {{- $ingesterHost := include "loki.resourceName" (dict "ctx" . "component" "ingester") }}
-  {{- $queryFrontendHost := include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}
-  {{- $indexGatewayHost := include "loki.resourceName" (dict "ctx" . "component" "index-gateway") }}
-  {{- $rulerHost := include "loki.resourceName" (dict "ctx" . "component" "ruler") }}
-  {{- $compactorHost := include "loki.resourceName" (dict "ctx" . "component" "compactor") }}
-  {{- $querySchedulerHost := include "loki.resourceName" (dict "ctx" . "component" "query-scheduler") }}
-  {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier") }}
-
-  {{- $distributorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $distributorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $ingesterUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $ingesterHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $queryFrontendUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $queryFrontendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $indexGatewayUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $indexGatewayHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $rulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $rulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $compactorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $compactorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $querySchedulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querySchedulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-  {{- $querierUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querierHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-  {{- $distributorUpstream := "loki_distributor" }}
-  {{- $ingesterUpstream := "loki_ingester" }}
-  {{- $queryFrontendUpstream := "loki_query_frontend" }}
-  {{- $indexGatewayUpstream := "loki_index_gateway" }}
-  {{- $rulerUpstream := "loki_ruler" }}
-  {{- $compactorUpstream := "loki_compactor" }}
-  {{- $querySchedulerUpstream := "loki_query_scheduler" }}
-  {{- $querierUpstream := "loki_querier" }}
-  {{- $upstreams := list
-    (dict "name" $distributorUpstream "url" $distributorUrl)
-    (dict "name" $ingesterUpstream "url" $ingesterUrl)
-    (dict "name" $queryFrontendUpstream "url" $queryFrontendUrl)
-    (dict "name" $indexGatewayUpstream "url" $indexGatewayUrl)
-    (dict "name" $rulerUpstream "url" $rulerUrl)
-    (dict "name" $compactorUpstream "url" $compactorUrl)
-    (dict "name" $querySchedulerUpstream "url" $querySchedulerUrl)
-  }}
-  {{- if .Values.loki.ui.gateway.enabled }}
-  {{- $upstreams = append $upstreams (dict "name" $querierUpstream "url" $querierUrl) }}
-  {{- end }}
-
-  {{- if eq (include "loki.deployment.isMonolithic" .) "true" }}
-  {{- $distributorUrl = $monolithicUrl }}
-  {{- $ingesterUrl = $monolithicUrl }}
-  {{- $queryFrontendUrl = $monolithicUrl }}
-  {{- $indexGatewayUrl = $monolithicUrl }}
-  {{- $rulerUrl = $monolithicUrl }}
-  {{- $compactorUrl = $monolithicUrl }}
-  {{- $querySchedulerUrl = $monolithicUrl }}
-  {{- $querierUrl = $monolithicUrl }}
-  {{- $distributorUpstream = "loki_monolithic" }}
-  {{- $ingesterUpstream = "loki_monolithic" }}
-  {{- $queryFrontendUpstream = "loki_monolithic" }}
-  {{- $indexGatewayUpstream = "loki_monolithic" }}
-  {{- $rulerUpstream = "loki_monolithic" }}
-  {{- $compactorUpstream = "loki_monolithic" }}
-  {{- $querySchedulerUpstream = "loki_monolithic" }}
-  {{- $querierUpstream = "loki_monolithic" }}
-  {{- $upstreams = list (dict "name" "loki_monolithic" "url" $monolithicUrl) }}
-  {{- else if eq (include "loki.deployment.isScalable" .) "true" }}
-  {{- $distributorUrl = $writeUrl }}
-  {{- $ingesterUrl = $writeUrl }}
-  {{- $queryFrontendUrl = $readUrl }}
-  {{- $querierUrl = $readUrl }}
-  {{- $indexGatewayUrl = $backendUrl }}
-  {{- $rulerUrl = $backendUrl }}
-  {{- $compactorUrl = $backendUrl }}
-  {{- $querySchedulerUrl = $backendUrl }}
-  {{- $distributorUpstream = "loki_write" }}
-  {{- $ingesterUpstream = "loki_write" }}
-  {{- $queryFrontendUpstream = "loki_read" }}
-  {{- $querierUpstream = "loki_read" }}
-  {{- $indexGatewayUpstream = "loki_backend" }}
-  {{- $rulerUpstream = "loki_backend" }}
-  {{- $compactorUpstream = "loki_backend" }}
-  {{- $querySchedulerUpstream = "loki_backend" }}
-  {{- $upstreams = list
-    (dict "name" "loki_write" "url" $writeUrl)
-    (dict "name" "loki_read" "url" $readUrl)
-    (dict "name" "loki_backend" "url" $backendUrl)
-  }}
-  {{- end }}
   {{- if .Values.gateway.nginxConfig.upstreamKeepalive.enabled }}
-    {{- range $upstreams }}
-      {{- $block := include "loki.nginxUpstreamBlock" (dict "ctx" $ "name" .name "url" .url) }}
-      {{- if $block }}
-
-{{ $block | indent 2 }}
-      {{- end }}
-    {{- end }}
+  {{- include "loki.nginxUpstreams" . }}
   {{- end }}
 
   server {
@@ -796,12 +686,74 @@ http {
     ########################################################
     # Configure backend targets
 
+    {{- $namespace := include "loki.namespace" . }}
+    {{- $backendHost := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
+    {{- $readHost := include "loki.resourceName" (dict "ctx" . "component" "read") }}
+    {{- $writeHost := include "loki.resourceName" (dict "ctx" . "component" "write") }}
+
+    {{- $httpSchema := .Values.gateway.nginxConfig.schema }}
+
+    {{- $writeUrl    := printf "%s://%s.%s.svc.%s:%s" $httpSchema $writeHost   $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $readUrl     := printf "%s://%s.%s.svc.%s:%s" $httpSchema $readHost    $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $backendUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $backendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+
+    {{- if .Values.gateway.nginxConfig.customWriteUrl }}
+    {{- $writeUrl  = .Values.gateway.nginxConfig.customWriteUrl }}
+    {{- end }}
+    {{- if .Values.gateway.nginxConfig.customReadUrl }}
+    {{- $readUrl = .Values.gateway.nginxConfig.customReadUrl }}
+    {{- end }}
+    {{- if .Values.gateway.nginxConfig.customBackendUrl }}
+    {{- $backendUrl = .Values.gateway.nginxConfig.customBackendUrl }}
+    {{- end }}
+
+    {{- $monolithicHost := include "loki.fullname" . }}
+    {{- $monolithicUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+
+    {{- $distributorHost := include "loki.resourceName" (dict "ctx" . "component" "distributor") }}
+    {{- $ingesterHost := include "loki.resourceName" (dict "ctx" . "component" "ingester") }}
+    {{- $queryFrontendHost := include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}
+    {{- $indexGatewayHost := include "loki.resourceName" (dict "ctx" . "component" "index-gateway") }}
+    {{- $rulerHost := include "loki.resourceName" (dict "ctx" . "component" "ruler") }}
+    {{- $compactorHost := include "loki.resourceName" (dict "ctx" . "component" "compactor") }}
+    {{- $querySchedulerHost := include "loki.resourceName" (dict "ctx" . "component" "query-scheduler") }}
+    {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier") }}
+
+    {{- $distributorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $distributorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) -}}
+    {{- $ingesterUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $ingesterHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $queryFrontendUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $queryFrontendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $indexGatewayUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $indexGatewayHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $rulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $rulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $compactorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $compactorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $querySchedulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querySchedulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+    {{- $querierUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querierHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+
+    {{- if eq (include "loki.deployment.isMonolithic" .) "true"}}
+    {{- $distributorUrl = $monolithicUrl }}
+    {{- $ingesterUrl = $monolithicUrl }}
+    {{- $queryFrontendUrl = $monolithicUrl }}
+    {{- $indexGatewayUrl = $monolithicUrl }}
+    {{- $rulerUrl = $monolithicUrl }}
+    {{- $compactorUrl = $monolithicUrl }}
+    {{- $querySchedulerUrl = $monolithicUrl }}
+    {{- $querierUrl = $monolithicUrl }}
+    {{- else if eq (include "loki.deployment.isScalable" .) "true"}}
+    {{- $distributorUrl = $writeUrl }}
+    {{- $ingesterUrl = $writeUrl }}
+    {{- $queryFrontendUrl = $readUrl }}
+    {{- $querierUrl = $readUrl }}
+    {{- $indexGatewayUrl = $backendUrl }}
+    {{- $rulerUrl = $backendUrl }}
+    {{- $compactorUrl = $backendUrl }}
+    {{- $querySchedulerUrl = $backendUrl }}
+    {{- end -}}
+
     {{- if .Values.loki.ui.gateway.enabled }}
     location ^~ /ui {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $querierUpstream "url" $querierUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "querier" "url" $querierUrl) | nindent 6 }}
     }
     {{- end }}
 
@@ -810,25 +762,25 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $distributorUpstream "url" $distributorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/push {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $distributorUpstream "url" $distributorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /distributor/ring {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $distributorUpstream "url" $distributorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /otlp/v1/logs {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $distributorUpstream "url" $distributorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
 
     # Ingester
@@ -836,13 +788,13 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $ingesterUpstream "url" $ingesterUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
     location ^~ /ingester/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $ingesterUpstream "url" $ingesterUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
     location = /ingester {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
@@ -856,7 +808,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $ingesterUpstream "url" $ingesterUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # MemberListKV
@@ -864,7 +816,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $ingesterUpstream "url" $ingesterUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # Ruler
@@ -872,43 +824,43 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /api/prom/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location ^~ /api/prom/rules/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /loki/api/v1/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location ^~ /loki/api/v1/rules/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /prometheus/api/v1/alerts {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /prometheus/api/v1/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $rulerUpstream "url" $rulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
 
     # Compactor
@@ -916,19 +868,19 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $compactorUpstream "url" $compactorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/delete {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $compactorUpstream "url" $compactorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/cache/generation_numbers {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $compactorUpstream "url" $compactorUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
 
     # IndexGateway
@@ -936,7 +888,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $indexGatewayUpstream "url" $indexGatewayUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "index-gateway" "url" $indexGatewayUrl) | nindent 6 }}
     }
 
     # QueryScheduler
@@ -944,7 +896,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $querySchedulerUpstream "url" $querySchedulerUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-scheduler" "url" $querySchedulerUrl) | nindent 6 }}
     }
 
     # Config
@@ -952,7 +904,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $ingesterUpstream "url" $ingesterUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # QueryFrontend, Querier
@@ -962,7 +914,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $queryFrontendUpstream "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
     }
     location = /loki/api/v1/tail {
       proxy_set_header Upgrade $http_upgrade;
@@ -970,13 +922,13 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $queryFrontendUpstream "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
     }
     location ^~ /api/prom/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $queryFrontendUpstream "url" $queryFrontendUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl) | nindent 6 }}
     }
     location = /api/prom {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
@@ -990,7 +942,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      {{- include "loki.nginxProxyPass" (dict "ctx" . "upstream" $queryFrontendUpstream "url" $queryFrontendUrl) | nindent 6 }}
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl) | nindent 6 }}
     }
     location = /loki/api/v1 {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}

@@ -5656,21 +5656,12 @@
                                     "description": "Enable NGINX upstream HTTP/1.1 keepalive connection pooling",
                                     "type": "boolean"
                                 },
-                                "requests": {
-                                    "description": "Maximum number of requests served through one keepalive connection before closing it",
-                                    "type": "integer",
-                                    "minimum": 1
-                                },
                                 "time": {
                                     "description": "Maximum time during which requests can be processed through one keepalive connection (bounds stickiness across ClusterIP backend scale-outs)",
                                     "type": "string"
                                 },
                                 "timeout": {
                                     "description": "Timeout during which an idle keepalive connection to an upstream server stays open (should be lower than Loki's HTTP server idle timeout)",
-                                    "type": "string"
-                                },
-                                "zoneSize": {
-                                    "description": "Shared memory zone size allocated per upstream block for dynamic DNS resolution (`resolve`)",
                                     "type": "string"
                                 }
                             }
