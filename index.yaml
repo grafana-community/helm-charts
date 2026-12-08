@@ -24164,6 +24164,45 @@ entries:
           url: https://github.com/grafana/mcp-grafana
     apiVersion: v2
     appVersion: 2.5.0
+    created: "2026-12-08T13:56:14.440168443Z"
+    description: MCP server for Grafana.
+    digest: f34c6ab0e8a1b2c5c595690b2359a9f663171c1624748bf2e4ad0ddacfb5bf8c
+    home: https://grafana.com
+    icon: https://artifacthub.io/image/b4fed1a7-6c8f-4945-b99d-096efa3e4116
+    keywords:
+    - monitoring
+    - mcp
+    kubeVersion: ^1.25.0-0
+    maintainers:
+    - email: sheikhabubaker761@gmail.com
+      name: Mohammad Abubaker
+      url: https://github.com/Sheikh-Abubaker
+    - email: github@jkroepke.de
+      name: Jan-Otto Kröpke
+      url: https://github.com/jkroepke
+    - email: avivguiser@gmail.com
+      name: Aviv Guiser
+      url: https://github.com/KyriosGN0
+    - email: quentin.bisson@gmail.com
+      name: Quentin Bisson
+      url: https://github.com/QuentinBisson
+    name: grafana-mcp
+    sources:
+    - https://github.com/grafana-community/helm-charts
+    - https://github.com/grafana/mcp-grafana
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/grafana-mcp-0.42.0/grafana-mcp-0.42.0.tgz
+    version: 0.42.0
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/grafana-community/helm-charts
+        - name: Upstream Project
+          url: https://github.com/grafana/mcp-grafana
+    apiVersion: v2
+    appVersion: 2.5.0
     created: "2026-12-04T08:44:39.050157891Z"
     description: MCP server for Grafana.
     digest: 542dad36cdf61b71734760591fdaec6379d20d27e6bc536927fc3b9283f016e2
@@ -68628,4 +68667,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-08T13:51:02.249873931Z"
+generated: "2026-12-08T13:56:14.442046639Z"
