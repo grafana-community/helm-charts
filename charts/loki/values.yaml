@@ -1718,6 +1718,25 @@ gateway:
     customBackendUrl: null
     # -- Allows overriding the DNS resolver address nginx will use.
     resolver: ""
+    # -- Upstream HTTP/1.1 keepalive connection pool settings.
+    # When enabled, NGINX proxies backend targets through named `upstream` blocks with
+    # `zone` and `resolve` (requires NGINX >= 1.27.3, included by default) and clears the
+    # `Connection` header on non-WebSocket routes so backend TCP sockets are reused.
+    upstreamKeepalive:
+      # -- Enable NGINX upstream HTTP/1.1 keepalive connection pooling
+      enabled: false
+      # @schema minimum:1
+      # -- Maximum number of idle keepalive connections to each upstream kept open per NGINX worker process
+      connections: 32
+      # @schema minimum:1
+      # -- Maximum number of requests served through one keepalive connection before closing it
+      requests: 1000
+      # -- Maximum time during which requests can be processed through one keepalive connection (bounds stickiness across ClusterIP backend scale-outs)
+      time: 1m
+      # -- Timeout during which an idle keepalive connection to an upstream server stays open (should be lower than Loki's HTTP server idle timeout)
+      timeout: 60s
+      # -- Shared memory zone size allocated per upstream block for dynamic DNS resolution (`resolve`)
+      zoneSize: 64k
     # -- Config file contents for Nginx. Passed through the `tpl` function to allow templating
     # @default -- See values.yaml
     file: |

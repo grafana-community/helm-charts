@@ -74,6 +74,55 @@ priorityClassName: {{ $pcn }}
 {{- $url -}}
 {{- end }}
 
+{{/* Render an NGINX upstream block with keepalive pooling when the target URL has no path. */}}
+{{- define "loki.nginxUpstreamBlock" -}}
+{{- $ctx := .ctx -}}
+{{- $name := .name -}}
+{{- $ka := $ctx.Values.gateway.nginxConfig.upstreamKeepalive -}}
+{{- $parsedUrl := urlParse .url -}}
+{{- $scheme := get $parsedUrl "scheme" -}}
+{{- $path := get $parsedUrl "path" -}}
+{{- if and (has $scheme (list "http" "https")) (has $path (list "" "/")) -}}
+  {{- $authority := get $parsedUrl "host" -}}
+  {{- $hostname := get $parsedUrl "hostname" -}}
+  {{- $serverAddr := $authority -}}
+  {{- if not (regexMatch ":[0-9]+$" $authority) -}}
+    {{- $defaultPort := ternary "443" "80" (eq $scheme "https") -}}
+    {{- $serverAddr = printf "%s:%s" $authority $defaultPort -}}
+  {{- end -}}
+  {{- $isIp := or (regexMatch "^[0-9]+(\\.[0-9]+){3}$" $hostname) (contains ":" $hostname) -}}
+upstream {{ $name }} {
+  {{- if not $isIp }}
+  zone {{ $name }} {{ $ka.zoneSize }};
+  {{- end }}
+  server {{ $serverAddr }}{{ if not $isIp }} resolve{{ end }};
+  keepalive {{ $ka.connections }};
+  keepalive_requests {{ $ka.requests }};
+  keepalive_time {{ $ka.time }};
+  keepalive_timeout {{ $ka.timeout }};
+}
+{{- end -}}
+{{- end }}
+
+{{/* Render NGINX proxy_pass directives for a gateway location (named upstream when keepalive is active, variable fallback otherwise). */}}
+{{- define "loki.nginxProxyPass" -}}
+{{- $ctx := .ctx -}}
+{{- $ka := $ctx.Values.gateway.nginxConfig.upstreamKeepalive -}}
+{{- $parsedUrl := urlParse .url -}}
+{{- $scheme := get $parsedUrl "scheme" -}}
+{{- $path := get $parsedUrl "path" -}}
+{{- $useUpstream := and $ka.enabled (has $scheme (list "http" "https")) (has $path (list "" "/")) -}}
+{{- if $useUpstream -}}
+{{- if not .websocket -}}
+proxy_set_header Connection "";
+{{ end -}}
+proxy_pass       {{ $scheme }}://{{ .upstream }};
+{{- else -}}
+set $backend     "{{ .url }}";
+proxy_pass       $backend$request_uri;
+{{- end -}}
+{{- end }}
+
 {{/* Render one Envoy identity-to-tenant Lua table body. */}}
 {{- define "loki.gatewayEnvoyLuaMap" -}}
 {{- $ctx := .ctx -}}

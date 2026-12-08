@@ -1,0 +1,158 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: gateway nginx upstream keepalive
+templates:
+  - gateway/configmap.yaml
+
+set:
+  gateway.enabled: true
+  gateway.type: nginx
+
+tests:
+  - it: should preserve variable-based proxy_pass without upstream blocks by default
+    set:
+      deploymentMode: Distributed
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'set \$backend\s+"http://RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100";\n\s+proxy_pass\s+\$backend\$request_uri;'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'proxy_set_header Connection "";'
+
+  - it: should render named keepalive upstreams and Connection header in Distributed mode
+    set:
+      deploymentMode: Distributed
+      gateway.nginxConfig.upstreamKeepalive.enabled: true
+      loki.ui.gateway.enabled: false
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 64k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 32;\n    keepalive_requests 1000;\n    keepalive_time 1m;\n    keepalive_timeout 60s;\n  \}'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_ingester \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_query_frontend \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_index_gateway \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_ruler \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_compactor \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_query_scheduler \{'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_querier \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location = /loki/api/v1/push \{[^\}]*proxy_set_header Connection "";\n\s+proxy_pass\s+http://loki_distributor;\n\s+\}'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /loki/api/v1/ \{[^\}]*proxy_set_header X-Query-Tags "[^"]*";\n\s+proxy_set_header Connection "";\n\s+proxy_pass\s+http://loki_query_frontend;\n\s+\}'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location = /loki/api/v1/tail \{\n\s+proxy_set_header Upgrade \$http_upgrade;\n\s+proxy_set_header Connection "upgrade";[^\}]*proxy_pass\s+http://loki_query_frontend;\n\s+\}'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location = /loki/api/v1/tail \{[^\}]*proxy_set_header Connection "";'
+
+  - it: should include loki_querier upstream in Distributed mode when UI gateway is enabled
+    set:
+      deploymentMode: Distributed
+      gateway.nginxConfig.upstreamKeepalive.enabled: true
+      loki.ui.gateway.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_querier \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui \{[\s\S]*?proxy_set_header Connection "";\n\s+proxy_pass\s+http://loki_querier;\n\s+\}'
+
+  - it: should emit a single loki_monolithic upstream in SingleBinary mode
+    set:
+      deploymentMode: SingleBinary
+      gateway.nginxConfig.upstreamKeepalive.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_monolithic \{\n\s+zone loki_monolithic 64k;\n\s+server RELEASE-NAME-loki\.NAMESPACE\.svc\.cluster\.local:3100 resolve;'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_(distributor|write|read|backend) \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'proxy_pass\s+http://loki_monolithic;'
+
+  - it: should emit write, read, and backend upstreams in SimpleScalable mode
+    set:
+      deploymentMode: SimpleScalable
+      gateway.nginxConfig.upstreamKeepalive.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_write \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_read \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_backend \{'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_(distributor|monolithic) \{'
+
+  - it: should handle custom URLs with default ports, IP literals, and path fallbacks
+    set:
+      deploymentMode: SimpleScalable
+      gateway.nginxConfig.upstreamKeepalive.enabled: true
+      gateway.nginxConfig.customWriteUrl: https://loki-write.example.com
+      gateway.nginxConfig.customReadUrl: http://10.0.0.5:3100
+      gateway.nginxConfig.customBackendUrl: http://proxy.example.com:8080/loki
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_write \{\n\s+zone loki_write 64k;\n\s+server loki-write\.example\.com:443 resolve;'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'proxy_pass\s+https://loki_write;'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_read \{\n\s+server 10\.0\.0\.5:3100;\n\s+keepalive 32;'
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'upstream loki_backend \{'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'set \$backend\s+"http://proxy\.example\.com:8080/loki";\n\s+proxy_pass\s+\$backend\$request_uri;'
+
+  - it: should apply custom upstreamKeepalive tuning settings and keep Connection header with tenants
+    set:
+      deploymentMode: Distributed
+      gateway.nginxConfig.schema: https
+      gateway.nginxConfig.upstreamKeepalive:
+        enabled: true
+        connections: 64
+        requests: 500
+        time: 30s
+        timeout: 45s
+        zoneSize: 128k
+      loki.tenants:
+        - name: tenant-a
+          password: secret
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: '  upstream loki_distributor \{\n    zone loki_distributor 128k;\n    server RELEASE-NAME-loki-distributor\.NAMESPACE\.svc\.cluster\.local:3100 resolve;\n    keepalive 64;\n    keepalive_requests 500;\n    keepalive_time 30s;\n    keepalive_timeout 45s;\n  \}'
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'proxy_set_header X-Scope-OrgID \$remote_user;\n\s+proxy_set_header Connection "";\n\s+proxy_pass\s+https://loki_distributor;'

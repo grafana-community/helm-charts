@@ -5642,6 +5642,38 @@
                         "ssl": {
                             "description": "Whether ssl should be appended to the listen directive of the server block or not.",
                             "type": "boolean"
+                        },
+                        "upstreamKeepalive": {
+                            "description": "Upstream HTTP/1.1 keepalive connection pool settings. When enabled, NGINX proxies backend targets through named `upstream` blocks with `zone` and `resolve` (requires NGINX \u003e= 1.27.3, included by default) and clears the `Connection` header on non-WebSocket routes so backend TCP sockets are reused.",
+                            "type": "object",
+                            "properties": {
+                                "connections": {
+                                    "description": "Maximum number of idle keepalive connections to each upstream kept open per NGINX worker process",
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "enabled": {
+                                    "description": "Enable NGINX upstream HTTP/1.1 keepalive connection pooling",
+                                    "type": "boolean"
+                                },
+                                "requests": {
+                                    "description": "Maximum number of requests served through one keepalive connection before closing it",
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "time": {
+                                    "description": "Maximum time during which requests can be processed through one keepalive connection (bounds stickiness across ClusterIP backend scale-outs)",
+                                    "type": "string"
+                                },
+                                "timeout": {
+                                    "description": "Timeout during which an idle keepalive connection to an upstream server stays open (should be lower than Loki's HTTP server idle timeout)",
+                                    "type": "string"
+                                },
+                                "zoneSize": {
+                                    "description": "Shared memory zone size allocated per upstream block for dynamic DNS resolution (`resolve`)",
+                                    "type": "string"
+                                }
+                            }
                         }
                     }
                 },
