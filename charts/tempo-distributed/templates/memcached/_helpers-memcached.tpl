@@ -141,10 +141,8 @@ spec:
           {{- with $.memcachedConfig.livenessProbe }}
           livenessProbe:
             {{- if not (or .exec .tcpSocket .httpGet .grpc) }}
-            exec:
-              command:
-                - pgrep
-                - memcached
+            tcpSocket:
+              port: client
             {{- end }}
             {{- toYaml . | nindent 12 }}
           {{- end }}

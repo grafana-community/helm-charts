@@ -2899,7 +2899,7 @@ memcached:
     successThreshold: 1
 
   # -- configuration for liveness probe for memcached statefulset.
-  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3041,7 +3041,7 @@ memcachedBloom:
     failureThreshold: 6
     successThreshold: 1
   # -- configuration for liveness probe for memcached-bloom statefulset.
-  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3141,7 +3141,7 @@ memcachedParquetFooter:
     failureThreshold: 6
     successThreshold: 1
   # -- configuration for liveness probe for memcached-parquet-footer statefulset.
-  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3241,7 +3241,7 @@ memcachedFrontendSearch:
     failureThreshold: 6
     successThreshold: 1
   # -- configuration for liveness probe for memcached-frontend-search statefulset.
-  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3345,7 +3345,7 @@ memcachedParquetPage:
     failureThreshold: 6
     successThreshold: 1
   # -- configuration for liveness probe for memcached-parquet-page statefulset.
-  # It runs `pgrep memcached` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
