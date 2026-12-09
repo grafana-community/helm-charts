@@ -638,6 +638,9 @@ http {
     ""        "noop=";            # When header is empty, set noop=
     default   $http_x_query_tags; # Otherwise, preserve the original value
   }
+  {{- if .Values.gateway.nginxConfig.upstreamKeepalive.enabled }}
+  {{- include "loki.nginxUpstreams" . }}
+  {{- end }}
 
   server {
     {{- if .Values.gateway.nginxConfig.ssl }}
@@ -750,8 +753,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $querierUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "querier" "url" $querierUrl) | nindent 6 }}
     }
     {{- end }}
 
@@ -760,29 +762,25 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $distributorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/push {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $distributorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /distributor/ring {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $distributorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
     location = /otlp/v1/logs {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $distributorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "distributor" "url" $distributorUrl) | nindent 6 }}
     }
 
     # Ingester
@@ -790,15 +788,13 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
     location ^~ /ingester/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
     location = /ingester {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
@@ -812,8 +808,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # MemberListKV
@@ -821,8 +816,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # Ruler
@@ -830,50 +824,43 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /api/prom/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location ^~ /api/prom/rules/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /loki/api/v1/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location ^~ /loki/api/v1/rules/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /prometheus/api/v1/alerts {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
     location = /prometheus/api/v1/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ruler" "url" $rulerUrl) | nindent 6 }}
     }
 
     # Compactor
@@ -881,22 +868,19 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $compactorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/delete {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $compactorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
     location = /loki/api/v1/cache/generation_numbers {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $compactorUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "compactor" "url" $compactorUrl) | nindent 6 }}
     }
 
     # IndexGateway
@@ -904,8 +888,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $indexGatewayUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "index-gateway" "url" $indexGatewayUrl) | nindent 6 }}
     }
 
     # QueryScheduler
@@ -913,8 +896,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $querySchedulerUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-scheduler" "url" $querySchedulerUrl) | nindent 6 }}
     }
 
     # Config
@@ -922,8 +904,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "ingester" "url" $ingesterUrl) | nindent 6 }}
     }
 
     # QueryFrontend, Querier
@@ -933,8 +914,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $queryFrontendUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
     }
     location = /loki/api/v1/tail {
       proxy_set_header Upgrade $http_upgrade;
@@ -942,15 +922,13 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $queryFrontendUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl "websocket" true) | nindent 6 }}
     }
     location ^~ /api/prom/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $queryFrontendUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl) | nindent 6 }}
     }
     location = /api/prom {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
@@ -964,8 +942,7 @@ http {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
       {{- end }}
-      set $backend     "{{ $queryFrontendUrl }}";
-      proxy_pass       $backend$request_uri;
+      {{- include "loki.nginxProxyPass" (dict "ctx" . "target" "query-frontend" "url" $queryFrontendUrl) | nindent 6 }}
     }
     location = /loki/api/v1 {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
