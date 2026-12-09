@@ -3536,7 +3536,7 @@ gateway:
     # -- The gateway image repository
     repository: nginx/nginx-unprivileged
     # -- The gateway image tag
-    tag: 1.31.10-alpine3.24
+    tag: 1.31.11-alpine3.24
     # -- The gateway image pull policy
     pullPolicy: IfNotPresent
   # -- The name of the PriorityClass for gateway pods
