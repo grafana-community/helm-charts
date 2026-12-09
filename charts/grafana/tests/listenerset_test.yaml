@@ -1,0 +1,78 @@
+suite: listenerset
+templates:
+  - templates/listenerset.yaml
+tests:
+  - it: should not render a ListenerSet by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: should render a ListenerSet
+    set:
+      listenerSet:
+        main:
+          enabled: true
+          parentRef:
+            name: my-gateway
+            namespace: default
+          listeners:
+            - name: https
+              port: 443
+              protocol: HTTPS
+              hostname: grafana.example.com
+    asserts:
+      - isKind:
+          of: ListenerSet
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-grafana
+      - equal:
+          path: spec.parentRef.name
+          value: my-gateway
+      - equal:
+          path: spec.listeners[0].hostname
+          value: grafana.example.com
+  - it: should template the parentRef and the listeners
+    set:
+      domain: my-env-name
+      listenerSet:
+        main:
+          enabled: true
+          parentRef:
+            name: my-gateway
+            namespace: "{{ .Release.Namespace }}"
+          listeners:
+            - name: https
+              port: 443
+              protocol: HTTPS
+              hostname: 'grafana.{{ .Values.domain | replace "-" "." }}.example.com'
+              tls:
+                certificateRefs:
+                  - name: "{{ .Release.Name }}-tls"
+    release:
+      name: my-release
+      namespace: monitoring
+    asserts:
+      - equal:
+          path: spec.parentRef.namespace
+          value: monitoring
+      - equal:
+          path: spec.listeners[0].hostname
+          value: grafana.my.env.name.example.com
+      - equal:
+          path: spec.listeners[0].tls.certificateRefs[0].name
+          value: my-release-tls
+  - it: should suffix the name of additional ListenerSets
+    set:
+      listenerSet:
+        other:
+          enabled: true
+          parentRef:
+            name: my-gateway
+          listeners:
+            - name: http
+              port: 80
+              protocol: HTTP
+    asserts:
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-grafana-other
