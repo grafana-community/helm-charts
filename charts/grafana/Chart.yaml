@@ -1,6 +1,6 @@
 apiVersion: v2
 name: grafana
-version: 14.9.0
+version: 15.0.0
 # renovate: docker=docker.io/grafana/grafana
 appVersion: 13.4.0
 kubeVersion: "^1.25.0-0"
