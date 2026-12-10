@@ -2807,7 +2807,7 @@ memcached:
     # -- Optional list of imagePullSecrets. Overrides `global.image.pullSecrets`
     pullSecrets: []
     # -- Memcached Docker image repository
-    repository: memcached
+    repository: library/memcached
     # -- Memcached Docker image tag
     tag: 1.6.46-alpine
     # -- Memcached Docker image pull policy
@@ -2898,7 +2898,8 @@ memcached:
     failureThreshold: 6
     successThreshold: 1
 
-  # -- configuration for liveness probe for memcached statefulset
+  # -- configuration for liveness probe for memcached statefulset.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3039,7 +3040,8 @@ memcachedBloom:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-bloom statefulset
+  # -- configuration for liveness probe for memcached-bloom statefulset.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3138,7 +3140,8 @@ memcachedParquetFooter:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-parquet-footer statefulset
+  # -- configuration for liveness probe for memcached-parquet-footer statefulset.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3237,7 +3240,8 @@ memcachedFrontendSearch:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-frontend-search statefulset
+  # -- configuration for liveness probe for memcached-frontend-search statefulset.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3340,7 +3344,8 @@ memcachedParquetPage:
     timeoutSeconds: 3
     failureThreshold: 6
     successThreshold: 1
-  # -- configuration for liveness probe for memcached-parquet-page statefulset
+  # -- configuration for liveness probe for memcached-parquet-page statefulset.
+  # It checks TCP on `client` unless a handler (`exec`, `tcpSocket`, `httpGet` or `grpc`) is set here, which replaces it.
   livenessProbe:
     initialDelaySeconds: 30
     periodSeconds: 10
@@ -3531,7 +3536,7 @@ gateway:
     # -- The gateway image repository
     repository: nginx/nginx-unprivileged
     # -- The gateway image tag
-    tag: 1.31.10-alpine3.24
+    tag: 1.31.11-alpine3.24
     # -- The gateway image pull policy
     pullPolicy: IfNotPresent
   # -- The name of the PriorityClass for gateway pods

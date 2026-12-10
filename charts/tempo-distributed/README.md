@@ -52,6 +52,14 @@ See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?c
 
 A major chart version change indicates that there is an incompatible breaking change needing manual actions.
 
+### From chart versions < 4.5.0
+
+Memcached liveness defaults to TCP on the client port. Enabled memcached StatefulSets
+using the default probe roll on upgrade, clearing the restarted pods' in-memory caches.
+Explicit probe handlers and timing settings are preserved. To retain `pgrep memcached`,
+set `livenessProbe.exec.command: [pgrep, memcached]` in each enabled cache section.
+See [UPGRADE.md](./UPGRADE.md#v44--v45) for details.
+
 ### From chart versions < 4.0.0
 
 Every Tempo, gateway and memcached pod now runs with `runAsNonRoot: true` and the
