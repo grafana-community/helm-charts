@@ -68166,6 +68166,31 @@ entries:
     version: 0.6.0
   tempo-vulture:
   - apiVersion: v2
+    appVersion: 3.1.2
+    created: "2026-12-10T15:25:31.121865752Z"
+    description: Grafana Tempo Vulture - A tool to monitor Tempo performance.
+    digest: aa7bd7dcc9e85a5a80fefccd0127d3af3bb45e07bb2867a9b71686371e0e3f7f
+    home: https://grafana.com/docs/tempo/latest/
+    icon: https://raw.githubusercontent.com/grafana/tempo/main/cmd/tempo/app/static/tempo-icon.png
+    maintainers:
+    - email: avivguiser@gmail.com
+      name: Aviv Guiser
+      url: https://github.com/KyriosGN0
+    - email: quentin.bisson@gmail.com
+      name: Quentin Bisson
+      url: https://github.com/QuentinBisson
+    - email: sheikhabubaker761@gmail.com
+      name: Mohammad Abubaker
+      url: https://github.com/Sheikh-Abubaker
+    name: tempo-vulture
+    sources:
+    - https://github.com/grafana-community/helm-charts
+    - https://github.com/grafana/tempo
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.17.2/tempo-vulture-0.17.2.tgz
+    version: 0.17.2
+  - apiVersion: v2
     appVersion: 3.1.1
     created: "2026-12-02T15:58:05.860458535Z"
     description: Grafana Tempo Vulture - A tool to monitor Tempo performance.
@@ -69025,4 +69050,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-10T10:10:46.080483826Z"
+generated: "2026-12-10T15:25:31.124037668Z"
