@@ -47896,6 +47896,24 @@ entries:
     version: 0.1.0
   tempo:
   - apiVersion: v2
+    appVersion: 3.1.2
+    created: "2026-12-11T01:11:40.489795852Z"
+    description: Grafana Tempo Single Binary Mode
+    digest: 88ee1ed73b6b660b65ea22ad30085b139988ae96c75d03892d053b8c9dc6c0e7
+    home: https://grafana.net
+    icon: https://raw.githubusercontent.com/grafana/tempo/main/cmd/tempo/app/static/tempo-icon.png
+    maintainers:
+    - email: sheikhabubaker761@gmail.com
+      name: Mohammad Abubaker
+      url: https://github.com/Sheikh-Abubaker
+    name: tempo
+    sources:
+    - https://github.com/grafana/tempo
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/tempo-3.2.2/tempo-3.2.2.tgz
+    version: 3.2.2
+  - apiVersion: v2
     appVersion: 3.1.1
     created: "2026-10-21T22:36:12.388986058Z"
     description: Grafana Tempo Single Binary Mode
@@ -69087,4 +69105,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-10T15:32:16.969390418Z"
+generated: "2026-12-11T01:11:40.49229145Z"
