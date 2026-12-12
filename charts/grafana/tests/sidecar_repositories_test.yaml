@@ -91,7 +91,7 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: REQ_USERNAME
+            name: GRAFANA_API_USERNAME
             valueFrom:
               secretKeyRef:
                 name: test-grafana
@@ -99,7 +99,7 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
-            name: REQ_PASSWORD
+            name: GRAFANA_API_PASSWORD
             valueFrom:
               secretKeyRef:
                 name: test-grafana
@@ -265,12 +265,12 @@ tests:
       - notContains:
           path: spec.template.spec.containers[0].env
           content:
-            name: REQ_USERNAME
+            name: GRAFANA_API_USERNAME
           any: true
       - notContains:
           path: spec.template.spec.containers[0].env
           content:
-            name: REQ_PASSWORD
+            name: GRAFANA_API_PASSWORD
           any: true
 
   - it: should fail with watchServerTimeout and a non-WATCH method

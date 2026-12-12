@@ -4999,6 +4999,36 @@
         "gateway": {
             "type": "object",
             "properties": {
+                "admin": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Enables a gateway admin user. With `loki.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `loki.tenants`. Without `loki.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.",
+                            "type": "boolean"
+                        },
+                        "password": {
+                            "description": "The Basic Auth password of the gateway admin",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "passwordHash": {
+                            "description": "The password hash of the gateway admin. Takes precedence over `password`. NGINX accepts any htpasswd hash; Envoy requires the `{SHA}` format.",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "username": {
+                            "description": "The Basic Auth username of the gateway admin. Must differ from every tenant's Basic Auth username and may only contain letters, digits and `._~@+-`. The username is case-sensitive.",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
                 "affinity": {
                     "description": "Affinity for gateway pods. The value will be passed through tpl.",
                     "type": [

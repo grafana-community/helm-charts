@@ -1619,6 +1619,19 @@ gateway:
     # @schema type:[string, null]
     # -- Existing basic auth secret to use. Must contain `.htpasswd`; Envoy requires every entry to use the `{SHA}` format. Envoy reads this file at startup; after rotating an existing Secret, restart the gateway Deployment or change gateway.podAnnotations to trigger a rollout.
     existingSecret: null
+  # Gateway admin configuration
+  admin:
+    # -- Enables a gateway admin user. With `loki.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `loki.tenants`. Without `loki.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.
+    enabled: false
+    # @schema type:[string, null]
+    # -- The Basic Auth username of the gateway admin. Must differ from every tenant's Basic Auth username and may only contain letters, digits and `._~@+-`. The username is case-sensitive.
+    username: null
+    # @schema type:[string, null]
+    # -- The Basic Auth password of the gateway admin
+    password: null
+    # @schema type:[string, null]
+    # -- The password hash of the gateway admin. Takes precedence over `password`. NGINX accepts any htpasswd hash; Envoy requires the `{SHA}` format.
+    passwordHash: null
   # -- Gateway API routes configuration. Mutually exclusive with gateway.ingress.
   # Use either ingress or route, but not both at once.
   # Each entry in the map creates a separate HTTPRoute resource. The key "main" produces
@@ -1703,7 +1716,7 @@ gateway:
     httpSnippet: ""
     # -- Allows appending custom configuration inside every location block, useful for authentication or setting headers that are not inherited from the server block, passed through the `tpl` function to allow templating.
     locationSnippet: >-
-      {{ if .Values.loki.tenants }}proxy_set_header X-Scope-OrgID $remote_user;{{ end }}
+      {{ if .Values.loki.tenants }}proxy_set_header X-Scope-OrgID $loki_gateway_orgid;{{ end }}
     # -- Allows customizing the `client_max_body_size` directive
     clientMaxBodySize: 4M
     # -- Whether ssl should be appended to the listen directive of the server block or not.
@@ -1807,7 +1820,7 @@ gateway:
       # -- NGINX access log exporter image repository. Not used by the Envoy gateway.
       repository: "jkroepke/access-log-exporter"
       # -- NGINX access log exporter image tag. Not used by the Envoy gateway.
-      tag: "1.0.4"
+      tag: "1.0.5"
       # -- NGINX access log exporter image pull policy. Not used by the Envoy gateway.
       pullPolicy: IfNotPresent
     # @schema additionalProperties:true
@@ -1921,8 +1934,6 @@ ingress:
       - /loki/api/v1/detected_fields
       - /loki/api/v1/detected_labels
       - /loki/api/v1/patterns
-      # this path covers UI API
-      - /ui
     # -- Paths that are exposed by Loki Ruler.
     # If deployment mode is Distributed, the requests are forwarded to the service.
     # If deployment mode is SimpleScalable, the requests are forwarded to k8s service.
@@ -2023,8 +2034,6 @@ route:
         - /loki/api/v1/detected_fields
         - /loki/api/v1/detected_labels
         - /loki/api/v1/patterns
-        # this path covers UI API
-        - /ui
       # -- Paths that are exposed by Loki Ruler.
       # If deployment mode is Distributed, the requests are forwarded to the service.
       # If deployment mode is SimpleScalable, the requests are forwarded to k8s service.

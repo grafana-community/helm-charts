@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+make --file charts/grafana/ci/Makefile sidecar-reload-tests
+
 make helm-schema HELM_CHART=grafana
 
 # Make a schema that was generated but never committed show up in the diff.

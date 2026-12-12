@@ -36,8 +36,8 @@ API_NAMESPACE = os.environ.get("REPOSITORY_SYNC_NAMESPACE", "default")
 API_TIMEOUT = int(os.environ.get("REPOSITORY_SYNC_TIMEOUT", "300"))
 SKIP_TLS_VERIFY = os.environ.get("REPOSITORY_SYNC_SKIP_TLS_VERIFY", "false").lower() == "true"
 HEALTH_PORT = os.environ.get("HEALTH_PORT", "8080")
-USERNAME = os.environ.get("REQ_USERNAME", "")
-PASSWORD = os.environ.get("REQ_PASSWORD", "")
+USERNAME = os.environ.get("GRAFANA_API_USERNAME", "")
+PASSWORD = os.environ.get("GRAFANA_API_PASSWORD", "")
 
 COLLECTION = f"{API_URL}/apis/{API_GROUP_VERSION}/namespaces/{API_NAMESPACE}/repositories"
 DEFERRED_MARKER = os.path.join(FOLDER, ".repository-sync.deferred")
