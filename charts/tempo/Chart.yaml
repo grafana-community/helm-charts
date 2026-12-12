@@ -8,6 +8,7 @@ appVersion: 3.1.2
 home: https://grafana.net
 icon: https://raw.githubusercontent.com/grafana/tempo/main/cmd/tempo/app/static/tempo-icon.png
 sources:
+  - https://github.com/grafana-community/helm-charts
   - https://github.com/grafana/tempo
 maintainers:
   - name: Mohammad Abubaker
