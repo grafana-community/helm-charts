@@ -160,11 +160,11 @@ tests:
         template: gateway/configmap.yaml
       - matchRegex:
           path: data["envoy.yaml"]
-          pattern: '(?m)^\s*prefix: /ui$[\s\S]*cluster: querier'
+          pattern: '(?m)^\s*prefix: /ui/\n\s*route:\n\s*cluster: querier'
         template: gateway/configmap.yaml
       - notMatchRegex:
           path: data["envoy.yaml"]
-          pattern: 'prefix: /ui/'
+          pattern: '(?m)^\s*(prefix|path): /ui$'
         template: gateway/configmap.yaml
       - matchRegex:
           path: data["envoy.yaml"]
@@ -1178,11 +1178,11 @@ tests:
         template: gateway/configmap.yaml
       - matchRegex:
           path: data["nginx.conf"]
-          pattern: 'location \^~ /ui \{'
+          pattern: 'location \^~ /ui/ \{'
         template: gateway/configmap.yaml
       - notMatchRegex:
           path: data["nginx.conf"]
-          pattern: 'location \^~ /ui/ \{'
+          pattern: 'location (\^~|=) /ui \{'
         template: gateway/configmap.yaml
       - equal:
           path: spec.template.spec.containers[0].readinessProbe.httpGet.path
