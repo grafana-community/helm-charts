@@ -177,6 +177,20 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 ## Upgrading
 
+### From 22.0.x to 22.1.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
+
+The RBAC for the rules sidecar now matches what the sidecar reads. Previously, unless `rbac.namespaced` was set, the chart always created a ClusterRole with `get/watch/list` on all ConfigMaps and Secrets in the cluster, and bound it to the ServiceAccount shared by the Loki components. That happened even though the sidecar only reads its own namespace unless `sidecar.rules.searchNamespace` is set, and even when no pod ran the sidecar.
+
+- With `sidecar.rules.searchNamespace` unset (the default), the chart creates a Role and RoleBinding in the release namespace instead of the ClusterRole and ClusterRoleBinding.
+- With a list of namespaces, it creates a Role and RoleBinding in each of them. Those namespaces must exist, and Helm needs permission to create RBAC objects in them.
+- With `ALL`, it still creates a ClusterRole and ClusterRoleBinding, unless `rbac.namespaced` is true.
+- The rules only include `configmaps` and/or `secrets`, depending on `sidecar.rules.resource`.
+- The binding covers the ServiceAccounts of the workloads that run the sidecar: the single binary, the backend, or the ruler (when `ruler.sidecar` is true).
+- Nothing is rendered when no workload runs the sidecar, for example in Distributed mode with the default `ruler.sidecar: false`, or with `sidecar.rules.enabled: false`. The empty `rules: []` ClusterRole and its binding are gone.
+- `rbac.useExistingRole` still binds the given ClusterRole, and the chart does not create its own sidecar Role next to it.
+
+Rule ConfigMaps and Secrets in the release namespace keep loading with the default values. If something else running under the Loki ServiceAccount relied on the cluster-wide read access, grant it separately.
+
 ### From 21.x to 22.0.0
 
 **Breaking** Both gateways no longer route Loki's operational endpoints `/flush`, `/ingester/*`, `/ring`, `/distributor/ring`, `/ruler/ring`, `/compactor/ring`, `/indexgateway/ring`, `/scheduler/ring`, `/memberlist` and `/config`. Loki does not check tenants on these endpoints, so every tenant credential could shut down ingesters, flush all tenants' chunks, remove ring members, or read the configuration. When `loki.tenants` is set, `/ui/` is only routed for the new gateway admin, because the Loki UI can read any tenant's data and proxy to every component. The default `ingress.paths.queryFrontend` and `route.main.paths.queryFrontend` no longer contain `/ui`, because the Ingress and the HTTPRoute send it to Loki without passing the gateway. Both gateways now route only `/ui/` instead of every path starting with `/ui`.
