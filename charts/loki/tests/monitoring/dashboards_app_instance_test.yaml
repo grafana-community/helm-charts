@@ -1,0 +1,70 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: monitoring dashboards (app instance label on Kubernetes and Loki metrics)
+templates:
+  - monitoring/dashboards/loki-logs.yaml
+  - monitoring/dashboards/loki-reads.yaml
+set:
+  monitoring.dashboards.enabled: true
+
+# Kubernetes metrics (container_, kube_, kubelet_, node_, machine_) are scraped by
+# kube-prometheus-stack and never carry the app instance label, so their selectors
+# must not filter on it. Loki metrics keep the filter.
+tests:
+  - it: should not filter Kubernetes metric selectors on app_instance
+    template: monitoring/dashboards/loki-logs.yaml
+    asserts:
+      - matchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'container_cpu_usage_seconds_total\{[^}]*namespace='
+      - notMatchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'container_cpu_usage_seconds_total\{[^}]*app_instance'
+      - notMatchRegex:
+          path: data["loki-logs.json"]
+          pattern: '(container|kube|kubelet|node|machine)_[a-zA-Z0-9_:]*\{[^}]*app_instance'
+
+  - it: should not filter the container variable query on app_instance
+    template: monitoring/dashboards/loki-logs.yaml
+    asserts:
+      - matchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'label_values\(kube_pod_container_info\{[^}]*namespace=[^}]*\}, container\)'
+      - notMatchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'kube_pod_container_info\{[^}]*app_instance'
+
+  - it: should keep the app_instance filter on Loki metric selectors
+    template: monitoring/dashboards/loki-reads.yaml
+    asserts:
+      - matchRegex:
+          path: data["loki-reads.json"]
+          pattern: 'loki_request_duration_seconds[a-z_]*\{[^}]*app_instance=~\\"\$app_instance\\"'
+
+  - it: should keep the cluster filter on Kubernetes metric selectors when multiCluster enabled
+    template: monitoring/dashboards/loki-logs.yaml
+    set:
+      monitoring.multiCluster.enabled: true
+    asserts:
+      - matchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'container_cpu_usage_seconds_total\{cluster=\\"\$cluster\\", namespace=\\"\$namespace\\"'
+      - notMatchRegex:
+          path: data["loki-logs.json"]
+          pattern: '(container|kube|kubelet|node|machine)_[a-zA-Z0-9_:]*\{[^}]*app_instance'
+
+  - it: should use a custom appInstanceLabelName on Loki metrics only
+    set:
+      monitoring.appInstanceLabelName: foo
+    asserts:
+      - template: monitoring/dashboards/loki-reads.yaml
+        matchRegex:
+          path: data["loki-reads.json"]
+          pattern: 'loki_request_duration_seconds[a-z_]*\{[^}]*foo=~\\"\$foo\\"'
+      - template: monitoring/dashboards/loki-logs.yaml
+        matchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'container_cpu_usage_seconds_total\{[^}]*namespace='
+      - template: monitoring/dashboards/loki-logs.yaml
+        notMatchRegex:
+          path: data["loki-logs.json"]
+          pattern: 'container_cpu_usage_seconds_total\{[^}]*(foo|app_instance)'
