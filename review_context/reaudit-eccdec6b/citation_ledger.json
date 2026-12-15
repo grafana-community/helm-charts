@@ -1,0 +1,248 @@
+{
+  "target_sha256": "eccdec6bdda685273ebec8ecffccda4a3bfc55027f33d62dd8c97a710be8672d",
+  "records": [
+    {
+      "raw_id": "R2-S5-ZO-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "One generated artifact per active role: private render cache",
+      "quote": "A pure deterministic helper can also produce equal bytes on separate invocations.",
+      "quote_lines_in_section": [
+        177
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S5-ZO-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Actual dependency-context fixture",
+      "quote": "not automatically discovered by current main-chart CI",
+      "quote_lines_in_section": [
+        742
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S5-ZO-03",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Overview",
+      "quote": "The exact defaults inventory",
+      "quote_lines_in_section": [
+        22
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S6-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "4. Register roles once and preserve workload identity",
+      "quote": "supported mode predicate, enabled-value rule, dedicated-path condition if any, memberlist membership, and UI eligibility",
+      "quote_lines_in_section": [
+        606
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S6-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "12. Publication and downstream handoff",
+      "quote": "must be escaped once for the new Helm map",
+      "quote_lines_in_section": [
+        1021
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STR-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Null behavior: experiment and author decision",
+      "quote": "Evidence is retained at",
+      "quote_lines_in_section": [
+        135
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STY-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Overview",
+      "quote": "The exact defaults inventory",
+      "quote_lines_in_section": [
+        22
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STY-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Generated-to-external ownership transition",
+      "quote": "use this supported transition",
+      "quote_lines_in_section": [
+        380
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STY-03",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Null behavior: experiment and author decision",
+      "quote": "This does not allow it to detect nulls Helm has already removed.",
+      "quote_lines_in_section": [
+        144
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STY-04",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "One generated artifact per active role: private render cache",
+      "quote": "Do not portray alternatives as incapable of deterministic correctness.",
+      "quote_lines_in_section": [
+        177
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S7-STY-05",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "12. Require a second native value for the advertised memberlist port",
+      "quote": "a failed deployment",
+      "quote_lines_in_section": [
+        510
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S8-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "5. Build the private cache in two stages",
+      "quote": "Cache entries have explicit building/ready state",
+      "quote_lines_in_section": [
+        675
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S8-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "4. Register roles once and preserve workload identity",
+      "quote": "supported mode predicate, enabled-value rule, dedicated-path condition if any, memberlist membership, and UI eligibility",
+      "quote_lines_in_section": [
+        606
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S8-03",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Actual dependency-context fixture",
+      "quote": "not automatically discovered by current main-chart CI",
+      "quote_lines_in_section": [
+        742
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-IR-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "2. Freeze the concrete input contract",
+      "quote": "Emit tenant identity when explicitly configured",
+      "quote_lines_in_section": [
+        557
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-IR-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "3. Supply only the selected visible wiring defaults",
+      "quote": "generated native evaluation settings must explicitly match the selected topology",
+      "quote_lines_in_section": [
+        600
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-CB-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Monolithic replica contract",
+      "quote": "Existing supported HPA or KEDA enabled",
+      "quote_lines_in_section": [
+        623
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-CB-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "4. Register roles once and preserve workload identity",
+      "quote": "Activation means the workload manifest should exist, even at zero replicas.",
+      "quote_lines_in_section": [
+        608
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-STY-01",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Internal helper contracts",
+      "quote": "takes a dictionary containing ctx and roleId",
+      "quote_lines_in_section": [
+        692
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-STY-02",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "Monolithic replica contract",
+      "quote": "Normalize old values against the old emitted/live desired count before upgrade",
+      "quote_lines_in_section": [
+        627
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-STY-03",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "8. Make chart-owned arguments explicit",
+      "quote": "Normalize the flag token before its first",
+      "quote_lines_in_section": [
+        785
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    },
+    {
+      "raw_id": "R2-S9-STY-04",
+      "target": "/Users/al03160720/oss/grafana-helm-charts/loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "headless service annotation overrides",
+      "quote_lines_in_section": [
+        971,
+        972
+      ],
+      "citation_status": "verified",
+      "verification_limit": "Target citation only; not causal, runtime, or test proof."
+    }
+  ]
+}

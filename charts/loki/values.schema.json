@@ -7400,6 +7400,14 @@
                 "null"
             ],
             "properties": {
+                "structuredConfig": {
+                    "description": "Loki config overlay for this role, merged over loki.config and loki.structuredConfig. Requires a chart-generated config and Distributed mode. See README Component configuration.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": [
@@ -8659,6 +8667,14 @@
                 "null"
             ],
             "properties": {
+                "structuredConfig": {
+                    "description": "Loki config overlay for distributors only. Requires a chart-generated config and Distributed mode.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": [
@@ -9471,6 +9487,14 @@
                 "null"
             ],
             "properties": {
+                "structuredConfig": {
+                    "description": "Loki config overlay for queriers only. Requires a chart-generated config and Distributed mode.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": [
@@ -20537,6 +20561,14 @@
                 "null"
             ],
             "properties": {
+                "structuredConfig": {
+                    "description": "Loki config overlay for rulers, including local query evaluation. Requires a chart-generated config and Distributed mode.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
                 "enabled": {
                     "description": "The ruler component is optional and can be disabled if desired.",
                     "type": [
@@ -21343,6 +21375,14 @@
                 "null"
             ],
             "properties": {
+                "structuredConfig": {
+                    "description": "Loki config overlay for dedicated ruler queriers. Requires a chart-generated config and Distributed mode.",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
                 "kind": {
                     "description": "Kind of ruler-querier workload. StatefulSet and Deployment are supported.",
                     "type": [

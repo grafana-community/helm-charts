@@ -35,6 +35,17 @@
 {{- fail "ruler.remoteEvaluationDedicatedQueryPath requires deploymentMode Distributed (or SimpleScalable<->Distributed) with an object storage backend." }}
 {{- end }}
 
+{{- range $key := list "ingester" "distributor" "querier" "ruler" "rulerQuerier" }}
+{{- $component := index $.Values $key }}
+{{- $enabled := kindIs "bool" $component.enabled | ternary $component.enabled true }}
+{{- if eq $key "rulerQuerier" }}
+{{- $enabled = and $enabled (eq (include "loki.ruler.dedicatedQueryPathEnabled" $) "true") }}
+{{- end }}
+{{- if and $enabled $component.structuredConfig (ne (include "loki.deployment.isDistributed" $) "true") }}
+{{- fail (printf "%s.structuredConfig requires deploymentMode Distributed (or SimpleScalable<->Distributed) with an object storage backend." $key) }}
+{{- end }}
+{{- end }}
+
 {{- include "loki.validateAutoscaling" (dict "component" .Values.querier "name" "querier") }}
 {{- include "loki.validateAutoscaling" (dict "component" .Values.distributor "name" "distributor") }}
 {{- include "loki.validateAutoscaling" (dict "component" .Values.ingester "name" "ingester") }}

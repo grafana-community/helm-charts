@@ -438,6 +438,20 @@ Calculate the config from structured and unstructured text input
 {{ tpl (mergeOverwrite (tpl .Values.loki.config . | fromYaml) .Values.loki.structuredConfig | toYaml) . }}
 {{- end }}
 
+{{/* Per-role overlays require a chart-generated base, not an unreadable external object. */}}
+{{- define "loki.componentConfigName" -}}
+{{- if or (not .ctx.Values.loki.generatedConfigObjectName) (ne (tpl .ctx.Values.loki.configObjectName .ctx) (tpl .ctx.Values.loki.generatedConfigObjectName .ctx)) -}}
+{{- fail "Component structuredConfig requires loki.configObjectName to match loki.generatedConfigObjectName and a chart-generated base config." -}}
+{{- end -}}
+{{- printf "%s-%s" (tpl .ctx.Values.loki.generatedConfigObjectName .ctx) .target -}}
+{{- end -}}
+
+{{- define "loki.componentConfig" -}}
+{{- $base := include "loki.calculatedConfig" .ctx | fromYaml -}}
+{{- $overlay := tpl (.component.structuredConfig | default dict | toYaml) .ctx | fromYaml -}}
+{{- mergeOverwrite $base $overlay | toYaml -}}
+{{- end -}}
+
 {{/*
 The volume to mount for loki configuration
 */}}

@@ -1,0 +1,41 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Per-role configuration pod wiring
+templates:
+  - distributor/workload.yaml
+  - querier/workload.yaml
+  - ingester/workload.yaml
+  - config.yaml
+set:
+  deploymentMode: Distributed
+  loki.config: 'auth_enabled: false'
+  ingester.zoneAwareReplication.enabled: false
+  distributor.structuredConfig.auth_enabled: true
+tests:
+  - it: mounts the role config only on its intended workload
+    asserts:
+      - template: distributor/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki-distributor
+      - template: querier/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki
+      - template: ingester/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki
+  - it: hashes the effective role config rather than the shared config object
+    template: distributor/workload.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 99500e22b4807a4e66a6594642193f6755ba2f62080fc0c1d812c98db1e83d5b
+  - it: changes the checksum when the role config changes
+    template: distributor/workload.yaml
+    set:
+      distributor.structuredConfig.auth_enabled: false
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: 36cbe0dca9b87e451249adc522fb14febc801f8d3bf378e8c613a57dee76da78

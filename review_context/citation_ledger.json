@@ -1,0 +1,493 @@
+{
+  "target_sha256": "637d67d7c6022609cd953d4645b6907ef5955bb3c87dce303ac5eeead68053dc",
+  "records": [
+    {
+      "raw_id": "S5-ZO-01",
+      "target": "loki-component-configuration.md",
+      "section": "One generated artifact per active role: private render cache",
+      "quote": "one actual role evaluation",
+      "heading_exists": true,
+      "quote_lines": [
+        477
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S5-ZO-02",
+      "target": "loki-component-configuration.md",
+      "section": "UI target selection: explicit workload control",
+      "quote": "native `ui.enabled` must agree",
+      "heading_exists": true,
+      "quote_lines": [
+        548
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S5-ZO-03",
+      "target": "loki-component-configuration.md",
+      "section": "Reconciliation with the Approved Drafting Context",
+      "quote": "Unresolved contradictions: none.",
+      "heading_exists": true,
+      "quote_lines": [
+        839
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S6-01",
+      "target": "loki-component-configuration.md",
+      "section": "Port, path, and protocol wiring",
+      "quote": "Changes to listener address, TLS, HTTP prefix, or probe authentication",
+      "heading_exists": true,
+      "quote_lines": [
+        359
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S6-02",
+      "target": "loki-component-configuration.md",
+      "section": "6. Emit objects and mount exactly the hashed file",
+      "quote": "canonical target/role name",
+      "heading_exists": true,
+      "quote_lines": [
+        615
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S6-03",
+      "target": "loki-component-configuration.md",
+      "section": "Technical Plan (Architecture)",
+      "quote": "This technical plan is proposed for section approval",
+      "heading_exists": true,
+      "quote_lines": [
+        105
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-DES-01",
+      "target": "loki-component-configuration.md",
+      "section": "Generated rendering and object emission",
+      "quote": "A role-specific object must not collide with the shared object",
+      "heading_exists": true,
+      "quote_lines": [
+        343
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-DES-02",
+      "target": "loki-component-configuration.md",
+      "section": "Source selection",
+      "quote": "External owners must manage the complete object they supply.",
+      "heading_exists": true,
+      "quote_lines": [
+        312
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-DES-03",
+      "target": "loki-component-configuration.md",
+      "section": "Migration and verification requirements",
+      "quote": "Export every distinct old effective role file",
+      "heading_exists": true,
+      "quote_lines": [
+        389
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-DES-04",
+      "target": "loki-component-configuration.md",
+      "section": "Port, path, and protocol wiring",
+      "quote": "Changes to listener address, TLS, HTTP prefix, or probe authentication",
+      "heading_exists": true,
+      "quote_lines": [
+        359
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-STR-01",
+      "target": "loki-component-configuration.md",
+      "section": "Port, path, and protocol wiring",
+      "quote": "Changes to listener address, TLS, HTTP prefix, or probe authentication",
+      "heading_exists": true,
+      "quote_lines": [
+        359
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-STR-02",
+      "target": "loki-component-configuration.md",
+      "section": "Technical Plan (Architecture)",
+      "quote": "This technical plan is proposed for section approval",
+      "heading_exists": true,
+      "quote_lines": [
+        105
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-STY-01",
+      "target": "loki-component-configuration.md",
+      "section": "Technical Plan (Architecture)",
+      "quote": "This technical plan is proposed for section approval",
+      "heading_exists": true,
+      "quote_lines": [
+        105
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-STY-02",
+      "target": "loki-component-configuration.md",
+      "section": "Port, path, and protocol wiring",
+      "quote": "Changes to listener address, TLS, HTTP prefix, or probe authentication",
+      "heading_exists": true,
+      "quote_lines": [
+        359
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S7-STY-03",
+      "target": "loki-component-configuration.md",
+      "section": "Null behavior: experiment and author decision",
+      "quote": "This does not allow it to detect nulls Helm has already removed.",
+      "heading_exists": true,
+      "quote_lines": [
+        142
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S8-01",
+      "target": "loki-component-configuration.md",
+      "section": "5. Build the private cache in two stages",
+      "quote": "Cache entries have explicit building/ready state",
+      "heading_exists": true,
+      "quote_lines": [
+        597
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S8-02",
+      "target": "loki-component-configuration.md",
+      "section": "Source selection",
+      "quote": "External owners must manage the complete object they supply.",
+      "heading_exists": true,
+      "quote_lines": [
+        312
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S8-03",
+      "target": "loki-component-configuration.md",
+      "section": "6. Emit objects and mount exactly the hashed file",
+      "quote": "canonical target/role name",
+      "heading_exists": true,
+      "quote_lines": [
+        615
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S8-04",
+      "target": "loki-component-configuration.md",
+      "section": "Technical Plan (Architecture)",
+      "quote": "This technical plan is proposed for section approval",
+      "heading_exists": true,
+      "quote_lines": [
+        105
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S8-05",
+      "target": "loki-component-configuration.md",
+      "section": "UI target selection: explicit workload control",
+      "quote": "native `ui.enabled` must agree",
+      "heading_exists": true,
+      "quote_lines": [
+        548
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof."
+    },
+    {
+      "raw_id": "S9-IR-01",
+      "target": "loki-component-configuration.md",
+      "section": "8. Make chart-owned arguments explicit",
+      "quote": "Check global, default and component extra-argument arrays",
+      "heading_exists": true,
+      "quote_lines": [
+        637
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-IR-02",
+      "target": "loki-component-configuration.md",
+      "section": "4. Register roles once and preserve workload identity",
+      "quote": "Replace storage-derived mode activation with explicit topology",
+      "heading_exists": true,
+      "quote_lines": [
+        589
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-IR-03",
+      "target": "loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "Each row is part of this one implementation sequence",
+      "heading_exists": true,
+      "quote_lines": [
+        647
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-CB-01",
+      "target": "loki-component-configuration.md",
+      "section": "2. Freeze the concrete input contract",
+      "quote": "The removed-input inventory for this branch is:",
+      "heading_exists": true,
+      "quote_lines": [
+        556
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-CB-02",
+      "target": "loki-component-configuration.md",
+      "section": "8. Make chart-owned arguments explicit",
+      "quote": "known wiring-sensitive server/memberlist listener/protocol/prefix arguments",
+      "heading_exists": true,
+      "quote_lines": [
+        637
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-CB-03",
+      "target": "loki-component-configuration.md",
+      "section": "5. Build the private cache in two stages",
+      "quote": "use a test-only sentinel that would differ if evaluated twice",
+      "heading_exists": true,
+      "quote_lines": [
+        609
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-STY-01",
+      "target": "loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "headless service annotation overrides",
+      "heading_exists": true,
+      "quote_lines": [
+        784,
+        785
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-STY-02",
+      "target": "loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "complete intended file-change list for the selected branch snapshot",
+      "heading_exists": true,
+      "quote_lines": [
+        645
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-STY-03",
+      "target": "loki-component-configuration.md",
+      "section": "1. Establish the baseline and change boundary",
+      "quote": "amend unpublished commits when a change belongs with their existing intent",
+      "heading_exists": true,
+      "quote_lines": [
+        539
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-STY-04",
+      "target": "loki-component-configuration.md",
+      "section": "3. Supply only the selected visible wiring defaults",
+      "quote": "made-up include convention",
+      "heading_exists": true,
+      "quote_lines": [
+        583
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": true
+    },
+    {
+      "raw_id": "S9-STY-I01",
+      "target": "loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "while retaining the existing behavior coverage",
+      "heading_exists": true,
+      "quote_lines": [
+        714,
+        715,
+        716,
+        717,
+        718,
+        719,
+        720,
+        721,
+        722,
+        723,
+        724,
+        725,
+        726,
+        727,
+        729,
+        730,
+        734,
+        735,
+        736,
+        737,
+        738,
+        739,
+        740,
+        741,
+        742,
+        743,
+        744,
+        745,
+        746,
+        747,
+        748,
+        749,
+        750,
+        751,
+        752,
+        753,
+        754,
+        755,
+        756,
+        757,
+        758,
+        759,
+        760,
+        761,
+        762,
+        763,
+        764,
+        765,
+        766,
+        767,
+        768,
+        769,
+        770,
+        771,
+        772,
+        773,
+        774,
+        775,
+        776,
+        777,
+        778,
+        779,
+        780,
+        781,
+        782,
+        783,
+        784,
+        785,
+        786,
+        787,
+        789,
+        790,
+        791,
+        792,
+        793,
+        794,
+        795,
+        796
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": false
+    },
+    {
+      "raw_id": "S9-STY-I02",
+      "target": "loki-component-configuration.md",
+      "section": "1. Establish the baseline and change boundary",
+      "quote": "amend unpublished commits when a change belongs with their existing intent",
+      "heading_exists": true,
+      "quote_lines": [
+        539
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": false
+    },
+    {
+      "raw_id": "S9-STY-I03",
+      "target": "loki-component-configuration.md",
+      "section": "9. Replace consumers and migrate tests together",
+      "quote": "headless service annotation overrides",
+      "heading_exists": true,
+      "quote_lines": [
+        784,
+        785
+      ],
+      "citation_status": "verified",
+      "claim_verification": "Target citation only; not causal, source-code, or runtime proof.",
+      "canonical": false
+    }
+  ]
+}

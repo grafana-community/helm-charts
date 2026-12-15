@@ -1,0 +1,222 @@
+{
+  "target_sha256": "637d67d7c6022609cd953d4645b6907ef5955bb3c87dce303ac5eeead68053dc",
+  "major_actions": [
+    "M-01",
+    "M-02",
+    "M-03",
+    "M-04",
+    "M-05",
+    "M-06",
+    "M-07",
+    "M-08",
+    "M-09",
+    "M-10",
+    "M-11"
+  ],
+  "nit_actions": [
+    "N-01",
+    "N-02",
+    "N-03",
+    "N-04"
+  ],
+  "rows": [
+    {
+      "raw_id": "S5-ZO-01",
+      "source": "zoom_out_report.md",
+      "actions": "M-07",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S5-ZO-02",
+      "source": "zoom_out_report.md",
+      "actions": "N-01",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S5-ZO-03",
+      "source": "zoom_out_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S6-01",
+      "source": "comprehension_report.md",
+      "actions": "M-11",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S6-02",
+      "source": "comprehension_report.md",
+      "actions": "M-09",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S6-03",
+      "source": "comprehension_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-DES-01",
+      "source": "critic_report.md",
+      "actions": "M-01",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-DES-02",
+      "source": "critic_report.md",
+      "actions": "M-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-DES-03",
+      "source": "critic_report.md",
+      "actions": "M-10",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-DES-04",
+      "source": "critic_report.md",
+      "actions": "M-11",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-STR-01",
+      "source": "critic_report.md",
+      "actions": "M-11",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-STR-02",
+      "source": "critic_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-STY-01",
+      "source": "critic_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-STY-02",
+      "source": "critic_report.md",
+      "actions": "M-11",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S7-STY-03",
+      "source": "critic_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S8-01",
+      "source": "intermediate_zoom_out_report.md",
+      "actions": "M-07",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S8-02",
+      "source": "intermediate_zoom_out_report.md",
+      "actions": "M-01, M-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S8-03",
+      "source": "intermediate_zoom_out_report.md",
+      "actions": "M-09",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S8-04",
+      "source": "intermediate_zoom_out_report.md",
+      "actions": "M-11, N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S8-05",
+      "source": "intermediate_zoom_out_report.md",
+      "actions": "N-01",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-IR-01",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-03",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-IR-02",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-04",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-IR-03",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-06",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-CB-01",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-05",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-CB-02",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-03",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-CB-03",
+      "source": "implementation_readiness_report.md",
+      "actions": "M-08",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-STY-01",
+      "source": "implementation_readiness_report.md",
+      "actions": "N-04",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-STY-02",
+      "source": "implementation_readiness_report.md",
+      "actions": "N-03",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-STY-03",
+      "source": "implementation_readiness_report.md",
+      "actions": "N-02",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-STY-04",
+      "source": "implementation_readiness_report.md",
+      "actions": "N-04",
+      "disposition": "Consolidated; target citation verified."
+    },
+    {
+      "raw_id": "S9-STY-I01",
+      "source": "review_context/stage9_style_initial_report.md",
+      "actions": "\u2014",
+      "disposition": "Superseded style pass; retained for provenance, not promoted as an independent action."
+    },
+    {
+      "raw_id": "S9-STY-I02",
+      "source": "review_context/stage9_style_initial_report.md",
+      "actions": "N-02",
+      "disposition": "Superseded; the clean retry independently reported the same repetition."
+    },
+    {
+      "raw_id": "S9-STY-I03",
+      "source": "review_context/stage9_style_initial_report.md",
+      "actions": "N-04",
+      "disposition": "Superseded; the clean retry independently reported the same label-row issue."
+    }
+  ]
+}
