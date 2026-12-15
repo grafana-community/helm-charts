@@ -2809,7 +2809,7 @@ memcached:
     # -- Memcached Docker image repository
     repository: library/memcached
     # -- Memcached Docker image tag
-    tag: 1.6.46-alpine
+    tag: 1.6.47-alpine
     # -- Memcached Docker image pull policy
     pullPolicy: IfNotPresent
   host: memcached
@@ -3536,7 +3536,7 @@ gateway:
     # -- The gateway image repository
     repository: nginx/nginx-unprivileged
     # -- The gateway image tag
-    tag: 1.31.10-alpine3.24
+    tag: 1.31.11-alpine3.24
     # -- The gateway image pull policy
     pullPolicy: IfNotPresent
   # -- The name of the PriorityClass for gateway pods
@@ -3995,7 +3995,7 @@ enterprise:
     # -- Grafana Enterprise Traces container image repository. Note: for Grafana Tempo use the value 'image.repository'
     repository: grafana/enterprise-traces
     # -- Grafana Enterprise Traces container image tag. Note: for Grafana Tempo use the value 'image.tag'
-    tag: v2.8.13
+    tag: v2.8.14
     # Note: pullPolicy and optional pullSecrets are set in toplevel 'image' section, not here
 
 # In order to use Grafana Enterprise Traces features, you will need to provide the contents of your Grafana Enterprise Traces

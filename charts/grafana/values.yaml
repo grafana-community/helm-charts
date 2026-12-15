@@ -243,7 +243,7 @@ downloadDashboardsImage:
   # -- The Docker registry
   registry: docker.io
   repository: curlimages/curl
-  tag: 8.23.0
+  tag: 8.24.0
   sha: ""
   pullPolicy: IfNotPresent
 
@@ -441,11 +441,12 @@ route:
     ## Ref. https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/
     httpsRedirect: false
 
-# -- BETA: Configure Gateway API ListenerSet resources for the chart here.
+# -- Configure Gateway API ListenerSet resources for the chart.
 # ListenerSet allows attaching additional listeners to an existing Gateway.
 # More listener sets can be added by adding a dictionary key like the 'main' entry.
-# Being BETA this can/will change in the future without notice, do not use unless you want to take that risk
-# [[ref]](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#listenerset)
+# The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support.
+# The parent Gateway must permit attachment through allowedListeners.
+# See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).
 listenerSet:
   main:
     # -- Enables or disables the listener set
@@ -459,14 +460,14 @@ listenerSet:
     # @schema additionalProperties:{"type":"string"}
     labels: {}
 
-    # -- Reference to the parent Gateway this ListenerSet attaches to
+    # -- Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.
     parentRef: {}
     # name: my-gateway
     # namespace: default
     # group: gateway.networking.k8s.io
     # kind: Gateway
 
-    # -- List of listeners to attach to the parent Gateway
+    # -- List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.
     listeners: []
     # - name: https
     #   port: 443

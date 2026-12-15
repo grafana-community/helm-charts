@@ -105,6 +105,26 @@ When `networkPolicy.enabled` and Envoy JWT verification are enabled, the chart a
 
 Clusters configured with a custom Kubernetes ServiceAccount issuer or audience must override `gateway.envoyConfig.jwt.issuer`, `gateway.envoyConfig.jwt.audiences`, `gateway.envoyConfig.jwt.remoteJwks.uri`, and `lokiCanary.tenant.bearerToken.audience` together.
 
+### Gateway admin
+
+Neither gateway routes Loki's operational endpoints (`/flush`, `/ingester/*`, `/ring` and the per-component ring pages, `/memberlist` and `/config`). Loki does not check tenants on them, so any authenticated tenant could otherwise shut down ingesters, remove instances from a ring, or read the cluster configuration. Use `kubectl port-forward` to a Loki pod to reach them.
+
+The [Loki UI](https://github.com/grafana/loki/blob/main/docs/sources/operations/loki-ui/_index.md) under `/ui/`, also used by the [Loki Operational UI](https://github.com/grafana/loki-operational-ui) Grafana app, has no authorization of its own: it proxies requests to every Loki component and can query any tenant. With `loki.tenants`, both gateways therefore route `/ui/` only for a dedicated gateway admin:
+
+```yaml
+gateway:
+  basicAuth:
+    enabled: true
+  admin:
+    enabled: true
+    username: admin
+    password: "<password>"
+```
+
+The admin authenticates with Basic Auth, may set `X-Scope-OrgID` on `/ui/` requests to choose a tenant, and gets `403` on every other path. Tenants get `403` on `/ui/`. The `403` is only sent after Basic Auth succeeded; requests without valid credentials get the Basic Auth challenge, so a browser can prompt for the admin credentials. The admin username is case-sensitive and may only contain letters, digits and `._~@+-`. The admin entry is appended to the chart-generated `.htpasswd`; add it yourself when you use `gateway.basicAuth.existingSecret`. Without `loki.tenants`, `/ui/` stays available to the Basic Auth user and `gateway.admin` cannot be enabled. With `loki.tenants` but without `gateway.basicAuth`, neither gateway routes `/ui/`; reach the UI through the Loki Service instead. Neither gateway forwards the admin's `Authorization` header to Loki.
+
+The admin can read every tenant's data and act on every Loki component, so use a long random password. The Envoy gateway stores it as an unsalted `{SHA}` hash. The NGINX gateway decides who the admin is from `$remote_user`, which is only trustworthy while `auth_basic` applies; do not turn `auth_basic` off in `gateway.nginxConfig.locationSnippet` or `gateway.nginxConfig.serverSnippet` while the admin is enabled.
+
 `gateway.configs` accepts any number of extra templated configuration files. Envoy can reference them at `/etc/envoy/<name>` from an overridden `gateway.envoyConfig.file`.
 
 ## Changelog
@@ -156,6 +176,14 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 ---
 
 ## Upgrading
+
+### From 21.x to 22.0.0
+
+**Breaking** Both gateways no longer route Loki's operational endpoints `/flush`, `/ingester/*`, `/ring`, `/distributor/ring`, `/ruler/ring`, `/compactor/ring`, `/indexgateway/ring`, `/scheduler/ring`, `/memberlist` and `/config`. Loki does not check tenants on these endpoints, so every tenant credential could shut down ingesters, flush all tenants' chunks, remove ring members, or read the configuration. When `loki.tenants` is set, `/ui/` is only routed for the new gateway admin, because the Loki UI can read any tenant's data and proxy to every component. The default `ingress.paths.queryFrontend` and `route.main.paths.queryFrontend` no longer contain `/ui`, because the Ingress and the HTTPRoute send it to Loki without passing the gateway. Both gateways now route only `/ui/` instead of every path starting with `/ui`.
+
+Who is affected: users who call these endpoints through the gateway, users with `loki.tenants` who use the Loki UI or the Loki Operational UI Grafana app through the gateway, and users who reach `/ui` through the chart's Ingress or HTTPRoute. Users who replace the whole gateway configuration with `gateway.nginxConfig.file` or `gateway.envoyConfig.file` keep every route their file defines and must remove these endpoints themselves.
+
+How to proceed: reach the operational endpoints with `kubectl port-forward` to a Loki pod. To keep using `/ui/` through the gateway with `loki.tenants`, enable `gateway.admin` (see [Gateway admin](#gateway-admin)) and point the Grafana data source of the Loki Operational UI at the admin credentials. If you override `gateway.nginxConfig.locationSnippet` and use `loki.tenants`, set `X-Scope-OrgID` to `$loki_gateway_orgid` instead of `$remote_user`, so the admin can choose the tenant on `/ui/`. Add `/ui` back to the Ingress or HTTPRoute paths only when every client that can reach them may read all tenants.
 
 ### From 20.x to 21.0.0
 
