@@ -133,6 +133,32 @@ See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?c
 
 ---
 
+## Component configuration
+
+Distributed deployments support `structuredConfig` overlays on `ingester`, `distributor`,
+`querier`, `ruler`, and `rulerQuerier`. Each active role with a nonempty overlay receives a separate
+configuration object and a pod checksum of its effective configuration. Other roles keep the shared config.
+The dedicated ruler querier only receives a config when its dedicated query path is enabled.
+
+The merge order is `loki.config`, `loki.structuredConfig`, then the component's `structuredConfig`.
+Maps merge recursively and lists replace. The shared base and overlay are templated independently;
+escaped expressions in the base are not evaluated again when an overlay is added.
+CLI arguments still take precedence over configuration files.
+
+```yaml
+distributor:
+  structuredConfig:
+    server:
+      log_level: debug
+```
+
+Overlays require Distributed mode (including `SimpleScalable<->Distributed`) with object storage.
+The global `loki.configStorageType` controls whether generated configs are ConfigMaps or Secrets.
+`loki.configObjectName` must match the nonempty `loki.generatedConfigObjectName`; Helm cannot merge
+an externally managed base config. Keep complete external configurations outside this overlay API.
+Use Secret references in component environment variables for credentials rather than embedding them
+in public values files. Changing an overlay rolls only workloads whose effective configuration changes.
+
 ## StatefulSet immutability
 
 Most StatefulSet spec fields are immutable. Storage class, PVC size, access modes, `podManagementPolicy`, selector, and `serviceName` are install-time unless the recreate job below covers the change.

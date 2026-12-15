@@ -14,7 +14,11 @@ Pod helper
 metadata:
   annotations:
     {{- if ne $target "canary" }}
+    {{- if $component.structuredConfig }}
+    checksum/config: {{ include "loki.componentConfig" (dict "ctx" . "component" $component) | sha256sum }}
+    {{- else }}
     {{- include "loki.config.checksum" . | nindent 4 }}
+    {{- end }}
     {{- end }}
     {{- with (mergeOverwrite (dict) .Values.loki.podAnnotations .Values.defaults.podAnnotations ($component.podAnnotations | default (dict))) }}
     {{- toYaml . | nindent 4 }}
@@ -140,7 +144,18 @@ spec:
       emptyDir: {}
     {{- if ne $target "canary" }}
     - name: config
+      {{- if $component.structuredConfig }}
+      {{- $configName := include "loki.componentConfigName" (dict "ctx" . "target" $target) }}
+      {{- if eq .Values.loki.configStorageType "Secret" }}
+      secret:
+        secretName: {{ $configName }}
+      {{- else }}
+      configMap:
+        name: {{ $configName }}
+      {{- end }}
+      {{- else }}
       {{- include "loki.configVolume" . | nindent 6 }}
+      {{- end }}
     - name: runtime-config
       configMap:
         name: {{ template "loki.runtime.name" . }}

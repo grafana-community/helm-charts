@@ -1,0 +1,90 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Component configuration overlays
+templates:
+  - component-config.yaml
+  - config.yaml
+set:
+  deploymentMode: Distributed
+  loki.useTestSchema: true
+  loki.storage.bucketNames.chunks: chunks
+  loki.storage.bucketNames.ruler: ruler
+tests:
+  - it: creates no role configs by default
+    template: component-config.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: stores role config in a Secret with the same global storage type
+    template: component-config.yaml
+    set:
+      distributor.structuredConfig.auth_enabled: false
+      loki.configStorageType: Secret
+    asserts:
+      - isKind:
+          of: Secret
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: '^[A-Za-z0-9+/]+=*$'
+  - it: rejects overlay generation from an external base
+    template: component-config.yaml
+    set:
+      distributor.structuredConfig.auth_enabled: false
+      loki.generatedConfigObjectName: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: Component structuredConfig requires loki.configObjectName to match loki.generatedConfigObjectName and a chart-generated base config.
+  - it: gives the templated role overlay precedence without changing sibling roles
+    set:
+      loki.structuredConfig.ruler.external_labels.cluster: shared-topic
+      querier.structuredConfig.ruler.external_labels.cluster: '{{ .Release.Name }}-topic'
+      distributor.structuredConfig.auth_enabled: false
+    asserts:
+      - template: component-config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-querier
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "cluster: '?RELEASE-NAME-topic'?"
+      - template: component-config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: 'cluster: shared-topic'
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: 'cluster: shared-topic'
+  - it: preserves escaped shared Helm expressions when applying an unrelated overlay
+    set:
+      distributor.structuredConfig.auth_enabled: false
+      loki.structuredConfig.ruler.external_labels.literal: '{{ "{{ .Release.Name }}" }}'
+    asserts:
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \.Release.Name \}\}'
+      - template: component-config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \.Release.Name \}\}'
+  - it: preserves escaped runtime label expressions in shared and role configuration
+    set:
+      distributor.structuredConfig.auth_enabled: false
+      distributor.structuredConfig.ruler.external_labels.overlay: '{{ "{{ $labels.instance }}" }}'
+      loki.structuredConfig.ruler.external_labels.shared: '{{ "{{ $labels.job }}" }}'
+    asserts:
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \$labels.job \}\}'
+      - template: component-config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \$labels.job \}\}'
+      - template: component-config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \$labels.instance \}\}'

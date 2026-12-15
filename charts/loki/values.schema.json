@@ -4960,6 +4960,11 @@
                     "type": "object",
                     "additionalProperties": true
                 },
+                "structuredConfig": {
+                    "description": "Loki config overlay for distributors only. Requires a chart-generated config and Distributed mode.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "terminationGracePeriodSeconds": {
                     "description": "Grace period to allow the distributor to shutdown before it is killed",
                     "type": "integer"
@@ -7079,6 +7084,11 @@
                 },
                 "strategy": {
                     "description": "UpdateStrategy or Strategy for the ingester.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "structuredConfig": {
+                    "description": "Loki config overlay for this role, merged over loki.config and loki.structuredConfig. Requires a chart-generated config and Distributed mode. See README Component configuration.",
                     "type": "object",
                     "additionalProperties": true
                 },
@@ -11402,6 +11412,11 @@
                     "type": "object",
                     "additionalProperties": true
                 },
+                "structuredConfig": {
+                    "description": "Loki config overlay for queriers only. Requires a chart-generated config and Distributed mode.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "terminationGracePeriodSeconds": {
                     "description": "Grace period to allow the querier to shutdown before it is killed",
                     "type": "integer"
@@ -13598,6 +13613,11 @@
                         }
                     }
                 },
+                "structuredConfig": {
+                    "description": "Loki config overlay for rulers, including local query evaluation. Requires a chart-generated config and Distributed mode.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "terminationGracePeriodSeconds": {
                     "description": "Grace period to allow the ruler to shutdown before it is killed",
                     "type": "integer"
@@ -14100,6 +14120,11 @@
                 },
                 "strategy": {
                     "description": "Strategy for the ruler-querier.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
+                "structuredConfig": {
+                    "description": "Loki config overlay for dedicated ruler queriers. Requires a chart-generated config and Distributed mode.",
                     "type": "object",
                     "additionalProperties": true
                 },

@@ -3201,6 +3201,9 @@ backend:
 
 # -- Configuration for the ingester
 ingester:
+  # @schema skipProperties:true;additionalProperties:true
+  # -- Loki config overlay for this role, merged over loki.config and loki.structuredConfig. Requires a chart-generated config and Distributed mode. See README Component configuration.
+  structuredConfig: {}
   # -- Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
@@ -3667,6 +3670,9 @@ ingester:
 
 # -- Configuration for the distributor
 distributor:
+  # @schema skipProperties:true;additionalProperties:true
+  # -- Loki config overlay for distributors only. Requires a chart-generated config and Distributed mode.
+  structuredConfig: {}
   # -- Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.
   enabled: true
   # @schema type:[integer, null]
@@ -3934,6 +3940,9 @@ distributor:
 
 # -- Configuration for the querier
 querier:
+  # @schema skipProperties:true;additionalProperties:true
+  # -- Loki config overlay for queriers only. Requires a chart-generated config and Distributed mode.
+  structuredConfig: {}
   # -- Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
@@ -7509,6 +7518,9 @@ loglineCompactor:
 
 # -- Configuration for the ruler
 ruler:
+  # @schema skipProperties:true;additionalProperties:true
+  # -- Loki config overlay for rulers, including local query evaluation. Requires a chart-generated config and Distributed mode.
+  structuredConfig: {}
   # -- The ruler component is optional and can be disabled if desired.
   enabled: true
   # -- If set to true, a dedicated query path (`ruler-querier`, `ruler-query-frontend`,
@@ -7800,6 +7812,9 @@ ruler:
 
 # -- Configuration for the ruler-querier. Only deployed when `deploymentMode` is `Distributed`, `ruler.enabled` is `true`, and `ruler.remoteEvaluationDedicatedQueryPath` is `true`.
 rulerQuerier:
+  # @schema skipProperties:true;additionalProperties:true
+  # -- Loki config overlay for dedicated ruler queriers. Requires a chart-generated config and Distributed mode.
+  structuredConfig: {}
   # -- Kind of ruler-querier workload. StatefulSet and Deployment are supported.
   kind: Deployment
   # @schema type:[integer, null]
