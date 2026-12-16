@@ -177,7 +177,7 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 ## Upgrading
 
-### From 22.0.x to 22.1.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
+### From 22.1.x to 22.2.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
 
 The RBAC for the rules sidecar now matches what the sidecar reads. Previously, unless `rbac.namespaced` was set, the chart always created a ClusterRole with `get/watch/list` on all ConfigMaps and Secrets in the cluster, and bound it to the ServiceAccount shared by the Loki components. That happened even though the sidecar only reads its own namespace unless `sidecar.rules.searchNamespace` is set, and even when no pod ran the sidecar.
 
