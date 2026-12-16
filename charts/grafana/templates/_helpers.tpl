@@ -382,3 +382,77 @@ grafana.ini, where Grafana can expand it at runtime, which Helm cannot resolve.
 {{- end -}}
 {{- $port -}}
 {{- end }}
+
+{{/*
+Whether any sidecar reloads Grafana through files/sidecar-reload.py.
+*/}}
+{{- define "grafana.sidecar.reloadScriptEnabled" -}}
+{{- $enabled := false -}}
+{{- range $type := list "alerts" "dashboards" "datasources" "notifiers" "plugins" -}}
+{{- $cfg := index $.Values.sidecar $type -}}
+{{- if and $cfg.enabled (not $cfg.skipReload) -}}
+{{- $enabled = true -}}
+{{- end -}}
+{{- end -}}
+{{- if $enabled -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/*
+Environment of a k8s-sidecar container for the user script and the Grafana reload.
+k8s-sidecar sends REQ_USERNAME/REQ_PASSWORD with every request, including `*.url`
+downloads, so the admin credentials are only passed to files/sidecar-reload.py.
+Params: root, type (alerts, dashboards, ...), reload (bool), skipInit (bool)
+*/}}
+{{- define "grafana.sidecar.reloadEnv" -}}
+{{- $root := .root -}}
+{{- $values := $root.Values -}}
+{{- $cfg := index $values.sidecar .type -}}
+{{- if .reload }}
+- name: SCRIPT
+  value: /opt/sidecar-reload/sidecar-reload.py
+{{- with $cfg.script }}
+- name: SIDECAR_USER_SCRIPT
+  value: {{ quote . }}
+{{- end }}
+- name: RELOAD_URL
+  value: {{ $cfg.reloadURL | quote }}
+- name: RELOAD_METHOD
+  value: POST
+{{- if .skipInit }}
+- name: RELOAD_SKIP_INIT
+  value: "true"
+{{- end }}
+{{- if and (not $values.env.GF_SECURITY_ADMIN_USER) (not $values.env.GF_SECURITY_ADMIN_USER__FILE) (not $values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
+- name: GRAFANA_API_USERNAME
+  valueFrom:
+    secretKeyRef:
+      name: {{ (tpl $values.admin.existingSecret $root) | default (include "grafana.fullname" $root) }}
+      key: {{ $values.admin.userKey | default "admin-user" }}
+{{- end }}
+{{- if and (not $values.env.GF_SECURITY_ADMIN_PASSWORD) (not $values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not $values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
+- name: GRAFANA_API_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ (tpl $values.admin.existingSecret $root) | default (include "grafana.fullname" $root) }}
+      key: {{ $values.admin.passwordKey | default "admin-password" }}
+{{- end }}
+{{- else }}
+{{- with $cfg.script }}
+- name: SCRIPT
+  value: {{ quote . }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{/*
+Volume mount of files/sidecar-reload.py. Same params as grafana.sidecar.reloadEnv.
+*/}}
+{{- define "grafana.sidecar.reloadVolumeMount" -}}
+{{- if .reload }}
+- name: sc-reload-script
+  mountPath: /opt/sidecar-reload
+  readOnly: true
+{{- end }}
+{{- end -}}

@@ -4,6 +4,6 @@ dependencies:
   version: 0.5.2
 - name: rollout-operator
   repository: oci://ghcr.io/grafana/helm-charts
-  version: 0.56.0
-digest: sha256:95b9820ad2bfecceed0818c5b87373d24180e0e1b0d7404c54896af96ae644cf
-generated: "2026-11-24T02:00:07.09500224Z"
+  version: 0.57.0
+digest: sha256:d5ed0849f54b68bbd9b3a4318ef8d6f0f1aba8dc4cfc6e76702d3376588c6b05
+generated: "2026-12-14T12:12:48.625647524Z"

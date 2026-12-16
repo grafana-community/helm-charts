@@ -7,7 +7,7 @@ sidecar:
 
 extraInitContainers:
   - name: verify-plugin-synchronization
-    image: docker.io/curlimages/curl:8.23.0
+    image: docker.io/curlimages/curl:8.24.0
     command: [sh, -ec, test -s /etc/grafana/provisioning/plugins/native-sidecar.yaml]
     volumeMounts:
       - name: sc-plugins-volume
