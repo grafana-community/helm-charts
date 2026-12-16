@@ -1,0 +1,23 @@
+# Explicit test-only native TSDB/filesystem application configuration fixture.
+# Replaces hidden useTestSchema injection in focused unit tests.
+config:
+  auth_enabled: false
+  common:
+    replication_factor: 1
+    storage:
+      filesystem:
+        chunks_directory: /var/loki/chunks
+        rules_directory: /var/loki/rules
+  schema_config:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  storage_config:
+    tsdb_shipper:
+      active_index_directory: /var/loki/tsdb-index
+      cache_location: /var/loki/tsdb-cache

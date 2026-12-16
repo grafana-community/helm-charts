@@ -1,0 +1,421 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Private component configuration merge and pure renderer helpers
+templates:
+  - extra-manifests.yaml
+tests:
+  - it: merges nested maps recursively and preserves inherited keys when component map is empty
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "server" (dict "http_listen_port" 3100 "log_level" "info") "limits_config" (dict "retention_period" "24h" "max_query_series" 500) -}}
+          {{- $override := dict "server" (dict "log_level" "debug") "limits_config" (dict) -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: merge-result
+          data:
+            merged:
+              {{- toYaml $merged | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.merged.server.http_listen_port
+          value: 3100
+      - equal:
+          path: data.merged.server.log_level
+          value: debug
+      - equal:
+          path: data.merged.limits_config.retention_period
+          value: 24h
+      - equal:
+          path: data.merged.limits_config.max_query_series
+          value: 500
+
+  - it: replaces lists completely rather than appending
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "memberlist" (dict "join_members" (list "a:7946" "b:7946" "c:7946")) -}}
+          {{- $override := dict "memberlist" (dict "join_members" (list "only-peer:7946")) -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: list-result
+          data:
+            join_members:
+              {{- toYaml $merged.memberlist.join_members | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.join_members
+          value:
+            - only-peer:7946
+
+  - it: preserves explicit false, zero, empty string, and empty list overrides
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict
+            "auth_enabled" true
+            "limits_config" (dict "ingestion_rate_mb" 16 "reject_old_samples_max_age" "168h")
+            "memberlist" (dict "join_members" (list "a:7946"))
+          -}}
+          {{- $override := dict
+            "auth_enabled" false
+            "limits_config" (dict "ingestion_rate_mb" 0 "reject_old_samples_max_age" "")
+            "memberlist" (dict "join_members" (list))
+          -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: zero-values-result
+          data:
+            merged:
+              {{- toYaml $merged | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.merged.auth_enabled
+          value: false
+      - equal:
+          path: data.merged.limits_config.ingestion_rate_mb
+          value: 0
+      - equal:
+          path: data.merged.limits_config.reject_old_samples_max_age
+          value: ""
+      - equal:
+          path: data.merged.memberlist.join_members
+          value: []
+
+  - it: copies inputs so one role override never mutates shared values or sibling roles
+    set:
+      extraObjects:
+        - |
+          {{- $shared := dict "server" (dict "http_listen_port" 3100 "grpc_listen_port" 9095 "log_level" "info") "memberlist" (dict "bind_port" 7946) -}}
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" $shared
+            "configStorage" (dict "kind" "ConfigMap" "name" "")
+            "distributor" (dict "config" (dict "server" (dict "log_level" "debug")))
+            "querier" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $dist := include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") | fromYaml -}}
+          {{- $querier := include "loki.config.render" (dict "ctx" $ctx "roleId" "querier") | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: isolation-result
+          data:
+            shared_after: {{ $shared.server.log_level }}
+            dist_level: {{ (fromYaml $dist.fileBytes).server.log_level }}
+            querier_level: {{ (fromYaml $querier.fileBytes).server.log_level }}
+            dist_name: {{ $dist.reference.name }}
+            querier_name: {{ $querier.reference.name }}
+    asserts:
+      - equal:
+          path: data.shared_after
+          value: info
+      - equal:
+          path: data.dist_level
+          value: debug
+      - equal:
+          path: data.querier_level
+          value: info
+      - equal:
+          path: data.dist_name
+          value: loki-distributor
+      - equal:
+          path: data.querier_name
+          value: loki
+
+  - it: rejects surviving nested null in shared config with role-qualified path
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "limits_config" (dict "retention_period" nil))
+            "distributor" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorMessage: "role distributor: unsupported null value at config.limits_config.retention_period; application-map nulls are not supported"
+
+  - it: rejects surviving nested null in component config with role-qualified path
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "limits_config" (dict "ingestion_rate_mb" 16))
+            "distributor" (dict "config" (dict "limits_config" (dict "ingestion_rate_mb" nil)))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorMessage: "role distributor: unsupported null value at distributor.config.limits_config.ingestion_rate_mb; application-map nulls are not supported"
+
+  - it: rejects surviving null inside a list with indexed path
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict)
+            "distributor" (dict "config" (dict "memberlist" (dict "join_members" (list "a:7946" nil))))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorMessage: "role distributor: unsupported null value at distributor.config.memberlist.join_members[1]; application-map nulls are not supported"
+
+  - it: rejects invalid YAML produced during tpl instead of accepting an Error map
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "bad" "{{ printf \"%c\\n[unclosed\" 39 }}")
+            "distributor" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "role distributor: rendered configuration is not a valid YAML map:"
+
+  - it: emits deduplicated shared and role-specific Secrets whose decoded bytes match render checksum
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "SimpleScalable"
+            "loki" (dict "image" (dict "tag" "3.7.11"))
+            "config" (dict "server" (dict "http_listen_port" 3100 "grpc_listen_port" 9095) "memberlist" (dict "bind_port" 7946))
+            "configStorage" (dict "kind" "Secret" "name" "custom-loki")
+            "read" (dict "config" (dict "server" (dict "log_level" "debug")))
+            "write" (dict "config" (dict))
+            "backend" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.emit" $ctx -}}
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki
+        isKind:
+          of: Secret
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki-read
+        isKind:
+          of: Secret
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki-read
+        equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: read
+
+  - it: preserves scalar template types, runs one tpl pass, and rejects string ports
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict
+              "auth_enabled" false
+              "server" (dict "http_listen_port" 3100 "grpc_listen_port" 9095)
+              "ruler" (dict "external_labels" (dict "release" "{{ .Release.Name }}" "escaped" "{{ \"{{ $labels.job }}\" }}" "string_num" "{{ printf \"%d\" 42 }}"))
+            )
+            "distributor" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $res := include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") | fromYaml -}}
+          {{- $parsed := fromYaml $res.fileBytes -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: tpl-types-result
+          data:
+            release: {{ $parsed.ruler.external_labels.release }}
+            escaped: {{ $parsed.ruler.external_labels.escaped | quote }}
+            string_num_kind: {{ kindOf $parsed.ruler.external_labels.string_num }}
+            auth_enabled_kind: {{ kindOf $parsed.auth_enabled }}
+            port_kind: {{ kindOf $parsed.server.http_listen_port }}
+    asserts:
+      - equal:
+          path: data.release
+          value: RELEASE-NAME
+      - equal:
+          path: data.escaped
+          value: "{{ $labels.job }}"
+      - equal:
+          path: data.string_num_kind
+          value: string
+      - equal:
+          path: data.auth_enabled_kind
+          value: bool
+      - equal:
+          path: data.port_kind
+          value: float64
+
+  - it: rejects templated or string port values in generated config
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "server" (dict "http_listen_port" "{{ 3100 }}"))
+            "distributor" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorMessage: "role distributor: config.server.http_listen_port must be a literal integer between 1 and 65535 (got string)"
+
+  - it: normalizes template context across callers and matches emitted ConfigMap bytes to pod checksum
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "SingleBinary"
+            "config" (dict "server" (dict "http_listen_port" 3100) "common" (dict "instance_addr" "{{ .Template.Name }}"))
+            "singleBinary" (dict "config" (dict))
+          -}}
+          {{- $ctxA := dict "Release" .Release "Chart" .Chart "Template" (dict "BasePath" "loki/templates" "Name" "loki/templates/config.yaml") "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $ctxB := dict "Release" .Release "Chart" .Chart "Template" (dict "BasePath" "loki/templates" "Name" "loki/templates/monolithic/workload.yaml") "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $resA := include "loki.config.render" (dict "ctx" $ctxA "roleId" "single-binary") | fromYaml -}}
+          {{- $resB := include "loki.config.render" (dict "ctx" $ctxB "roleId" "single-binary") | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: determinism-result
+          data:
+            same_bytes: {{ eq $resA.fileBytes $resB.fileBytes | quote }}
+            same_checksum: {{ eq $resA.checksum $resB.checksum | quote }}
+            normalized_name: {{ (fromYaml $resB.fileBytes).common.instance_addr }}
+            checksum_matches_bytes: {{ eq $resA.checksum (sha256sum $resA.fileBytes) | quote }}
+            ends_with_single_lf: {{ and (hasSuffix "\n" $resA.fileBytes) (not (hasSuffix "\n\n" $resA.fileBytes)) | quote }}
+    asserts:
+      - equal:
+          path: data.same_bytes
+          value: "true"
+      - equal:
+          path: data.same_checksum
+          value: "true"
+      - equal:
+          path: data.normalized_name
+          value: loki/templates/config.yaml
+      - equal:
+          path: data.checksum_matches_bytes
+          value: "true"
+      - equal:
+          path: data.ends_with_single_lf
+          value: "true"
+
+  - it: registers all 27 roles and ignores shared config for external roles
+    set:
+      extraObjects:
+        - |
+          {{- $roles := (include "loki.components.registry" . | fromYaml).roles -}}
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "server" (dict "http_listen_port" "invalid-but-ignored-for-external"))
+            "existingConfig" (dict "kind" "Secret" "name" "ext-loki-cfg" "key" "custom.yaml")
+            "distributor" (dict "existingConfig" nil "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $ext := include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: registry-external-result
+          data:
+            role_count: {{ len $roles }}
+            source: {{ $ext.source }}
+            kind: {{ $ext.reference.kind }}
+            name: {{ $ext.reference.name }}
+            key: {{ $ext.reference.key }}
+            http_port: {{ $ext.ports.http }}
+            grpc_port: {{ $ext.ports.grpc }}
+            memberlist_port: {{ $ext.ports.memberlist }}
+            has_checksum: {{ hasKey $ext "checksum" | quote }}
+    asserts:
+      - equal:
+          path: data.role_count
+          value: 27
+      - equal:
+          path: data.source
+          value: external
+      - equal:
+          path: data.kind
+          value: Secret
+      - equal:
+          path: data.name
+          value: ext-loki-cfg
+      - equal:
+          path: data.key
+          value: custom.yaml
+      - equal:
+          path: data.http_port
+          value: 3100
+      - equal:
+          path: data.grpc_port
+          value: 9095
+      - equal:
+          path: data.memberlist_port
+          value: 7946
+      - equal:
+          path: data.has_checksum
+          value: "false"
+
+  - it: rejects generated and external identity overlap regardless of key
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict)
+            "configStorage" (dict "kind" "ConfigMap" "name" "")
+            "distributor" (dict "existingConfig" (dict "kind" "ConfigMap" "name" "loki" "key" "other.yaml"))
+            "querier" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.validateIdentities" $ctx -}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "configuration object identity NAMESPACE/ConfigMap/loki is both generated .* and referenced as external existingConfig"
+
+  - it: validates reserved and dynamic extraArgs while permitting unreserved assignment-form env values
+    set:
+      extraObjects:
+        - |
+          {{- $_ := include "loki.config.validateArgs" (dict "args" (list "-log.level=${LOG_LEVEL}" "--query-frontend.compress-responses=true") "source" "distributor.extraArgs") -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: args-ok
+          data:
+            ok: "true"
+    asserts:
+      - equal:
+          path: data.ok
+          value: "true"
+
+  - it: rejects reserved extraArgs in both single-dash and double-dash forms
+    set:
+      extraObjects:
+        - |
+          {{- include "loki.config.validateArgs" (dict "args" (list "--server.http-listen-port=8080") "source" "distributor.extraArgs") -}}
+    asserts:
+      - failedTemplate:
+          errorMessage: "distributor.extraArgs[0]: flag \"server.http-listen-port\" is chart-owned and cannot be overridden via extraArgs"
