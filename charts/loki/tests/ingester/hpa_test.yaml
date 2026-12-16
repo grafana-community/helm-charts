@@ -7,8 +7,6 @@ tests:
   - it: should not render HPA when autoscaling is disabled
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       ingester.autoscaling.enabled: false
     asserts:
       - hasDocuments:
@@ -17,8 +15,6 @@ tests:
   - it: should not render HPA in non-distributed mode
     set:
       deploymentMode: SimpleScalable
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
       ingester.autoscaling.maxReplicas: 10
@@ -29,8 +25,6 @@ tests:
   - it: should render single HPA when zone-aware replication is disabled
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: false
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -47,8 +41,6 @@ tests:
   - it: should render three HPAs when zone-aware replication is enabled
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -60,8 +52,6 @@ tests:
   - it: should name zone-a HPA with zone-a suffix
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -75,8 +65,6 @@ tests:
   - it: should name zone-b HPA with zone-b suffix
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -90,8 +78,6 @@ tests:
   - it: should name zone-c HPA with zone-c suffix
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -105,8 +91,6 @@ tests:
   - it: should set scaleTargetRef.name to zone-a StatefulSet for zone-a HPA
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -120,8 +104,6 @@ tests:
   - it: should set scaleTargetRef.name to zone-b StatefulSet for zone-b HPA
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -135,8 +117,6 @@ tests:
   - it: should set scaleTargetRef.name to zone-c StatefulSet for zone-c HPA
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -150,8 +130,6 @@ tests:
   - it: should set scaleTargetRef.kind to StatefulSet for zone HPAs
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 2
@@ -164,8 +142,6 @@ tests:
   - it: should set minReplicas and maxReplicas correctly for zone HPAs
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 3
-      loki.useTestSchema: true
       ingester.zoneAwareReplication.enabled: true
       ingester.autoscaling.enabled: true
       ingester.autoscaling.minReplicas: 3

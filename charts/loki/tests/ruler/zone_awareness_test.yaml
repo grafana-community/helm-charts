@@ -5,9 +5,6 @@ templates:
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   ruler.enabled: true
 tests:
   - it: does not set zone awareness when zone-aware replication is disabled

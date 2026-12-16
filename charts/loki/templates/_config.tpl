@@ -322,8 +322,8 @@ duplicate identities ever produce differing bytes.
 apiVersion: v1
 kind: {{ $rendered.reference.kind }}
 metadata:
-  name: {{ $rendered.reference.name }}
-  namespace: {{ $rendered.reference.namespace }}
+  name: {{ $rendered.reference.name | quote }}
+  namespace: {{ $rendered.reference.namespace | quote }}
   labels:
     {{- include "loki.labels" $ctx | nindent 4 }}
     {{- if $meta.hasOverride }}

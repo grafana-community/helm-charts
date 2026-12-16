@@ -98,28 +98,29 @@ Params:
 {{- $ctx := .ctx -}}
 {{- $paths := .paths -}}
 {{- $port := .port -}}
+{{- $kind := .kind | default "HTTPRoute" -}}
 {{- if eq (include "loki.deployment.isMonolithic" $ctx) "true" -}}
 {{- $svc := include "loki.fullname" $ctx -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $svc "paths" $paths.distributor "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $svc "paths" $paths.queryFrontend "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $svc "paths" $paths.ruler "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $svc "paths" $paths.compactor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "single-binary" "kind" $kind "serviceName" $svc "paths" $paths.distributor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "single-binary" "kind" $kind "serviceName" $svc "paths" $paths.queryFrontend "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "single-binary" "kind" $kind "serviceName" $svc "paths" $paths.ruler "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "single-binary" "kind" $kind "serviceName" $svc "paths" $paths.compactor "port" $port) }}
 {{- else if eq (include "loki.deployment.isDistributed" $ctx) "true" -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "distributor")) "paths" $paths.distributor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "distributor" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "distributor")) "paths" $paths.distributor "port" $port) }}
 {{- /* query-frontend is optional; fall back to querier when it has no replicas and no autoscaler */ -}}
 {{- if or (gt (int $ctx.Values.queryFrontend.replicas) 0) $ctx.Values.queryFrontend.autoscaling.enabled $ctx.Values.queryFrontend.kedaAutoscaling.enabled -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "query-frontend")) "paths" $paths.queryFrontend "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "query-frontend" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "query-frontend")) "paths" $paths.queryFrontend "port" $port) }}
 {{- else -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "querier")) "paths" $paths.queryFrontend "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "querier" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "querier")) "paths" $paths.queryFrontend "port" $port) }}
 {{- end -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "ruler")) "paths" $paths.ruler "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "compactor")) "paths" $paths.compactor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "ruler" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "ruler")) "paths" $paths.ruler "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "compactor" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "compactor")) "paths" $paths.compactor "port" $port) }}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
 {{- $backend := include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "read")) "paths" $paths.queryFrontend "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "write")) "paths" $paths.distributor "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $backend "paths" $paths.ruler "port" $port) }}
-{{- include "loki.route.serviceRule" (dict "ctx" $ctx "serviceName" $backend "paths" $paths.compactor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "read" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "read")) "paths" $paths.queryFrontend "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "write" "kind" $kind "serviceName" (include "loki.resourceName" (dict "ctx" $ctx "component" "write")) "paths" $paths.distributor "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "backend" "kind" $kind "serviceName" $backend "paths" $paths.ruler "port" $port) }}
+{{- include "loki.route.serviceRule" (dict "ctx" $ctx "roleId" "backend" "kind" $kind "serviceName" $backend "paths" $paths.compactor "port" $port) }}
 {{- end -}}
 {{- end -}}
 
@@ -127,17 +128,27 @@ Params:
 HTTPRoute rule for a single Loki service with path-prefix matches.
 Params:
   ctx         - chart root context ($)
+  roleId      - destination role ID for source-aware port resolution
+  kind        - HTTPRoute or GRPCRoute
   serviceName - fully qualified k8s service name
   paths       - list of URL path prefixes to match; rule is skipped when empty
-  port        - optional backend port; falls back to loki.server.http_listen_port
+  port        - optional backend port override
 */}}
 {{- define "loki.route.serviceRule" -}}
 {{- if .paths }}
+{{- $resolvedPort := .port -}}
+{{- if not $resolvedPort -}}
+  {{- if eq (.kind | default "HTTPRoute") "GRPCRoute" -}}
+    {{- $resolvedPort = include "loki.components.grpcPort" (dict "ctx" .ctx "roleId" (.roleId | default "single-binary")) | int -}}
+  {{- else -}}
+    {{- $resolvedPort = include "loki.components.httpPort" (dict "ctx" .ctx "roleId" (.roleId | default "single-binary")) | int -}}
+  {{- end -}}
+{{- end }}
 - backendRefs:
     - group: ""
       kind: Service
       name: {{ .serviceName }}
-      port: {{ .port | default .ctx.Values.loki.server.http_listen_port }}
+      port: {{ $resolvedPort }}
       weight: 1
   matches:
     {{- range .paths }}

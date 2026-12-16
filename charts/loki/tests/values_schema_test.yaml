@@ -1,4 +1,7 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: values schema
+values:
+  - ../ci/fixtures/native-filesystem.yaml
 templates:
   - templates/validate.yaml
 
@@ -13,7 +16,6 @@ tests:
 
   - it: should accept arbitrary keys under global
     set:
-      loki.useTestSchema: true
       global.parentChartSetting: true
     asserts:
       - hasDocuments:
@@ -21,8 +23,37 @@ tests:
 
   - it: should accept the enabled key set by a parent chart condition
     set:
-      loki.useTestSchema: true
       enabled: true
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should accept arbitrary native Loki keys under config and component config
+    set:
+      deploymentMode: Distributed
+      config.custom_loki_section.flag: true
+      distributor.config.custom_role_section.limit: 42
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should reject empty map or boolean for existingConfig
+    set:
+      existingConfig: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "existingConfig"
+
+  - it: should report observable legacy loki keys including false values
+    set:
+      loki.auth_enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "Removed legacy input `loki.auth_enabled`"
+
+  - it: should report observable legacy tableManager retention keys including zero
+    set:
+      tableManager.retention_period: 0
+    asserts:
+      - failedTemplate:
+          errorPattern: "Removed legacy input `tableManager.retention_period`"

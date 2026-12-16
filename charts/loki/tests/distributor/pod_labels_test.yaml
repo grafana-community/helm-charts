@@ -8,9 +8,6 @@ tests:
     template: distributor/workload.yaml
     set:
       deploymentMode: Distributed
-      loki.storage.bucketNames.chunks: chunks
-      loki.storage.bucketNames.ruler: ruler
-      loki.storage.bucketNames.admin: admin
     asserts:
       - notExists:
           path: spec.template.metadata.labels["helm.sh/chart"]
@@ -24,9 +21,6 @@ tests:
       version: 99.99.99
     set:
       deploymentMode: Distributed
-      loki.storage.bucketNames.chunks: chunks
-      loki.storage.bucketNames.ruler: ruler
-      loki.storage.bucketNames.admin: admin
     asserts:
       - equal:
           path: spec.template.metadata.labels
@@ -40,9 +34,6 @@ tests:
     template: distributor/workload.yaml
     set:
       deploymentMode: Distributed
-      loki.storage.bucketNames.chunks: chunks
-      loki.storage.bucketNames.ruler: ruler
-      loki.storage.bucketNames.admin: admin
       commonLabels:
         team: obs
         cost-centre: "1234"
@@ -63,9 +54,6 @@ tests:
     template: distributor/workload.yaml
     set:
       deploymentMode: Distributed
-      loki.storage.bucketNames.chunks: chunks
-      loki.storage.bucketNames.ruler: ruler
-      loki.storage.bucketNames.admin: admin
       distributor.podLabels:
         app.kubernetes.io/component: hijack
         app.kubernetes.io/name: hijack
@@ -89,9 +77,6 @@ tests:
     template: distributor/workload.yaml
     set:
       deploymentMode: Distributed
-      loki.storage.bucketNames.chunks: chunks
-      loki.storage.bucketNames.ruler: ruler
-      loki.storage.bucketNames.admin: admin
       commonLabels:
         team: obs
       distributor.podLabels:

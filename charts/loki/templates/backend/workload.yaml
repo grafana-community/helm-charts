@@ -1,4 +1,3 @@
-{{- $isSimpleScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
-{{- if $isSimpleScalable }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "backend")) "true" }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.backend "target" "backend" "args" (list "-legacy-read-mode=false")) }}
 {{- end }}

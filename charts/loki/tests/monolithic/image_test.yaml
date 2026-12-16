@@ -5,10 +5,7 @@ templates:
   - config.yaml
 set:
   deploymentMode: Monolithic
-  loki.useTestSchema: true
   loki.image.tag: 0.0.0
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should use loki image defaults when singleBinary image is not set
