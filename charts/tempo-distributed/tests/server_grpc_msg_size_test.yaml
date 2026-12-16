@@ -1,0 +1,30 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: server gRPC message size
+templates:
+  - configmap-tempo.yaml
+set:
+  ingest.kafka.address: kafka:9092
+
+tests:
+  # 4 MiB failed reads of traces between ~4.2 MB and max_bytes_per_trace (5 MB) on the
+  # querier -> query-frontend stream. 16 MiB is Tempo's own default.
+  - it: uses Tempo's 16 MiB default for the gRPC server message sizes
+    asserts:
+      - matchRegex:
+          path: data["tempo.yaml"]
+          pattern: "(?m)^  grpc_server_max_recv_msg_size: 16777216$"
+      - matchRegex:
+          path: data["tempo.yaml"]
+          pattern: "(?m)^  grpc_server_max_send_msg_size: 16777216$"
+
+  - it: keeps user-set gRPC server message sizes
+    set:
+      server.grpc_server_max_recv_msg_size: 33554432
+      server.grpc_server_max_send_msg_size: 33554432
+    asserts:
+      - matchRegex:
+          path: data["tempo.yaml"]
+          pattern: "(?m)^  grpc_server_max_recv_msg_size: 33554432$"
+      - matchRegex:
+          path: data["tempo.yaml"]
+          pattern: "(?m)^  grpc_server_max_send_msg_size: 33554432$"
