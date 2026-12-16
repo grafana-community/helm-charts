@@ -1,4 +1,4 @@
-{{- if .Values.tableManager.enabled }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "table-manager")) "true" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -62,6 +62,11 @@
                         }
                     }
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNS config for backend pods",
                     "type": "object",
@@ -70,6 +75,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `SimpleScalable`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the backend",
@@ -615,6 +654,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for bloom-builder pods",
                     "type": "object",
@@ -623,6 +667,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the bloom-builder",
@@ -1105,6 +1183,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for bloom-gateway pods",
                     "type": "object",
@@ -1113,6 +1196,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the bloom-gateway",
@@ -1568,6 +1685,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for bloom-planner pods",
                     "type": "object",
@@ -1576,6 +1698,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the bloom-planner",
@@ -2603,6 +2759,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for compactor pods",
                     "type": "object",
@@ -2611,6 +2772,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the compactor",
@@ -3037,8 +3232,31 @@
                 }
             }
         },
+        "config": {
+            "description": "Shared native Loki application configuration map. Uses native Loki configuration keys directly. Contains only shared listener ports, existing mounted-path references, and visible intra-release discovery defaults. Supply native storage and schema settings for your deployment.",
+            "type": "object",
+            "additionalProperties": true
+        },
+        "configStorage": {
+            "description": "Kubernetes object metadata for chart-generated Loki configuration.",
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "description": "Kind of Kubernetes object generated for Loki configuration (`ConfigMap` or `Secret`).",
+                    "type": "string",
+                    "enum": [
+                        "ConfigMap",
+                        "Secret"
+                    ]
+                },
+                "name": {
+                    "description": "Optional literal base name for generated configuration objects. Empty uses the default `loki.name`.",
+                    "type": "string"
+                }
+            }
+        },
         "dataobjBuilder": {
-            "description": "Configuration for the dataobj builder. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`) and Kafka-based ingestion. The dataobj builder consumes log records from Kafka and builds, uploads and indexes data objects (columnar storage). Configure it through `loki.structuredConfig` (`kafka_config`, `dataobj`).",
+            "description": "Configuration for the dataobj builder. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`) and Kafka-based ingestion. The dataobj builder consumes log records from Kafka and builds, uploads and indexes data objects (columnar storage). Configure it through `config` (`kafka_config`, `dataobj`).",
             "type": "object",
             "properties": {
                 "affinity": {
@@ -3063,6 +3281,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for dataobj builder pods",
                     "type": "object",
@@ -3071,6 +3294,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `dataobjBuilder.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the dataobj builder",
@@ -3518,14 +3775,53 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for dataobj compaction planner pods",
                     "type": "object",
                     "additionalProperties": true
                 },
                 "enabled": {
-                    "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `dataobjCompactionPlanner.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0. This only creates the workload: the planner stays idle until `dataobj.enabled` and `dataobj.compaction.enabled` are `true` in `loki.structuredConfig`.",
+                    "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `dataobjCompactionPlanner.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0. This only creates the workload: the planner stays idle until `dataobj.enabled` and `dataobj.compaction.enabled` are `true` in `config`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the dataobj compaction planner",
@@ -3878,14 +4174,53 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for dataobj compaction worker pods",
                     "type": "object",
                     "additionalProperties": true
                 },
                 "enabled": {
-                    "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `dataobjCompactionWorker.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0. This only creates the workload: the workers stay idle until `dataobj.enabled` and `dataobj.compaction.enabled` are `true` in `loki.structuredConfig`.",
+                    "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `dataobjCompactionWorker.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0. This only creates the workload: the workers stay idle until `dataobj.enabled` and `dataobj.compaction.enabled` are `true` in `config`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the dataobj compaction worker",
@@ -4485,7 +4820,16 @@
         },
         "deploymentMode": {
             "description": "Deployment mode lets you specify how to deploy Loki. There are 3 options: - Monolithic (deprecated: SingleBinary): Loki is deployed as a single binary, useful for small installs typically without HA, up to a few tens of GB/day. - SimpleScalable (deprecated, removed in Loki 4): Loki is deployed as 3 targets: read, write, and backend. Useful for medium installs easier to manage than distributed, up to a about 1TB/day. - Distributed: Loki is deployed as individual microservices. The most complicated but most capable, useful for large installs, typically over 1TB/day. There are also 2 additional modes used for migrating between deployment modes: - Monolithic\u003c-\u003eSimpleScalable (deprecated: SingleBinary\u003c-\u003eSimpleScalable): Migrate from SingleBinary to SimpleScalable (or vice versa) - SimpleScalable\u003c-\u003eDistributed: Migrate from SimpleScalable to Distributed (or vice versa) Note: SimpleScalable and Distributed REQUIRE the use of object storage. Ref: https://grafana.com/docs/loki/latest/get-started/deployment-modes/",
-            "type": "string"
+            "type": "string",
+            "enum": [
+                "SingleBinary",
+                "Monolithic",
+                "SimpleScalable",
+                "Distributed",
+                "SingleBinary\u003c-\u003eSimpleScalable",
+                "Monolithic\u003c-\u003eSimpleScalable",
+                "SimpleScalable\u003c-\u003eDistributed"
+            ]
         },
         "distributor": {
             "description": "Configuration for the distributor",
@@ -4566,6 +4910,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for distributor pods",
                     "type": "object",
@@ -4574,6 +4923,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the distributor",
@@ -4984,6 +5367,40 @@
             "description": "Not used by this chart. Lets a parent chart use `\u003calias\u003e.enabled` as the condition of its Loki dependency without failing schema validation.",
             "type": "boolean"
         },
+        "existingConfig": {
+            "description": "Optional global reference to an externally managed ConfigMap or Secret containing the complete Loki configuration. When set, all roles inherit this external reference unless overridden per component.",
+            "oneOf": [
+                {
+                    "type": "null"
+                },
+                {
+                    "type": "object",
+                    "required": [
+                        "kind",
+                        "name",
+                        "key"
+                    ],
+                    "properties": {
+                        "key": {
+                            "type": "string",
+                            "minLength": 1
+                        },
+                        "kind": {
+                            "type": "string",
+                            "enum": [
+                                "ConfigMap",
+                                "Secret"
+                            ]
+                        },
+                        "name": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    },
+                    "additionalProperties": false
+                }
+            ]
+        },
         "extraObjects": {
             "type": [
                 "array",
@@ -5003,7 +5420,7 @@
                     "type": "object",
                     "properties": {
                         "enabled": {
-                            "description": "Enables a gateway admin user. With `loki.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `loki.tenants`. Without `loki.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.",
+                            "description": "Enables a gateway admin user. With `gateway.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `gateway.tenants`. Without `gateway.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.",
                             "type": "boolean"
                         },
                         "password": {
@@ -5099,7 +5516,7 @@
                             ]
                         },
                         "htpasswd": {
-                            "description": "Uses the specified users from the `loki.tenants` list to create the htpasswd file. If `loki.tenants` is not set, the `gateway.basicAuth.username` and matching password value are used. The value is templated using `tpl`. Override this to use a custom htpasswd, e.g. in case the default causes high CPU load. The native Envoy Basic Auth filter requires `{SHA}` password hashes; NGINX supports the existing bcrypt hashes. Envoy derives `{SHA}` hashes from plaintext password inputs.",
+                            "description": "Uses the specified users from the `gateway.tenants` list to create the htpasswd file. If `gateway.tenants` is not set, the `gateway.basicAuth.username` and matching password value are used. The value is templated using `tpl`. Override this to use a custom htpasswd, e.g. in case the default causes high CPU load. The native Envoy Basic Auth filter requires `{SHA}` password hashes; NGINX supports the existing bcrypt hashes. Envoy derives `{SHA}` hashes from plaintext password inputs.",
                             "type": "string"
                         },
                         "password": {
@@ -5110,7 +5527,7 @@
                             ]
                         },
                         "passwordHash": {
-                            "description": "The `{SHA}` password hash for the Envoy gateway when `loki.tenants` is empty. This takes precedence over `password`. Generate it with `printf %s 'password' | openssl dgst -sha1 -binary | openssl base64 -A` and prefix the result with `{SHA}`.",
+                            "description": "The `{SHA}` password hash for the Envoy gateway when `gateway.tenants` is empty. This takes precedence over `password`. Generate it with `printf %s 'password' | openssl dgst -sha1 -binary | openssl base64 -A` and prefix the result with `{SHA}`.",
                             "type": [
                                 "string",
                                 "null"
@@ -5967,6 +6384,62 @@
                     "type": "object",
                     "additionalProperties": true
                 },
+                "tenants": {
+                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.",
+                    "allOf": [
+                        {
+                            "type": "array",
+                            "items": {
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    ],
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "basicAuthUsername": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "clientCertificateCN": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "jwtSubClaim": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "password": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "passwordHash": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        }
+                    }
+                },
                 "terminationGracePeriodSeconds": {
                     "description": "Grace period to allow the gateway to shutdown before it is killed",
                     "type": "integer"
@@ -5988,6 +6461,16 @@
                         "nginx",
                         "envoy"
                     ]
+                },
+                "ui": {
+                    "description": "Gateway UI proxy settings",
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Enable gateway proxying to the Loki UI under `/ui` when an eligible UI backend exists",
+                            "type": "boolean"
+                        }
+                    }
                 },
                 "verboseLogging": {
                     "description": "Enable logging of 2xx and 3xx HTTP requests",
@@ -6092,6 +6575,11 @@
                     },
                     "additionalProperties": true
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for index-gateway pods",
                     "type": "object",
@@ -6100,6 +6588,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the index-gateway",
@@ -6605,6 +7127,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for ingester pods",
                     "type": "object",
@@ -6613,6 +7140,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the ingester",
@@ -7467,7 +8028,7 @@
             }
         },
         "loglineCompactor": {
-            "description": "Configuration for the logline compactor. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`). The logline compactors run the compaction jobs of the logline scheduler. They request the jobs from its Service, so enable `loglineScheduler` as well. Enabling the component is not enough: it also needs `loki.logline.store.min_date`. See the \"Logline index\" section of values.yaml.",
+            "description": "Configuration for the logline compactor. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`). The logline compactors run the compaction jobs of the logline scheduler. They request the jobs from its Service, so enable `loglineScheduler` as well. Configure `config.logline.store.min_date` natively in `config.logline` when enabling this component.",
             "type": "object",
             "properties": {
                 "affinity": {
@@ -7492,6 +8053,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for logline compactor pods",
                     "type": "object",
@@ -7500,6 +8066,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `loglineCompactor.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the logline compactor",
@@ -7830,7 +8430,7 @@
             }
         },
         "loglineIndexBuilder": {
-            "description": "Configuration for the logline index builder. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`) and Kafka-based ingestion. The logline index builder consumes log records from Kafka and builds and uploads the logline index. Enabling the component is not enough: it also needs `loki.logline.store.min_date`. See the \"Logline index\" section of values.yaml.",
+            "description": "Configuration for the logline index builder. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`) and Kafka-based ingestion. The logline index builder consumes log records from Kafka and builds and uploads the logline index. Configure `config.logline.store.min_date` natively in `config.logline` when enabling this component.",
             "type": "object",
             "properties": {
                 "affinity": {
@@ -7855,6 +8455,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for logline index builder pods",
                     "type": "object",
@@ -7863,6 +8468,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `loglineIndexBuilder.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the logline index builder",
@@ -8269,7 +8908,7 @@
             }
         },
         "loglineScheduler": {
-            "description": "Configuration for the logline scheduler. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`). The logline scheduler plans the compaction of the indexes that the logline index builders (`loglineIndexBuilder`) write, hands the jobs to the logline compactors (`loglineCompactor`) and deletes the indexes that are past the retention period. Enabling the component is not enough: it also needs `loki.logline.store.min_date`. See the \"Logline index\" section of values.yaml.",
+            "description": "Configuration for the logline scheduler. EXPERIMENTAL: requires Loki 4.0 or later (`loki.image.tag`). The logline scheduler plans the compaction of the indexes that the logline index builders (`loglineIndexBuilder`) write, hands the jobs to the logline compactors (`loglineCompactor`) and deletes the indexes that are past the retention period. Configure `config.logline.store.min_date` natively in `config.logline` when enabling this component.",
             "type": "object",
             "properties": {
                 "affinity": {
@@ -8294,6 +8933,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for logline scheduler pods",
                     "type": "object",
@@ -8302,6 +8946,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `deploymentMode` to be set to `Distributed` and a Loki 4.0 or later image: the chart fails to render if `loglineScheduler.image.tag` / `loki.image.tag` (or the chart appVersion) is a semantic version below 4.0.0.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the logline scheduler",
@@ -8699,11 +9377,6 @@
             "description": "Configuration for running Loki",
             "type": "object",
             "properties": {
-                "analytics": {
-                    "description": "Optional analytics configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
                 "annotations": {
                     "description": "Common annotations for all deployments/StatefulSets",
                     "type": "object",
@@ -8711,56 +9384,8 @@
                         "type": "string"
                     }
                 },
-                "auth_enabled": {
-                    "type": "boolean"
-                },
-                "block_builder": {
-                    "description": "Optional block builder configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "bloom_build": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "bloom_gateway": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "commonConfig": {
-                    "description": "Check https://grafana.com/docs/loki/latest/configuration/#common_config for more info on how to provide a common configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "compactor": {
-                    "description": "Optional compactor configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "compactor_grpc_client": {
-                    "description": "Optional compactor grpc client configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "config": {
-                    "description": "Config file contents for Loki",
-                    "type": "string"
-                },
-                "configObjectName": {
-                    "description": "The name of the object which Loki will mount as a volume containing the config. If the configStorageType is Secret, this will be the name of the Secret, if it is ConfigMap, this will be the name of the ConfigMap. The value will be passed through tpl.",
-                    "type": "string"
-                },
-                "configStorageType": {
-                    "description": "Defines what kind of object stores the configuration, a ConfigMap or a Secret. In order to move sensitive information (such as credentials) from the ConfigMap/Secret to a more secure location (e.g. vault), it is possible to use [environment variables in the configuration](https://grafana.com/docs/loki/latest/configuration/#use-environment-variables-in-the-configuration). Such environment variables can be then stored in a separate Secret and injected via the global.extraEnvFrom value. For details about environment injection from a Secret please see [Secrets](https://kubernetes.io/docs/concepts/configuration/secret/#use-case-as-container-environment-variables).",
-                    "type": "string"
-                },
                 "containerSecurityContext": {
                     "description": "The SecurityContext for Loki containers",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "distributor": {
-                    "description": "Optional distributor configuration",
                     "type": "object",
                     "additionalProperties": true
                 },
@@ -8772,23 +9397,6 @@
                 "enableServiceLinks": {
                     "description": "Should enableServiceLinks be enabled. Default to enable",
                     "type": "boolean"
-                },
-                "extraMemberlistConfig": {
-                    "description": "Extra memberlist configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "frontend": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "frontend_worker": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "generatedConfigObjectName": {
-                    "description": "The name of the Secret or ConfigMap that will be created by this chart. If empty, no configmap or secret will be created. The value will be passed through tpl.",
-                    "type": "string"
                 },
                 "image": {
                     "type": "object",
@@ -8821,73 +9429,7 @@
                         }
                     }
                 },
-                "index_gateway": {
-                    "description": "Optional index gateway configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "ingester": {
-                    "description": "Optional ingester configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "ingester_client": {
-                    "description": "Optional ingester client configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "limits_config": {
-                    "description": "Limits config",
-                    "type": "object",
-                    "additionalProperties": true
-                },
                 "livenessProbe": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "logline": {
-                    "description": "Settings of the logline index (EXPERIMENTAL, Loki 4.0 or later). Loki reads these settings from CLI flags only, so Helm passes them as arguments to the components. See the \"Logline index\" section of values.yaml.",
-                    "type": "object",
-                    "properties": {
-                        "extraArgs": {
-                            "description": "Additional CLI args for each component that uses the logline index: the three logline components and, with `loki.logline.query.enabled`, the query frontend and the querier. Use it for a setting that must be the same on all of them. Loki does not record the n-gram length in the index, so each component must use the same length. The commented entries are the Loki defaults.",
-                            "type": "array"
-                        },
-                        "query": {
-                            "type": "object",
-                            "properties": {
-                                "enabled": {
-                                    "description": "Use the logline index in queries. Helm then passes `-logline-store.min-date`, `-logline-query.enabled=true` and `loki.logline.extraArgs` to the query frontend and the querier. Requires a Loki 4.0 or later image: the chart fails to render if the image tag of the query frontend or the querier is a semantic version below 4.0.0.",
-                                    "type": "boolean"
-                                }
-                            }
-                        },
-                        "store": {
-                            "type": "object",
-                            "properties": {
-                                "min_date": {
-                                    "description": "The first date, in the form YYYY-MM-DD, from which Loki trusts the logline index. Required when a logline component or `loki.logline.query.enabled` is on. Helm passes it as `-logline-store.min-date`.",
-                                    "type": [
-                                        "string",
-                                        "null"
-                                    ]
-                                }
-                            }
-                        }
-                    }
-                },
-                "memberlistConfig": {
-                    "description": "memberlist configuration (overrides embedded default)",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "operational_config": {
-                    "description": "Optional operational configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "pattern_ingester": {
-                    "description": "Optional pattern ingester configuration",
                     "type": "object",
                     "additionalProperties": true
                 },
@@ -8910,21 +9452,6 @@
                     "type": "object",
                     "additionalProperties": true
                 },
-                "querier": {
-                    "description": "Optional querier configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "query_range": {
-                    "description": "Optional querier configuration",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "query_scheduler": {
-                    "description": "Additional query scheduler config",
-                    "type": "object",
-                    "additionalProperties": true
-                },
                 "readinessProbe": {
                     "type": "object",
                     "additionalProperties": true
@@ -8933,21 +9460,8 @@
                     "description": "The number of old ReplicaSets to retain to allow rollback",
                     "type": "integer"
                 },
-                "rulerConfig": {
-                    "description": "Check https://grafana.com/docs/loki/latest/configuration/#ruler for more info on configuring ruler",
-                    "type": "object",
-                    "additionalProperties": true
-                },
                 "runtimeConfig": {
                     "description": "Provides a reloadable runtime configuration file for some specific configuration",
-                    "type": "object"
-                },
-                "schemaConfig": {
-                    "description": "Check https://grafana.com/docs/loki/latest/configuration/#schema_config for more info on how to configure schemas",
-                    "type": "object"
-                },
-                "server": {
-                    "description": "Check https://grafana.com/docs/loki/latest/configuration/#server for more info on the server configuration.",
                     "type": "object",
                     "additionalProperties": true
                 },
@@ -8997,97 +9511,9 @@
                 "startupProbe": {
                     "type": "object",
                     "additionalProperties": true
-                },
-                "storage": {
-                    "description": "Storage config. Providing this will automatically populate all necessary storage configs in the templated config. -- In case of using thanos storage, enable use_thanos_objstore and the configuration should be done inside the object_store section.",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "storage_config": {
-                    "description": "Additional storage config",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "structuredConfig": {
-                    "description": "Structured loki configuration, takes precedence over `loki.config`, `loki.schemaConfig`, `loki.storageConfig`",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "tenants": {
-                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping. Only `name`, `password`, and `passwordHash` are supported by both gateway implementations; `basicAuthUsername`, `clientCertificateCN`, and `jwtSubClaim` are supported only when `gateway.type` is `envoy`. `name` is the value assigned to `X-Scope-OrgID` and the default Basic Auth username. It can be a single Loki tenant ID or, when multi-tenant queries are enabled, a pipe-separated list of tenant IDs. `jwtSubClaim` entries are rendered with `tpl`, allowing values such as `system:serviceaccount:{{ .Release.Namespace }}:loki-canary`. Envoy Basic Auth accepts a `{SHA}` `passwordHash`, or derives one from `password`; JWT-only Envoy tenants do not need either.\u003cbr\u003e\u003cbr\u003e Example: \u003cpre\u003e tenants:\u003cbr\u003e - name: \"test-user-1\"\u003cbr\u003e password: \"test-password-1\"\u003cbr\u003e - name: \"test-user-2\"\u003cbr\u003e passwordHash: \"$2y$10$7O40CaY1yz7fu9O24k2/u.ct/wELYHRBsn25v/7AyuQ8E8hrLqpva\" # NGINX: generated using `htpasswd -nbBC10 test-user-2 test-password-2` # Map requests authenticated as the dedicated user \"grafana\" to all three tenants by\u003cbr\u003e # setting X-Scope-OrgID to \"cluster1|cluster2|cluster3\".\u003cbr\u003e - name: \"cluster1|cluster2|cluster3\"\u003cbr\u003e basicAuthUsername: \"grafana\"\u003cbr\u003e clientCertificateCN:\u003cbr\u003e - \"grafana-client\"\u003cbr\u003e jwtSubClaim:\u003cbr\u003e - \"system:serviceaccount:grafana:grafana\" \u003c/pre\u003e",
-                    "allOf": [
-                        {
-                            "type": "array",
-                            "items": {
-                                "required": [
-                                    "name"
-                                ]
-                            }
-                        }
-                    ],
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "basicAuthUsername": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "clientCertificateCN": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            },
-                            "jwtSubClaim": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            },
-                            "name": {
-                                "type": "string",
-                                "minLength": 1
-                            },
-                            "password": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "passwordHash": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        }
-                    }
-                },
-                "testSchemaConfig": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "tracing": {
-                    "description": "Enable tracing",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "ui": {
-                    "description": "Optional Loki UI: Provides access to a operators UI for Loki distributed. When enabled UI will be available at /ui/ of loki-gateway",
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "useTestSchema": {
-                    "description": "a real Loki install requires a proper schemaConfig defined above this, however for testing or playing around you can enable useTestSchema",
-                    "type": "boolean"
                 }
-            }
+            },
+            "additionalProperties": true
         },
         "lokiCanary": {
             "type": "object",
@@ -9110,6 +9536,20 @@
                 "automountServiceAccountToken": {
                     "description": "Set this toggle to false to opt out of automounting API credentials for the service account",
                     "type": "boolean"
+                },
+                "basicAuth": {
+                    "description": "Explicit HTTP Basic Auth credentials for loki-canary. Both username and password are required together and cannot be combined with `lokiCanary.tenant.bearerToken.enabled: true`.",
+                    "type": "object",
+                    "properties": {
+                        "password": {
+                            "description": "Password for loki-canary HTTP Basic Auth",
+                            "type": "string"
+                        },
+                        "username": {
+                            "description": "Username for loki-canary HTTP Basic Auth",
+                            "type": "string"
+                        }
+                    }
                 },
                 "containerSecurityContext": {
                     "description": "The SecurityContext for loki-canary containers",
@@ -9384,7 +9824,7 @@
                     "additionalProperties": true
                 },
                 "tenant": {
-                    "description": "Tenant to use for loki-canary",
+                    "description": "Tenant and authentication settings for loki-canary",
                     "type": "object",
                     "properties": {
                         "bearerToken": {
@@ -9407,17 +9847,14 @@
                             }
                         },
                         "name": {
-                            "description": "Name of the tenant for loki-canary",
-                            "type": "string"
-                        },
-                        "password": {
-                            "description": "Password of the gateway for Basic auth for loki-canary",
+                            "description": "Name of the tenant for loki-canary. When non-empty, emits `-tenant-id=\u003cvalue\u003e`.",
                             "type": [
                                 "string",
                                 "null"
                             ]
                         }
-                    }
+                    },
+                    "additionalProperties": true
                 },
                 "tolerations": {
                     "description": "Tolerations for canary pods",
@@ -9628,26 +10065,6 @@
                     "description": "Startup probe for memcached exporter",
                     "type": "object",
                     "additionalProperties": true
-                }
-            }
-        },
-        "migrate": {
-            "description": "Options that may be necessary when performing a migration from another helm chart",
-            "type": "object",
-            "properties": {
-                "fromDistributed": {
-                    "description": "When migrating from a distributed chart like loki-distributed or enterprise-logs",
-                    "type": "object",
-                    "properties": {
-                        "enabled": {
-                            "description": "Set to true if migrating from a distributed helm chart",
-                            "type": "boolean"
-                        },
-                        "memberlistService": {
-                            "description": "If migrating from a distributed service, provide the distributed deployment's memberlist service DNS so the new deployment can join its ring.",
-                            "type": "string"
-                        }
-                    }
                 }
             }
         },
@@ -10078,6 +10495,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for overrides-exporter",
                     "type": "object",
@@ -10086,6 +10508,40 @@
                 "enabled": {
                     "description": "The overrides-exporter component is optional and can be disabled if desired.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the overrides-exporter",
@@ -10456,6 +10912,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for pattern ingester pods",
                     "type": "object",
@@ -10464,6 +10925,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the pattern ingester",
@@ -10978,6 +11473,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for querier pods",
                     "type": "object",
@@ -10986,6 +11486,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the querier",
@@ -11532,9 +12066,48 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the query-frontend",
@@ -11966,6 +12539,11 @@
                     },
                     "additionalProperties": true
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for query-scheduler",
                     "type": "object",
@@ -11974,6 +12552,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `Distributed`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the query-scheduler",
@@ -12393,6 +13005,11 @@
                         }
                     }
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNS config for read pods",
                     "type": "object",
@@ -12401,6 +13018,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `SimpleScalable`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the read",
@@ -13100,7 +13751,7 @@
                             "type": "string"
                         },
                         "backendPort": {
-                            "description": "Backend port override for all generated rules. When unset, GRPCRoute automatically uses loki.server.grpc_listen_port (default 9095) and all other kinds use loki.server.http_listen_port (default 3100).",
+                            "description": "Backend port override for all generated rules. When unset, GRPCRoute automatically uses config.server.grpc_listen_port (default 9095) and all other kinds use config.server.http_listen_port (default 3100).",
                             "type": [
                                 "integer",
                                 "null"
@@ -13204,6 +13855,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "directories": {
                     "description": "Directories containing rules files. If used, you must also configure `loki.rulerConfig.storage` to use local storage.",
                     "type": "object"
@@ -13216,6 +13872,40 @@
                 "enabled": {
                     "description": "The ruler component is optional and can be disabled if desired.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler",
@@ -13680,10 +14370,49 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for ruler-querier pods",
                     "type": "object",
                     "additionalProperties": true
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler-querier",
@@ -14216,10 +14945,49 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for ruler-query-frontend pods",
                     "type": "object",
                     "additionalProperties": true
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler-query-frontend",
@@ -14652,10 +15420,49 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNSConfig for ruler-query-scheduler pods",
                     "type": "object",
                     "additionalProperties": true
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler-query-scheduler",
@@ -15250,6 +16057,11 @@
                         }
                     }
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "type": "object",
                     "additionalProperties": true
@@ -15257,6 +16069,40 @@
                 "enabled": {
                     "description": "Enable the single binary component. Requires `loki.deploymentMode` to be set to `SingleBinary`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Labels for single binary service",
@@ -15529,7 +16375,8 @@
                     "type": [
                         "integer",
                         "null"
-                    ]
+                    ],
+                    "minimum": 0
                 },
                 "resizePolicy": {
                     "description": "Container resize policy for the single binary Example: resizePolicy: - resourceName: cpu restartPolicy: NotRequired - resourceName: memory restartPolicy: RestartContainer",
@@ -15686,6 +16533,11 @@
                         "null"
                     ]
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNS config table-manager pods",
                     "type": "object",
@@ -15694,6 +16546,40 @@
                 "enabled": {
                     "description": "Specifies whether the table-manager should be enabled",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the table-manager",
@@ -15790,17 +16676,6 @@
                     "description": "Resource requests and limits for the table-manager",
                     "type": "object",
                     "additionalProperties": true
-                },
-                "retention_deletes_enabled": {
-                    "description": "Enable deletes by retention",
-                    "type": "boolean"
-                },
-                "retention_period": {
-                    "description": "Set retention period",
-                    "type": [
-                        "string",
-                        "integer"
-                    ]
                 },
                 "service": {
                     "type": "object",
@@ -15929,7 +16804,8 @@
                     "description": "Tolerations for table-manager pods",
                     "type": "array"
                 }
-            }
+            },
+            "additionalProperties": true
         },
         "test": {
             "description": "Section for configuring optional Helm test",
@@ -16002,6 +16878,16 @@
                 }
             }
         },
+        "ui": {
+            "description": "Explicit chart workload control for the Loki UI process target (`,ui`).",
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Enable the `,ui` process target on eligible workloads. For generated roles, native `config.ui.enabled` must match this setting.",
+                    "type": "boolean"
+                }
+            }
+        },
         "write": {
             "type": "object",
             "properties": {
@@ -16056,6 +16942,11 @@
                         }
                     }
                 },
+                "config": {
+                    "description": "Native Loki configuration overrides merged over top-level `config` for this role.",
+                    "type": "object",
+                    "additionalProperties": true
+                },
                 "dnsConfig": {
                     "description": "DNS config for write pods",
                     "type": "object",
@@ -16064,6 +16955,40 @@
                 "enabled": {
                     "description": "Enable the component. Requires `loki.deploymentMode` to be set to `SimpleScalable`.",
                     "type": "boolean"
+                },
+                "existingConfig": {
+                    "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
+                    "oneOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "kind",
+                                "name",
+                                "key"
+                            ],
+                            "properties": {
+                                "key": {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ConfigMap",
+                                        "Secret"
+                                    ]
+                                },
+                                "name": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    ]
                 },
                 "extraArgs": {
                     "description": "Additional CLI args for the write",

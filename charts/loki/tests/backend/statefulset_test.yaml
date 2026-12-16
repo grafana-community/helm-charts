@@ -5,9 +5,6 @@ templates:
   - config.yaml
 set:
   deploymentMode: SimpleScalable
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should not render when deploymentMode is not scalable

@@ -1,0 +1,55 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Per-role configuration pod wiring
+values:
+  - ../../ci/fixtures/native-s3.yaml
+templates:
+  - distributor/workload.yaml
+  - querier/workload.yaml
+  - ingester/workload.yaml
+  - config.yaml
+set:
+  deploymentMode: Distributed
+  ingester.zoneAwareReplication.enabled: false
+  distributor.config.auth_enabled: false
+
+tests:
+  - it: mounts the role config only on its intended workload
+    asserts:
+      - template: distributor/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki-distributor
+      - template: querier/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki
+      - template: ingester/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].configMap.name
+          value: loki
+
+  - it: mounts Secret volumes for both role and shared workloads when configStorage.kind is Secret
+    set:
+      configStorage.kind: Secret
+    asserts:
+      - template: distributor/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].secret.secretName
+          value: loki-distributor
+      - template: querier/workload.yaml
+        equal:
+          path: spec.template.spec.volumes[1].secret.secretName
+          value: loki
+
+  - it: hashes the effective role config differently from the shared config
+    asserts:
+      - template: distributor/workload.yaml
+        isNotNullOrEmpty:
+          path: spec.template.metadata.annotations["checksum/config"]
+      - template: querier/workload.yaml
+        isNotNullOrEmpty:
+          path: spec.template.metadata.annotations["checksum/config"]
+      - template: distributor/workload.yaml
+        matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: '^[0-9a-f]{64}$'

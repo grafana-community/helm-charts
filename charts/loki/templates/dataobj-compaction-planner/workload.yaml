@@ -1,7 +1,6 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "dataobj-compaction-planner")) "true" }}
 {{- $args := list
-  (printf "-dataobj.compaction.scheduler.advertise-addr=[$(POD_IP)]:%s" (.Values.loki.server.http_listen_port | toString))
+  (printf "-dataobj.compaction.scheduler.advertise-addr=[$(POD_IP)]:%s" (include "loki.components.httpPort" (dict "ctx" . "roleId" "dataobj-compaction-planner")))
 }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.dataobjCompactionPlanner "target" "dataobj-compaction-planner" "args" $args "memberlist" false) }}
 {{- end }}

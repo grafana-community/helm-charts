@@ -1,15 +1,11 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
-{{ $args := list }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "querier")) "true" }}
+{{- $args := list }}
 {{- if .Values.ingester.zoneAwareReplication.enabled }}
   {{- if and (.Values.ingester.zoneAwareReplication.migration.enabled) (not .Values.ingester.zoneAwareReplication.migration.readPath) }}
-{{ $args = list "-distributor.zone-awareness-enabled=false" }}
+{{- $args = list "-distributor.zone-awareness-enabled=false" }}
   {{- else }}
-{{ $args = list "-distributor.zone-awareness-enabled=true" }}
+{{- $args = list "-distributor.zone-awareness-enabled=true" }}
   {{- end }}
-{{- end }}
-{{- if .Values.loki.logline.query.enabled }}
-{{ $args = concat $args (list (include "loki.logline.minDateArg" .) "-logline-query.enabled=true") (.Values.loki.logline.extraArgs | default list) }}
 {{- end }}
 ---
 {{- include "loki.component" (dict "ctx" . "component" .Values.querier "target" "querier" "args" $args) }}

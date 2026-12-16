@@ -11,12 +11,23 @@ Pod helper
 {{- $rolloutZoneName := .rolloutZoneName | default "" -}}
 {{- $memberlist := hasKey . "memberlist" | ternary .memberlist true -}}
 {{- with $ctx -}}
+{{- $renderedCfg := dict -}}
+{{- if ne $target "canary" -}}
+  {{- $renderedCfg = include "loki.config.render" (dict "ctx" . "roleId" $target) | fromYaml -}}
+  {{- $_ := include "loki.config.validateArgs" (dict "args" .Values.global.extraArgs "source" "global.extraArgs") -}}
+  {{- $_ := include "loki.config.validateArgs" (dict "args" .Values.defaults.extraArgs "source" "defaults.extraArgs") -}}
+  {{- $_ := include "loki.config.validateArgs" (dict "args" $component.extraArgs "source" (printf "%s.extraArgs" $target)) -}}
+{{- end -}}
 metadata:
   annotations:
+    {{- $podAnnotations := mergeOverwrite (dict) .Values.loki.podAnnotations .Values.defaults.podAnnotations ($component.podAnnotations | default (dict)) }}
     {{- if ne $target "canary" }}
-    {{- include "loki.config.checksum" . | nindent 4 }}
+      {{- $podAnnotations = unset $podAnnotations "checksum/config" }}
+      {{- if eq $renderedCfg.source "generated" }}
+        {{- $_ := set $podAnnotations "checksum/config" $renderedCfg.checksum }}
+      {{- end }}
     {{- end }}
-    {{- with (mergeOverwrite (dict) .Values.loki.podAnnotations .Values.defaults.podAnnotations ($component.podAnnotations | default (dict))) }}
+    {{- with $podAnnotations }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
     kubectl.kubernetes.io/default-container: "{{ replace "single-binary" "loki" $target }}"
@@ -140,7 +151,19 @@ spec:
       emptyDir: {}
     {{- if ne $target "canary" }}
     - name: config
-      {{- include "loki.configVolume" . | nindent 6 }}
+      {{- if eq $renderedCfg.reference.kind "Secret" }}
+      secret:
+        secretName: {{ $renderedCfg.reference.name | quote }}
+        items:
+          - key: {{ $renderedCfg.reference.key | quote }}
+            path: "config.yaml"
+      {{- else }}
+      configMap:
+        name: {{ $renderedCfg.reference.name | quote }}
+        items:
+          - key: {{ $renderedCfg.reference.key | quote }}
+            path: "config.yaml"
+      {{- end }}
     - name: runtime-config
       configMap:
         name: {{ template "loki.runtime.name" . }}
@@ -224,7 +247,8 @@ spec:
         - -config.file=/etc/loki/config/config.yaml
         - -config.expand-env=true
         - -memberlist.advertise-addr=$(POD_IP)
-        - -target={{ $lokiTarget }}{{- if and .Values.loki.ui.enabled (has $target (list "single-binary" "read" "query-frontend" "querier")) }},ui{{- end }}
+        - -memberlist.advertise-port={{ int $renderedCfg.ports.memberlist }}
+        - -target={{ include "loki.components.executableTarget" (dict "ctx" . "roleId" $target) }}
         {{- end }}
         {{- with $args }}
         {{- toYaml . | nindent 8 }}
@@ -239,13 +263,13 @@ spec:
           protocol: TCP
         {{- else }}
         - name: http-metrics
-          containerPort: {{ .Values.loki.server.http_listen_port }}
+          containerPort: {{ int $renderedCfg.ports.http }}
           protocol: TCP
         - name: grpc
-          containerPort: {{ .Values.loki.server.grpc_listen_port }}
+          containerPort: {{ int $renderedCfg.ports.grpc }}
           protocol: TCP
         - name: http-memberlist
-          containerPort: 7946
+          containerPort: {{ int $renderedCfg.ports.memberlist }}
           protocol: TCP
         {{- end }}
       {{- include "loki.componentEnv" (dict "extraEnv" (concat .Values.global.extraEnv .Values.defaults.extraEnv $component.extraEnv) "resources" $component.resources "factor" .Values.defaults.goSettings.goMemLimitFactor "gogc" .Values.defaults.goSettings.gogc) | nindent 6 }}

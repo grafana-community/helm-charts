@@ -11,9 +11,6 @@ set:
   gateway.enabled: true
   gateway.type: envoy
   gateway.metrics.enabled: true
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: renders Envoy as an opt-in replacement for nginx
@@ -83,7 +80,7 @@ tests:
   - it: removes the client-supplied tenant header before Basic Auth using native mutation
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -471,7 +468,7 @@ tests:
   - it: uses native Envoy Basic Auth and maps usernames from tenants
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: cluster1|cluster2|cluster3
           basicAuthUsername: grafana
           passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
@@ -547,7 +544,7 @@ tests:
           count: 1
         template: gateway/deployment.yaml
 
-  - it: enforces an external htpasswd without tenant mapping when loki.tenants is empty
+  - it: enforces an external htpasswd without tenant mapping when gateway.tenants is empty
     set:
       gateway.basicAuth.enabled: true
       gateway.basicAuth.existingSecret: gateway-auth
@@ -568,7 +565,7 @@ tests:
   - it: rejects non-SHA password hashes for native Envoy Basic Auth
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: '$2y$10$7O40CaY1yz7fu9O24k2/u.ct/wELYHRBsn25v/7AyuQ8E8hrLqpva'
     asserts:
@@ -579,7 +576,7 @@ tests:
   - it: derives a native Envoy Basic Auth SHA hash from a tenant password
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -627,7 +624,7 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
       gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
           jwtSubClaim:
@@ -644,7 +641,7 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
       gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
-      loki.tenants:
+      gateway.tenants:
         - name: grafana
           password: test-password
         - name: self-monitoring
@@ -663,7 +660,7 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.tls.enabled: true
       gateway.envoyConfig.tls.existingSecret: gateway-tls
-      loki.tenants:
+      gateway.tenants:
         - name: basic-tenant
           password: test-password
         - name: jwt-tenant
@@ -696,7 +693,7 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.tls.enabled: true
       gateway.envoyConfig.tls.existingSecret: gateway-tls
-      loki.tenants:
+      gateway.tenants:
         - name: basic-tenant
           password: test-password
         - name: jwt-tenant
@@ -725,19 +722,19 @@ tests:
     set:
       gateway.basicAuth.enabled: true
       gateway.envoyConfig.jwt.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: jwt-tenant
           jwtSubClaim:
             - system:serviceaccount:loki:canary
     asserts:
       - failedTemplate:
-          errorPattern: no tenant in loki.tenants sets password or passwordHash
+          errorPattern: no tenant in gateway.tenants sets password or passwordHash
         template: gateway/deployment.yaml
 
   - it: rejects an Envoy tenant without any credential or identity
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: basic-tenant
           password: test-password
         - name: orphan
@@ -795,7 +792,7 @@ tests:
     set:
       gateway.envoyConfig.tls.enabled: true
       gateway.envoyConfig.tls.existingSecret: gateway-tls
-      loki.tenants:
+      gateway.tenants:
         - name: cluster1|cluster2
           clientCertificateCN:
             - Grafana Client
@@ -831,7 +828,7 @@ tests:
 
   - it: rejects client certificate mappings without Envoy TLS termination
     set:
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           clientCertificateCN:
             - client-a
@@ -847,7 +844,7 @@ tests:
       gateway.envoyConfig.jwt.audiences:
         - loki
       gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
-      loki.tenants:
+      gateway.tenants:
         - name: cluster1|cluster2
           jwtSubClaim:
             - Grafana Service
@@ -1009,7 +1006,7 @@ tests:
     set:
       gateway.basicAuth.enabled: false
       gateway.envoyConfig.jwt.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: self-monitoring
           jwtSubClaim:
             - system:serviceaccount:default:loki-canary
@@ -1026,7 +1023,7 @@ tests:
   - it: defaults JWT verification to Kubernetes ServiceAccount tokens
     set:
       gateway.envoyConfig.jwt.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: self-monitoring
           jwtSubClaim:
             - 'system:serviceaccount:{{ .Release.Namespace }}:loki-canary'
@@ -1101,7 +1098,7 @@ tests:
 
   - it: rejects JWT mappings without remote JWT verification
     set:
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           jwtSubClaim:
             - service-a
@@ -1124,7 +1121,7 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
       gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/jwks
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           jwtSubClaim:
             - shared-subject

@@ -3,11 +3,10 @@ suite: single-binary statefulset
 templates:
   - monolithic/workload.yaml
   - config.yaml
+values:
+  - ../../ci/fixtures/native-filesystem.yaml
 set:
   deploymentMode: SingleBinary
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should not render when deploymentMode is not single binary
@@ -57,7 +56,19 @@ tests:
           value: 1
         template: monolithic/workload.yaml
 
-  - it: should set replicas from singleBinary.replicas when using object storage and replicas is greater than 1
+  - it: should honor explicit zero replicas without clamping to 1
+    set:
+      singleBinary.replicas: 0
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 0
+        template: monolithic/workload.yaml
+      - hasDocuments:
+          count: 1
+        template: config.yaml
+
+  - it: should set positive replicas directly without storage-derived clamping
     set:
       singleBinary.replicas: 3
     asserts:
@@ -65,6 +76,21 @@ tests:
           path: spec.replicas
           value: 3
         template: monolithic/workload.yaml
+
+  - it: should reject negative replica counts
+    set:
+      singleBinary.replicas: -1
+    asserts:
+      - failedTemplate:
+          errorPattern: "minimum: got -1, want 0"
+
+  - it: should reject negative replica counts even when autoscaling is enabled
+    set:
+      singleBinary.autoscaling.enabled: true
+      singleBinary.replicas: -1
+    asserts:
+      - failedTemplate:
+          errorPattern: "minimum: got -1, want 0"
 
   - it: should omit replicas when autoscaling is enabled
     set:

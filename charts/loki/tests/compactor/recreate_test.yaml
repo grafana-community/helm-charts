@@ -7,8 +7,6 @@ templates:
 # Common base values for all tests in this suite
 set:
   deploymentMode: Distributed
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   compactor.enabled: true
   compactor.kind: StatefulSet
   compactor.replicas: 1
