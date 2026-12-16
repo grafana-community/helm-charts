@@ -1,4 +1,4 @@
-{{- if eq (include "loki.ruler.dedicatedQueryPathEnabled" .) "true" -}}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "ruler-query-frontend")) "true" -}}
 {{- $args := list
   "-querier.cache-instant-metric-results=false"
   (printf "-frontend.scheduler-address=%s" (include "loki.rulerQuerySchedulerAddress" .))

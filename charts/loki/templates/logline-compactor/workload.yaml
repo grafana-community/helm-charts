@@ -1,8 +1,6 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
-{{- $args := concat (list
-  (printf "-logline-compaction.scheduler-address=http://%s.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "logline-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString))
-  (include "loki.logline.minDateArg" .)
-) (.Values.loki.logline.extraArgs | default list) }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "logline-compactor")) "true" }}
+{{- $args := list
+  (printf "-logline-compaction.scheduler-address=http://%s.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "logline-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.httpPort" (dict "ctx" . "roleId" "logline-scheduler")))
+}}
 {{- include "loki.component" (dict "ctx" . "component" .Values.loglineCompactor "target" "logline-compactor" "args" $args "memberlist" false) }}
 {{- end }}

@@ -25,13 +25,14 @@ spec:
   {{- with $publishNotReadyAddresses }}
   publishNotReadyAddresses: {{ . }}
   {{- end }}
+  {{- $backendPorts := include "loki.components.ports" (dict "ctx" . "roleId" "backend") | fromYaml }}
   ports:
     - name: http-metrics
-      port: {{ .Values.loki.server.http_listen_port }}
+      port: {{ int $backendPorts.http }}
       targetPort: http-metrics
       protocol: TCP
     - name: grpc
-      port: {{ .Values.loki.server.grpc_listen_port }}
+      port: {{ int $backendPorts.grpc }}
       targetPort: grpc
       protocol: TCP
   selector:

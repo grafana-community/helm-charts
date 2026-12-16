@@ -1,0 +1,30 @@
+# Minimal native shared Loki configuration example (Monolithic / SingleBinary).
+# The chart supplies shared ports (3100/9095/7946), /var/loki path_prefix,
+# runtime_config.file, compactor_grpc_address, and memberlist SRV join_members.
+# Supply native storage and schema_config explicitly.
+deploymentMode: Monolithic
+
+singleBinary:
+  replicas: 1
+
+config:
+  auth_enabled: false
+  common:
+    replication_factor: 1
+    storage:
+      filesystem:
+        chunks_directory: /var/loki/chunks
+        rules_directory: /var/loki/rules
+  schema_config:
+    configs:
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  storage_config:
+    tsdb_shipper:
+      active_index_directory: /var/loki/tsdb-index
+      cache_location: /var/loki/tsdb-cache

@@ -1,36 +1,10 @@
-loki:
-  schemaConfig:
-    configs:
-      - from: "2024-04-01"
-        store: tsdb
-        object_store: s3
-        schema: v13
-        index:
-          prefix: index_
-          period: 24h
-  storage:
-    bucketNames:
-      chunks: chunks
-      ruler: ruler
-      admin: admin
-    type: s3
-    s3:
-      endpoint: rustfs:9000
-      accessKeyId: rustfsadmin
-      secretAccessKey: rustfsadmin
-      s3ForcePathStyle: true
-      insecure: true
-
 read:
   replicas: 1
 write:
   replicas: 1
 backend:
   replicas: 1
-
-# fixed name so that the ListenerSet below can be referenced from the route
 fullnameOverride: loki
-
 gateway:
   enabled: true
   route:
@@ -43,18 +17,17 @@ gateway:
       labels:
         test-label: test-value
       hostnames:
-        - gateway.loki.example.com
+      - gateway.loki.example.com
       parentRefs:
-        - name: my-gateway
-          namespace: gateway-namespace
-        - group: gateway.networking.k8s.io
-          kind: ListenerSet
-          name: loki
+      - name: my-gateway
+        namespace: gateway-namespace
+      - group: gateway.networking.k8s.io
+        kind: ListenerSet
+        name: loki
       matches:
-        - path:
-            type: PathPrefix
-            value: /
-
+      - path:
+          type: PathPrefix
+          value: /
 listenerSet:
   main:
     enabled: true
@@ -62,67 +35,98 @@ listenerSet:
       name: my-gateway
       namespace: gateway-namespace
     listeners:
-      - name: http
-        hostname: listenerset.loki.example.com
-        port: 80
-        protocol: HTTP
-
+    - name: http
+      hostname: listenerset.loki.example.com
+      port: 80
+      protocol: HTTP
 extraObjects:
-  - apiVersion: v1
-    kind: Service
-    metadata:
-      name: rustfs
-    spec:
-      selector:
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: rustfs
+  spec:
+    selector:
+      app: rustfs
+    ports:
+    - name: http
+      port: 9000
+      targetPort: 9000
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: rustfs
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
         app: rustfs
-      ports:
-        - name: http
-          port: 9000
-          targetPort: 9000
-  - apiVersion: apps/v1
-    kind: Deployment
-    metadata:
-      name: rustfs
-    spec:
-      replicas: 1
-      selector:
-        matchLabels:
+    template:
+      metadata:
+        labels:
           app: rustfs
-      template:
-        metadata:
-          labels:
-            app: rustfs
-        spec:
-          containers:
-            - name: rustfs
-              image: docker.io/rustfs/rustfs:1.1.0
-              ports:
-                - containerPort: 9000
-                  name: http
-              env:
-                - name: RUSTFS_ACCESS_KEY
-                  value: "rustfsadmin"
-                - name: RUSTFS_SECRET_KEY
-                  value: "rustfsadmin"
-              volumeMounts:
-                - name: data
-                  mountPath: /data
-              readinessProbe:
-                httpGet:
-                  path: /health
-                  port: http
-                periodSeconds: 10
-              startupProbe:
-                exec:
-                  command:
-                    - mkdir
-                    - -p
-                    - /data/chunks/
-                    - /data/ruler/
-                    - /data/admin/
-                initialDelaySeconds: 1
-                periodSeconds: 1
-                failureThreshold: 10
-          volumes:
-            - name: data
-              emptyDir: {}
+      spec:
+        containers:
+        - name: rustfs
+          image: docker.io/rustfs/rustfs:1.1.0
+          ports:
+          - containerPort: 9000
+            name: http
+          env:
+          - name: RUSTFS_ACCESS_KEY
+            value: rustfsadmin
+          - name: RUSTFS_SECRET_KEY
+            value: rustfsadmin
+          volumeMounts:
+          - name: data
+            mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          startupProbe:
+            exec:
+              command:
+              - mkdir
+              - -p
+              - /data/chunks/
+              - /data/ruler/
+              - /data/admin/
+            initialDelaySeconds: 1
+            periodSeconds: 1
+            failureThreshold: 10
+        volumes:
+        - name: data
+          emptyDir: {}
+config:
+  schema_config:
+    configs:
+    - from: '2024-04-01'
+      store: tsdb
+      object_store: s3
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+  common:
+    storage:
+      s3:
+        endpoint: rustfs:9000
+        access_key_id: rustfsadmin
+        secret_access_key: rustfsadmin
+        s3forcepathstyle: true
+        insecure: true
+        bucketnames: chunks
+  ruler:
+    storage:
+      type: s3
+      s3:
+        endpoint: rustfs:9000
+        access_key_id: rustfsadmin
+        secret_access_key: rustfsadmin
+        s3forcepathstyle: true
+        insecure: true
+        bucketnames: ruler
+lokiCanary:
+  tenant:
+    name: self-monitoring

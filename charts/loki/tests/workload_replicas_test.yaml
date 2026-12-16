@@ -1,5 +1,7 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: workload replicas
+values:
+  - ../ci/fixtures/native-s3.yaml
 templates:
   - backend/workload.yaml
   - bloom-builder/workload.yaml
@@ -21,10 +23,6 @@ templates:
   - write/workload.yaml
   - config.yaml
   - validate.yaml
-set:
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should omit spec.replicas for single binary when replicas is null
@@ -36,13 +34,16 @@ tests:
           path: spec.replicas
         template: monolithic/workload.yaml
 
-  - it: should omit spec.replicas for simple scalable workloads when replicas is null
+  - it: should omit spec.replicas for simple scalable workloads when replicas is null without singleBinary default conflict
     set:
       deploymentMode: SimpleScalable
       backend.replicas: null
       read.replicas: null
       write.replicas: null
     asserts:
+      - hasDocuments:
+          count: 0
+        template: monolithic/workload.yaml
       - notExists:
           path: spec.replicas
         template: backend/workload.yaml
@@ -53,7 +54,7 @@ tests:
           path: spec.replicas
         template: write/workload.yaml
 
-  - it: should omit spec.replicas for distributed workloads when replicas is null
+  - it: should omit spec.replicas for distributed workloads when replicas is null without singleBinary default conflict
     set:
       deploymentMode: Distributed
       bloomBuilder.enabled: true
@@ -76,6 +77,9 @@ tests:
       rulerQueryFrontend.replicas: null
       rulerQueryScheduler.replicas: null
     asserts:
+      - hasDocuments:
+          count: 0
+        template: monolithic/workload.yaml
       - notExists:
           path: spec.replicas
         template: bloom-builder/workload.yaml

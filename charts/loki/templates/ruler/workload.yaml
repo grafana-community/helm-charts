@@ -1,5 +1,4 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "ruler")) "true" }}
 {{- $args := list }}
 {{- $zoneAware := .Values.ingester.zoneAwareReplication }}
 {{- if $zoneAware.enabled }}

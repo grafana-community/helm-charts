@@ -135,29 +135,34 @@ See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?c
 
 ## Component configuration
 
-Distributed deployments support `structuredConfig` overlays on `ingester`, `distributor`,
-`querier`, `ruler`, and `rulerQuerier`. Each active role with a nonempty overlay receives a separate
-configuration object and a pod checksum of its effective configuration. Other roles keep the shared config.
-The dedicated ruler querier only receives a config when its dedicated query path is enabled.
+Loki application configuration uses a native top-level `config` map and optional per-role `<component>.config` override maps across all 27 Loki process roles (Monolithic, SimpleScalable, Distributed, dedicated ruler query path, Bloom, dataobj, logline, overrides-exporter, and table-manager).
 
-The merge order is `loki.config`, `loki.structuredConfig`, then the component's `structuredConfig`.
-Maps merge recursively and lists replace. The shared base and overlay are templated independently;
-escaped expressions in the base are not evaluated again when an overlay is added.
-CLI arguments still take precedence over configuration files.
+### Generated configuration
+
+- Top-level `config` holds shared native Loki configuration keys. By default the chart supplies only visible wiring defaults: listener ports (`3100`, `9095`, `7946`), `common.path_prefix: /var/loki`, `common.compactor_grpc_address`, `runtime_config.file`, and DNS-SRV `memberlist.join_members`. Supply native storage and `schema_config` explicitly.
+- Each active role may set `<component>.config` with only the keys that differ from `config`. Maps merge recursively; lists and explicit `false`, `0`, `""`, and `[]` replace inherited values; empty maps preserve inherited keys; surviving nulls in application maps are rejected with a role-qualified path error.
+- `configStorage.kind` selects `ConfigMap` (default) or `Secret`. `configStorage.name` sets an optional literal base name (empty uses `loki.name`). Roles without overrides share `<base>`; roles with overrides receive `<base>-<roleId>`.
+- Generated roles share the literal integer ports in `config.server.http_listen_port`, `config.server.grpc_listen_port`, and `config.memberlist.bind_port`. Component port divergence is rejected.
+- `loki.runtimeConfig` remains a separate reloadable ConfigMap (`/etc/loki/runtime-config/runtime-config.yaml`) and does not change the main `checksum/config` annotation.
 
 ```yaml
+config:
+  server:
+    http_listen_port: 3100
+    grpc_listen_port: 9095
+    log_level: info
+
 distributor:
-  structuredConfig:
+  config:
     server:
       log_level: debug
 ```
 
-Overlays require Distributed mode (including `SimpleScalable<->Distributed`) with object storage.
-The global `loki.configStorageType` controls whether generated configs are ConfigMaps or Secrets.
-`loki.configObjectName` must match the nonempty `loki.generatedConfigObjectName`; Helm cannot merge
-an externally managed base config. Keep complete external configurations outside this overlay API.
-Use Secret references in component environment variables for credentials rather than embedding them
-in public values files. Changing an overlay rolls only workloads whose effective configuration changes.
+### External configuration
+
+Set global `existingConfig` or per-role `<component>.existingConfig` (`kind`, `name`, `key`) to mount a separately managed ConfigMap or Secret instead of generating one. A `null` component `existingConfig` inherits the global reference. External roles use fixed standard ports (`3100`, `9095`, `7946`), project only `key` to `/etc/loki/config/config.yaml`, emit no synthetic `checksum/config`, and cannot set a non-empty `<component>.config`.
+
+See [`examples/configuration/`](./examples/configuration/) and [`docs/configuration-migration.md`](./docs/configuration-migration.md) for complete examples and upgrade instructions.
 
 ## StatefulSet immutability
 
@@ -202,6 +207,24 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 ---
 
 ## Upgrading
+
+### 23.0.0
+
+**Breaking** The legacy Loki application-configuration pipeline (`loki.config`, `loki.structuredConfig`, `loki.storage`, `loki.schemaConfig`, `loki.commonConfig`, `loki.rulerConfig`, `loki.useTestSchema`, `loki.configStorageType`, `loki.configObjectName`, `loki.generatedConfigObjectName`, component `structuredConfig`, and other `loki.*` startup aliases) has been replaced by native top-level `config`, per-role `<component>.config`, `configStorage`, and `existingConfig`.
+
+Additional breaking value moves and default changes:
+
+- `loki.tenants` moved to `gateway.tenants`.
+- `loki.ui` split into native `config.ui`, workload target control `ui.enabled`, and gateway proxy control `gateway.ui.enabled`.
+- `loki.logline` moved to native `config.logline`.
+- `lokiCanary.tenant.name` default changed from `"self-monitoring"` to `""`; `lokiCanary.tenant.password` and `monitoring.selfMonitoring.tenant` fallbacks were replaced by explicit `lokiCanary.basicAuth.username` and `lokiCanary.basicAuth.password`.
+- `singleBinary.replicas` now defaults to `1` and honors explicit `0` or positive counts directly without storage-derived clamping.
+- `migrate.fromDistributed.*` and `tableManager.retention_*` were removed in favor of native `config.memberlist.join_members` and `config.table_manager.*`.
+- Chart-owned CLI flags (including `-memberlist.advertise-port`, `-target`, `-config.file`, listener ports/TLS/path-prefix) are reserved and rejected in user `extraArgs`.
+
+**Who is affected:** Every user upgrading from `22.x` or earlier.
+
+**How to proceed:** Follow the step-by-step migration guide in [`docs/configuration-migration.md`](./docs/configuration-migration.md) to export your current effective configuration, map removed keys to native `config` / `<component>.config` or `existingConfig`, preserve StatefulSet and PVC identities, and validate the exported configuration with your target Loki binary before upgrading.
 
 ### From 22.1.x to 22.2.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
 

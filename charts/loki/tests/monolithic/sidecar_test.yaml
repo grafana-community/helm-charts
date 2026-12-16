@@ -6,9 +6,6 @@ templates:
 
 set:
   deploymentMode: Monolithic
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   singleBinary.sidecar: true
   loki.image.tag: 0.0.0
   sidecar.image.tag: 0.0.0

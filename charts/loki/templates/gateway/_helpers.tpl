@@ -44,28 +44,35 @@ priorityClassName: {{ $pcn }}
 {{- $target := .target -}}
 {{- $namespace := include "loki.namespace" $ctx -}}
 {{- $schema := $ctx.Values.gateway.nginxConfig.schema -}}
-{{- $port := $ctx.Values.loki.server.http_listen_port | toString -}}
+{{- $roleId := $target -}}
 {{- $host := include "loki.resourceName" (dict "ctx" $ctx "component" $target) -}}
-{{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- if eq (include "loki.deployment.isMonolithic" $ctx) "true" -}}
+  {{- $roleId = "single-binary" -}}
   {{- $host = include "loki.fullname" $ctx -}}
-  {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
   {{- if eq $target "distributor" -}}
+    {{- $roleId = "write" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "write") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+  {{- else if has $target (list "query-frontend" "querier") -}}
+    {{- $roleId = "read" -}}
+    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
+  {{- else -}}
+    {{- $roleId = "backend" -}}
+    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
+  {{- end -}}
+{{- end -}}
+{{- $port := include "loki.components.httpPort" (dict "ctx" $ctx "roleId" $roleId) -}}
+{{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+{{- if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
+  {{- if eq $target "distributor" -}}
     {{- with $ctx.Values.gateway.nginxConfig.customWriteUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else if has $target (list "query-frontend" "querier") -}}
-    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customReadUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else -}}
-    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customBackendUrl -}}
       {{- $url = . -}}
     {{- end -}}
@@ -79,7 +86,7 @@ priorityClassName: {{ $pcn }}
 {{- $ctx := .ctx -}}
 {{- $attribute := .attribute -}}
 {{- $seen := dict -}}
-{{- range $tenant := $ctx.Values.loki.tenants -}}
+{{- range $tenant := $ctx.Values.gateway.tenants -}}
   {{- $tenantName := required "All tenants must have a 'name' set" $tenant.name -}}
   {{- if regexMatch "[\r\n]" $tenantName -}}
     {{- fail "Tenant names must not contain newlines" -}}
@@ -119,7 +126,7 @@ priorityClassName: {{ $pcn }}
 {{/* Render Envoy Basic Auth username-to-tenant Lua table entries. */}}
 {{- define "loki.gatewayEnvoyBasicAuthLuaMap" -}}
 {{- $seen := dict -}}
-{{- range $tenant := .Values.loki.tenants -}}
+{{- range $tenant := .Values.gateway.tenants -}}
   {{- $tenantName := required "All tenants must have a 'name' set" $tenant.name -}}
   {{- /* A tenant with another Envoy identity is reachable through Basic Auth only when it also carries a Basic credential. */ -}}
   {{- if or $tenant.password $tenant.passwordHash (not (or $tenant.jwtSubClaim $tenant.clientCertificateCN)) -}}
@@ -152,15 +159,15 @@ Returns an empty string when the admin is disabled.
   {{- if not $.Values.gateway.basicAuth.enabled -}}
     {{- fail "gateway.admin.enabled requires gateway.basicAuth.enabled" -}}
   {{- end -}}
-  {{- if empty $.Values.loki.tenants -}}
-    {{- fail "gateway.admin.enabled requires loki.tenants; without tenants every Basic Auth user already has full access" -}}
+  {{- if empty $.Values.gateway.tenants -}}
+    {{- fail "gateway.admin.enabled requires gateway.tenants; without tenants every Basic Auth user already has full access" -}}
   {{- end -}}
   {{- $username := required "gateway.admin.username is required when gateway.admin.enabled is true" .username -}}
   {{- if not (regexMatch "^[A-Za-z0-9._~@+-]+$" $username) -}}
     {{- fail "gateway.admin.username may only contain letters, digits and the characters . _ ~ @ + -" -}}
   {{- end -}}
   {{- $isEnvoy := eq $.Values.gateway.type "envoy" -}}
-  {{- range $tenant := $.Values.loki.tenants -}}
+  {{- range $tenant := $.Values.gateway.tenants -}}
     {{- $identity := ternary ($tenant.basicAuthUsername | default $tenant.name) $tenant.name $isEnvoy -}}
     {{- if eq $identity $username -}}
       {{- fail (printf "gateway.admin.username %q must differ from every tenant's Basic Auth username" $username) -}}
@@ -467,7 +474,7 @@ resources:
 {{- define "loki.envoyFile" -}}
 {{- $hasClientCertificateTenant := false -}}
 {{- $hasJWTTenant := false -}}
-{{- range $tenant := .Values.loki.tenants -}}
+{{- range $tenant := .Values.gateway.tenants -}}
   {{- if $tenant.clientCertificateCN -}}
     {{- $hasClientCertificateTenant = true -}}
   {{- end -}}
@@ -488,20 +495,20 @@ resources:
   {{- $_ := required "gateway.envoyConfig.jwt.issuer is required when Envoy JWT verification is enabled" .Values.gateway.envoyConfig.jwt.issuer -}}
   {{- $_ := include "loki.gatewayEnvoyJwksUri" . -}}
 {{- end -}}
-{{- if and .Values.gateway.basicAuth.enabled .Values.loki.tenants (not .Values.gateway.basicAuth.existingSecret) -}}
+{{- if and .Values.gateway.basicAuth.enabled .Values.gateway.tenants (not .Values.gateway.basicAuth.existingSecret) -}}
   {{- $hasBasicCredential := and .Values.gateway.admin.enabled (or .Values.gateway.admin.password .Values.gateway.admin.passwordHash) -}}
-  {{- range $tenant := .Values.loki.tenants -}}
+  {{- range $tenant := .Values.gateway.tenants -}}
     {{- if or $tenant.password $tenant.passwordHash -}}
       {{- $hasBasicCredential = true -}}
     {{- end -}}
   {{- end -}}
   {{- if not $hasBasicCredential -}}
-    {{- fail "gateway.basicAuth.enabled is true but no tenant in loki.tenants sets password or passwordHash, and neither does gateway.admin; the Envoy Basic Auth filter cannot start with an empty htpasswd file. Disable gateway.basicAuth or give a tenant a Basic credential." -}}
+    {{- fail "gateway.basicAuth.enabled is true but no tenant in gateway.tenants sets password or passwordHash, and neither does gateway.admin; the Envoy Basic Auth filter cannot start with an empty htpasswd file. Disable gateway.basicAuth or give a tenant a Basic credential." -}}
   {{- end -}}
 {{- end -}}
 {{- $authActive := or .Values.gateway.basicAuth.enabled (or $hasClientCertificateTenant $hasJWTTenant) -}}
 {{- /* Tenant mapping overwrites X-Scope-OrgID only when loki.tenants is configured; a single Basic Auth user leaves the client header alone like NGINX. */ -}}
-{{- $tenantMappingActive := and $authActive (not (empty .Values.loki.tenants)) -}}
+{{- $tenantMappingActive := and $authActive (not (empty .Values.gateway.tenants)) -}}
 {{- $adminUsername := include "loki.gatewayAdminUsername" . -}}
 {{- $jwksBearerTokenFile := include "loki.gatewayEnvoyJwksBearerTokenFile" . -}}
 {{- $distributorUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "distributor") -}}
@@ -634,7 +641,7 @@ static_resources:
                               disabled: true
                         {{- end }}
                         {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
-                        {{- if and .Values.loki.ui.gateway.enabled (or (empty .Values.loki.tenants) $adminUsername) }}
+                        {{- if and .Values.gateway.ui.enabled (or (empty .Values.gateway.tenants) $adminUsername) }}
                         - match:
                             prefix: /ui/
                           route:
