@@ -49,3 +49,21 @@ Retained unchanged: `loki.runtimeConfig` (separate reloadable file at `/etc/loki
 3. Verify each external object and key satisfies the external contract: standard ports (`3100`, `9095`, `7946`), `/etc/loki/config/config.yaml`, `/var/loki`, and compatible `ui.enabled` / `runtime_config.file` settings.
 4. Upgrade with `existingConfig` pointing to the external copies, keeping old values and external copies through your rollback window.
 5. If rolling back, restore and verify the previous release before removing any referenced external objects.
+
+## Configuration contract and boundaries
+
+- **Deterministic `tpl` expressions only:** `config` and `<component>.config` are evaluated once per render in a normalized release-root context. Avoid nondeterministic expressions (random values, clocks, cluster `lookup`, or context mutation), which can cause emitted object bytes and pod `checksum/config` to diverge. Avoid templated map keys that collide with existing literal keys (Go's `fromYaml` collapses duplicate keys silently).
+- **Generated object names and multi-release namespaces:** Generated objects preserve the default base name `loki.name` (default `loki`, plus `-<roleId>` for overrides). When deploying multiple Loki releases in the same namespace, set distinct literal `configStorage.name` values (for example `configStorage.name: loki-team-a`).
+- **Listener protocol and path limits:** Standard plain HTTP/gRPC listeners and default paths are supported in `23.0.0`. Non-empty `server.http_tls_config`, `server.grpc_tls_config`, and `server.http_path_prefix` are rejected for generated configs (client/storage TLS is unaffected).
+- **Chart-owned CLI flags:** The chart owns `-config.file`, `-config.expand-env`, `-target`, `-memberlist.advertise-addr`, `-memberlist.advertise-port`, and listener port/TLS/prefix flags. Native `memberlist.advertise_addr` is overridden by the pod-IP CLI flag; a conflicting native `memberlist.advertise_port` is rejected.
+
+## Operational verification checklist (staging cluster)
+
+Before promoting a `23.0.0` upgrade to production, verify the following runtime gates in a staging cluster:
+
+1. **Upgrade & rollback with retained PVCs**: upgrade from `22.x` to `23.0.0`, confirm existing PVCs remain bound with unchanged StatefulSet names/selectors, and verify `helm rollback` restores the previous release cleanly.
+2. **Memberlist SRV peer joining**: confirm pods join the memberlist ring via `dnssrvnoa+_tcp._tcp.<memberlist-svc>...` under both default ports and any custom shared or mixed generated/external ports.
+3. **Selective role rollout**: modify a single `<component>.config` override and confirm only that role's `checksum/config` and pods roll.
+4. **Runtime config reload isolation**: update `loki.runtimeConfig` and confirm Loki reloads runtime overrides without changing the main `checksum/config` or restarting pods.
+5. **External rotation & ownership transition**: if using `existingConfig`, confirm pods mount the projected key, external content updates take effect after owner-coordinated restart, and rollback retains access to the previous configuration object.
+
