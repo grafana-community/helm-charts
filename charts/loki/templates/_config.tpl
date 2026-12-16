@@ -1,6 +1,6 @@
 {{/*
 Canonical pure deterministic configuration renderer, map merge, validation,
-identity disjointness checks, and object emission helpers.
+identity separation checks, and object emission helpers.
 */}}
 
 {{/*
