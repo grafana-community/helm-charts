@@ -9,9 +9,6 @@ templates:
 
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   # the dataobj-builder target needs Loki 4.0+
   loki.image.tag: 4.0.0
 

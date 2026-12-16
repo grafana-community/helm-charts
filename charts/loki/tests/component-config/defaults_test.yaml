@@ -1,0 +1,87 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Shared wiring defaults and runtime config isolation
+values:
+  - ../../ci/fixtures/native-filesystem.yaml
+templates:
+  - config.yaml
+  - runtime-configmap.yaml
+  - monolithic/workload.yaml
+  - extra-manifests.yaml
+set:
+  deploymentMode: Monolithic
+
+tests:
+  - it: populates only the approved visible wiring defaults without injecting optional blocks
+    template: config.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "http_listen_port: 3100"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "grpc_listen_port: 9095"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "bind_port: 7946"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "dnssrvnoa\\+_tcp\\._tcp\\.RELEASE-NAME-loki-memberlist\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "path_prefix: /var/loki"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "compactor_grpc_address: RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local:9095"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^\\s+compactor_address:"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "file: /etc/loki/runtime-config/runtime-config\\.yaml"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_store_config:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "bloom_build:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "bloom_gateway:"
+
+  - it: keeps loki.runtimeConfig separate and preserves exact main checksum/config when runtimeConfig changes
+    templates:
+      - config.yaml
+      - runtime-configmap.yaml
+      - monolithic/workload.yaml
+      - extra-manifests.yaml
+    set:
+      loki.runtimeConfig:
+        overrides:
+          tenant1:
+            ingestion_rate_mb: 32
+      extraObjects:
+        - |
+          {{- $withoutRuntime := deepCopy .Values -}}
+          {{- $_ := set (index $withoutRuntime "loki") "runtimeConfig" (dict) -}}
+          {{- $ctxNoRt := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $withoutRuntime -}}
+          {{- $c1 := (include "loki.config.render" (dict "ctx" . "roleId" "single-binary") | fromYaml).checksum -}}
+          {{- $c2 := (include "loki.config.render" (dict "ctx" $ctxNoRt "roleId" "single-binary") | fromYaml).checksum -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: runtime-isolation-probe
+          data:
+            checksum_unchanged: {{ eq $c1 $c2 | quote }}
+    asserts:
+      - template: runtime-configmap.yaml
+        matchRegex:
+          path: data["runtime-config.yaml"]
+          pattern: "ingestion_rate_mb: 32"
+      - template: config.yaml
+        notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "ingestion_rate_mb: 32"
+      - template: extra-manifests.yaml
+        equal:
+          path: data.checksum_unchanged
+          value: "true"

@@ -1,90 +1,106 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: Component configuration overlays
+values:
+  - ../../ci/fixtures/native-s3.yaml
 templates:
-  - component-config.yaml
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
+
 tests:
-  - it: creates no role configs by default
-    template: component-config.yaml
+  - it: emits only the deduplicated shared config object when no role overrides are set
     asserts:
       - hasDocuments:
-          count: 0
-  - it: stores role config in a Secret with the same global storage type
-    template: component-config.yaml
+          count: 1
+      - equal:
+          path: metadata.name
+          value: loki
+
+  - it: stores shared and role configs in Secrets when configStorage.kind is Secret
     set:
-      distributor.structuredConfig.auth_enabled: false
-      loki.configStorageType: Secret
+      configStorage.kind: Secret
+      distributor.config.auth_enabled: false
     asserts:
-      - isKind:
+      - hasDocuments:
+          count: 2
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        isKind:
           of: Secret
-      - matchRegex:
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
           path: data["config.yaml"]
           pattern: '^[A-Za-z0-9+/]+=*$'
-  - it: rejects overlay generation from an external base
-    template: component-config.yaml
+
+  - it: rejects non-empty component config when role resolves to external existingConfig
     set:
-      distributor.structuredConfig.auth_enabled: false
-      loki.generatedConfigObjectName: ""
+      existingConfig:
+        kind: ConfigMap
+        name: external-loki
+        key: config.yaml
+      distributor.config.auth_enabled: false
     asserts:
       - failedTemplate:
-          errorMessage: Component structuredConfig requires loki.configObjectName to match loki.generatedConfigObjectName and a chart-generated base config.
-  - it: gives the templated role overlay precedence without changing sibling roles
+          errorPattern: "distributor.config cannot be non-empty when the role resolves to external configuration"
+
+  - it: gives the templated role override precedence without changing sibling roles
     set:
-      loki.structuredConfig.ruler.external_labels.cluster: shared-topic
-      querier.structuredConfig.ruler.external_labels.cluster: '{{ .Release.Name }}-topic'
-      distributor.structuredConfig.auth_enabled: false
+      config.ruler.external_labels.cluster: shared-topic
+      querier.config.ruler.external_labels.cluster: '{{ .Release.Name }}-topic'
+      distributor.config.auth_enabled: false
     asserts:
-      - template: component-config.yaml
-        documentSelector:
+      - hasDocuments:
+          count: 3
+      - documentSelector:
           path: metadata.name
           value: loki-querier
         matchRegex:
           path: data["config.yaml"]
           pattern: "cluster: '?RELEASE-NAME-topic'?"
-      - template: component-config.yaml
-        documentSelector:
+      - documentSelector:
           path: metadata.name
           value: loki-distributor
         matchRegex:
           path: data["config.yaml"]
           pattern: 'cluster: shared-topic'
-      - template: config.yaml
+      - documentSelector:
+          path: metadata.name
+          value: loki
         matchRegex:
           path: data["config.yaml"]
           pattern: 'cluster: shared-topic'
-  - it: preserves escaped shared Helm expressions when applying an unrelated overlay
+
+  - it: preserves escaped shared and role expressions under single-pass tpl
     set:
-      distributor.structuredConfig.auth_enabled: false
-      loki.structuredConfig.ruler.external_labels.literal: '{{ "{{ .Release.Name }}" }}'
+      distributor.config.auth_enabled: false
+      distributor.config.ruler.external_labels.overlay: '{{ "{{ $labels.instance }}" }}'
+      config.ruler.external_labels.shared: '{{ "{{ $labels.job }}" }}'
     asserts:
-      - template: config.yaml
+      - documentSelector:
+          path: metadata.name
+          value: loki
         matchRegex:
           path: data["config.yaml"]
-          pattern: '\{\{ \.Release.Name \}\}'
-      - template: component-config.yaml
+          pattern: '\{\{ \$labels\.job \}\}'
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
         matchRegex:
           path: data["config.yaml"]
-          pattern: '\{\{ \.Release.Name \}\}'
-  - it: preserves escaped runtime label expressions in shared and role configuration
+          pattern: '\{\{ \$labels\.job \}\}'
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: '\{\{ \$labels\.instance \}\}'
+
+  - it: rejects surviving null values in component config with role-qualified path
     set:
-      distributor.structuredConfig.auth_enabled: false
-      distributor.structuredConfig.ruler.external_labels.overlay: '{{ "{{ $labels.instance }}" }}'
-      loki.structuredConfig.ruler.external_labels.shared: '{{ "{{ $labels.job }}" }}'
+      distributor.config.limits_config.retention_period: null
     asserts:
-      - template: config.yaml
-        matchRegex:
-          path: data["config.yaml"]
-          pattern: '\{\{ \$labels.job \}\}'
-      - template: component-config.yaml
-        matchRegex:
-          path: data["config.yaml"]
-          pattern: '\{\{ \$labels.job \}\}'
-      - template: component-config.yaml
-        matchRegex:
-          path: data["config.yaml"]
-          pattern: '\{\{ \$labels.instance \}\}'
+      - failedTemplate:
+          errorMessage: "role distributor: unsupported null value at distributor.config.limits_config.retention_period; application-map nulls are not supported"

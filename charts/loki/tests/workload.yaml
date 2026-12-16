@@ -2,10 +2,6 @@ suite: Compactor workload tests
 templates:
   - templates/compactor/workload.yaml
   - templates/config.yaml
-set:
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
-
 tests:
   - it: should not render compactor when not in Distributed mode
     set:

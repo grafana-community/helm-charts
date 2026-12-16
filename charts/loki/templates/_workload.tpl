@@ -54,8 +54,16 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
+{{- if not (kindIs "invalid" $component.replicas) }}
+  {{- if not (or (kindIs "int" $component.replicas) (kindIs "int64" $component.replicas) (and (kindIs "float64" $component.replicas) (eq (float64 (int $component.replicas)) (float64 $component.replicas)))) }}
+    {{- fail (printf "%s.replicas must be a non-negative integer or null" $target) }}
+  {{- end }}
+  {{- if lt (int $component.replicas) 0 }}
+    {{- fail (printf "%s.replicas must be a non-negative integer or null" $target) }}
+  {{- end }}
+{{- end }}
 {{- if and (not (dig "autoscaling" "enabled" false $component)) (not (dig "kedaAutoscaling" "enabled" false $component)) (not (kindIs "invalid" $component.replicas)) }}
-  replicas: {{ if eq $target "single-binary" }}{{ include "loki.monolithicReplicas" $ctx }}{{ else }}{{ $replicas }}{{ end }}
+  replicas: {{ int $replicas }}
 {{- end }}
   {{- if eq $component.kind "StatefulSet" }}
   {{- with $component.podManagementPolicy }}

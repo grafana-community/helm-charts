@@ -573,25 +573,31 @@ Params:
 
 {{/*
 Source-aware destination port helpers for Services, probes, routes, gateway, and pods.
+Inactive/disabled roles return standard fallback ports (3100/9095/7946) without
+inspecting disabled component overrides or unused shared application config.
 */}}
 {{- define "loki.components.ports" -}}
-{{- $meta := include "loki.components.sourceMeta" . | fromYaml -}}
-{{- toYaml $meta.ports -}}
+{{- if eq (include "loki.components.isActive" .) "true" -}}
+  {{- $meta := include "loki.components.sourceMeta" . | fromYaml -}}
+  {{- toYaml $meta.ports -}}
+{{- else -}}
+  {{- toYaml (dict "http" 3100 "grpc" 9095 "memberlist" 7946) -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "loki.components.httpPort" -}}
-{{- $meta := include "loki.components.sourceMeta" . | fromYaml -}}
-{{- int $meta.ports.http -}}
+{{- $ports := include "loki.components.ports" . | fromYaml -}}
+{{- int $ports.http -}}
 {{- end -}}
 
 {{- define "loki.components.grpcPort" -}}
-{{- $meta := include "loki.components.sourceMeta" . | fromYaml -}}
-{{- int $meta.ports.grpc -}}
+{{- $ports := include "loki.components.ports" . | fromYaml -}}
+{{- int $ports.grpc -}}
 {{- end -}}
 
 {{- define "loki.components.memberlistPort" -}}
-{{- $meta := include "loki.components.sourceMeta" . | fromYaml -}}
-{{- int $meta.ports.memberlist -}}
+{{- $ports := include "loki.components.ports" . | fromYaml -}}
+{{- int $ports.memberlist -}}
 {{- end -}}
 
 {{/*

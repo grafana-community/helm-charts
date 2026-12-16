@@ -5,9 +5,6 @@ templates:
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   ingester.zoneAwareReplication.enabled: true
   ingester.replicas: 3
 
@@ -80,7 +77,7 @@ tests:
 
   - it: should use the configured http listen port and minTimeBetweenZonesDownscale
     set:
-      loki.server.http_listen_port: 8080
+      config.server.http_listen_port: 8080
       ingester.zoneAwareReplication.minTimeBetweenZonesDownscale: 6h
       ingester.zoneAwareReplication.zoneA.prepareDownscale: true
     asserts:

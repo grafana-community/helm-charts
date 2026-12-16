@@ -18,7 +18,7 @@ spec:
   clusterIP: None
   ports:
     - name: tcp
-      port: 7946
+      port: {{ include "loki.components.memberlistServicePort" . }}
       targetPort: http-memberlist
       protocol: TCP
   {{- with .Values.memberlist.service.publishNotReadyAddresses }}

@@ -7,9 +7,6 @@ templates:
 
 set:
   gateway.enabled: true
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: does not route operational endpoints through the nginx gateway
@@ -43,7 +40,7 @@ tests:
           pattern: 'regex: \^/\(api/prom/push\|loki/api/v1/push\|otlp/v1/logs\)\$'
         template: gateway/configmap.yaml
 
-  - it: keeps routing /ui without loki.tenants
+  - it: keeps routing /ui without gateway.tenants
     set:
       gateway.basicAuth.enabled: true
       gateway.basicAuth.username: grafana
@@ -70,7 +67,7 @@ tests:
           pattern: 'location \^~ /ui/ \{\s*(#[^\n]*\s*)*proxy_set_header Authorization "";'
         template: gateway/configmap.yaml
 
-  - it: keeps routing /ui without loki.tenants on Envoy
+  - it: keeps routing /ui without gateway.tenants on Envoy
     set:
       gateway.type: envoy
       gateway.basicAuth.enabled: true
@@ -89,7 +86,7 @@ tests:
   - it: does not route /ui for tenants on nginx without a gateway admin
     set:
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -114,7 +111,7 @@ tests:
     set:
       gateway.type: envoy
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -129,7 +126,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: admin-password
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -168,7 +165,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: Ops.Admin+1
       gateway.admin.password: admin-password
-      loki.tenants:
+      gateway.tenants:
         - name: ops.admin+1
           password: test-password
     asserts:
@@ -191,7 +188,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops$admin
       gateway.admin.password: admin-password
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -205,7 +202,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.passwordHash: $apr1$abc$def
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: $apr1$ghi$jkl
     asserts:
@@ -223,7 +220,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
     asserts:
@@ -264,7 +261,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
           jwtSubClaim:
@@ -282,7 +279,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.passwordHash: $apr1$abc$def
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -295,7 +292,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -303,7 +300,7 @@ tests:
           errorPattern: gateway.admin.enabled requires gateway.basicAuth.enabled
         template: gateway/deployment.yaml
 
-  - it: requires loki.tenants for the gateway admin
+  - it: requires gateway.tenants for the gateway admin
     set:
       gateway.basicAuth.enabled: true
       gateway.basicAuth.username: grafana
@@ -313,7 +310,7 @@ tests:
       gateway.admin.password: secret
     asserts:
       - failedTemplate:
-          errorPattern: gateway.admin.enabled requires loki.tenants
+          errorPattern: gateway.admin.enabled requires gateway.tenants
         template: gateway/secret.yaml
 
   - it: rejects an admin username that is also a tenant username
@@ -323,7 +320,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: grafana
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           basicAuthUsername: grafana
           password: test-password
@@ -337,7 +334,7 @@ tests:
       gateway.basicAuth.enabled: true
       gateway.admin.enabled: true
       gateway.admin.username: ops
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -354,7 +351,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           clientCertificateCN:
             - client-a
@@ -378,7 +375,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           jwtSubClaim:
             - service-a
@@ -400,13 +397,13 @@ tests:
       gateway.envoyConfig.jwt.enabled: true
       gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
       gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           jwtSubClaim:
             - service-a
     asserts:
       - failedTemplate:
-          errorPattern: no tenant in loki.tenants sets password or passwordHash, and neither does gateway.admin
+          errorPattern: no tenant in gateway.tenants sets password or passwordHash, and neither does gateway.admin
         template: gateway/deployment.yaml
 
   - it: renders the admin configuration with an existing Basic Auth secret
@@ -415,7 +412,7 @@ tests:
       gateway.basicAuth.existingSecret: my-htpasswd
       gateway.admin.enabled: true
       gateway.admin.username: ops
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
     asserts:
       - hasDocuments:
@@ -436,7 +433,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: tenant-a
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -450,7 +447,7 @@ tests:
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.passwordHash: "$apr1$abc$def\nother:$apr1$x$y"
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -458,14 +455,14 @@ tests:
           errorPattern: gateway.admin.passwordHash must not contain whitespace or ':'
         template: gateway/secret.yaml
 
-  - it: does not route /ui for the admin when loki.ui.gateway.enabled is false
+  - it: does not route /ui for the admin when gateway.ui.enabled is false
     set:
-      loki.ui.gateway.enabled: false
+      gateway.ui.enabled: false
       gateway.basicAuth.enabled: true
       gateway.admin.enabled: true
       gateway.admin.username: ops
       gateway.admin.password: secret
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -474,10 +471,10 @@ tests:
           pattern: 'location \^~ /ui/'
         template: gateway/configmap.yaml
 
-  - it: does not route /ui on Envoy with loki.tenants but without gateway auth
+  - it: does not route /ui on Envoy with gateway.tenants but without gateway auth
     set:
       gateway.type: envoy
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           password: test-password
     asserts:
@@ -490,7 +487,7 @@ tests:
     set:
       gateway.type: envoy
       gateway.basicAuth.enabled: true
-      loki.tenants:
+      gateway.tenants:
         - name: tenant-a
           passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
     asserts:

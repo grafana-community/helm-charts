@@ -90,21 +90,21 @@ Params:
 Return if deployment mode is simple scalable
 */}}
 {{- define "loki.deployment.isScalable" -}}
-  {{- and (eq (include "loki.isUsingObjectStorage" . ) "true") (or (eq .Values.deploymentMode "SingleBinary<->SimpleScalable")  (eq .Values.deploymentMode "Monolithic<->SimpleScalable") (eq .Values.deploymentMode "SimpleScalable") (eq .Values.deploymentMode "SimpleScalable<->Distributed")) }}
+  {{- eq (include "loki.components.modeIsScalable" .) "true" }}
 {{- end -}}
 
 {{/*
 Return if deployment mode is single binary
 */}}
 {{- define "loki.deployment.isMonolithic" -}}
-  {{- or (eq .Values.deploymentMode "SingleBinary") (eq .Values.deploymentMode "Monolithic") (eq .Values.deploymentMode "SingleBinary<->SimpleScalable") (eq .Values.deploymentMode "Monolithic<->SimpleScalable") }}
+  {{- eq (include "loki.components.modeIsMonolithic" .) "true" }}
 {{- end -}}
 
 {{/*
 Return if deployment mode is distributed
 */}}
 {{- define "loki.deployment.isDistributed" -}}
-  {{- and (eq (include "loki.isUsingObjectStorage" . ) "true") (or (eq .Values.deploymentMode "Distributed") (eq .Values.deploymentMode "SimpleScalable<->Distributed")) }}
+  {{- eq (include "loki.components.modeIsDistributed" .) "true" }}
 {{- end -}}
 
 
@@ -220,253 +220,10 @@ Parameters:
 {{- printf "%s%s%s" $prefix $repository $ref -}}
 {{- end -}}
 
-{{/*
-Generated storage config for loki common config
-*/}}
-{{- define "loki.commonStorageConfig" -}}
-{{- if .Values.loki.storage.use_thanos_objstore -}}
-{{- $bucketName := required "Please define loki.storage.bucketNames.chunks" (dig "storage" "bucketNames" "chunks" "" .Values.loki) }}
-object_store:
-  {{- include "loki.thanosStorageConfig" (dict "ctx" . "bucketName" $bucketName) | nindent 2 }}
-{{- else if (eq (include "loki.isUsingObjectStorage" . ) "true")  -}}
-{{- $bucketName := "" }}
-{{- if not (or (dig "aws" "s3" "" .Values.loki.storage_config) (dig "aws" "bucketnames" "" .Values.loki.storage_config)) -}}
-{{- $bucketName = required "Please define loki.storage.bucketNames.chunks" (dig "storage" "bucketNames" "chunks" "" .Values.loki) }}
-{{- end -}}
-{{- include "loki.lokiStorageConfig" (dict "ctx" . "bucketName" $bucketName) | nindent 0 }}
-{{- else if .Values.loki.storage.filesystem }}
-filesystem:
-  {{- toYaml .Values.loki.storage.filesystem | nindent 2 }}
-{{- end -}}
-{{- end -}}
-
-{{/*
-Storage config for ruler
-*/}}
-{{- define "loki.rulerStorageConfig" -}}
-{{- if eq (dig "storage" "type" "" .Values.loki.rulerConfig) "local" -}}
-type: "local"
-{{- else if (eq (include "loki.isUsingObjectStorage" . ) "true") }}
-type: {{ .Values.loki.storage.type | quote }}
-{{- $bucketName := required "Please define loki.storage.bucketNames.ruler" (dig "storage" "bucketNames" "ruler" "" .Values.loki) }}
-{{- include "loki.lokiStorageConfig" (dict "ctx" . "bucketName" $bucketName) | nindent 0 }}
-{{- else }}
-type: "local"
-{{- end }}
-{{- end -}}
-
-
-{{/*
-Storage config
-*/}}
-{{- define "loki.lokiStorageConfig" -}}
-{{- $bucketName := .bucketName }}
-{{- if eq .ctx.Values.loki.storage.type "s3" -}}
-s3:
-{{- include "loki.lokiStorageConfig.s3" (dict "ctx" .ctx.Values.loki.storage.s3 "bucketName" $bucketName) | nindent 2 }}
-{{- else if eq .ctx.Values.loki.storage.type "gcs" -}}
-gcs:
-{{- include "loki.lokiStorageConfig.gcs" (dict "ctx" .ctx.Values.loki.storage.gcs "bucketName" $bucketName) | nindent 2 }}
-{{- else if eq .ctx.Values.loki.storage.type "azure" -}}
-azure:
-{{- include "loki.lokiStorageConfig.azure" (dict "ctx" .ctx.Values.loki.storage.azure "bucketName" $bucketName) | nindent 2 }}
-{{- else if eq .ctx.Values.loki.storage.type "alibabacloud" -}}
-{{- with .ctx.Values.loki.storage.alibabacloud }}
-alibabacloud:
-  {{- toYaml (mergeOverwrite dict
-    (dict
-      "bucket" $bucketName
-      "access_key_id" .accessKeyId
-      "secret_access_key" .secretAccessKey
-    )
-    (omit . "bucket" "accessKeyId" "secretAccessKey")
-  ) | nindent 2 }}
-{{- end -}}
-{{- else if eq .ctx.Values.loki.storage.type "swift" -}}
-{{- with .ctx.Values.loki.storage.swift }}
-swift:
-  container_name: {{ $bucketName }}
-{{- toYaml (omit . "container_name") | nindent 2 }}
-{{- end -}}
-{{- else if eq .ctx.Values.loki.storage.type "bos" -}}
-{{- with .ctx.Values.loki.storage.bos }}
-bos:
-  bucket_name: {{ $bucketName }}
-{{- toYaml (omit . "bucketName") | nindent 2 }}
-{{- end -}}
-{{- else if eq .ctx.Values.loki.storage.type "cos" -}}
-{{- with .ctx.Values.loki.storage.cos }}
-cos:
-  bucketnames: {{ $bucketName }}
-{{- toYaml (omit . "bucketnames") | nindent 2 }}
-{{- end -}}
-{{- end -}}
-{{- end -}}
-
-{{/*
-Storage config S3
-*/}}
-{{- define "loki.lokiStorageConfig.s3" -}}
-{{- $bucketName := .bucketName }}
-{{- with .ctx }}
-{{- mergeOverwrite
-(dict
-  "bucketnames" $bucketName
-  "s3forcepathstyle" .s3ForcePathStyle
-)
-(omit . "bucketnames" "s3ForcePathStyle" "s3" "endpoint" "region" "secretAccessKey" "accessKeyId" "signatureVersion" "disable_dualstack" "http_config" "backoff_config" "sse")
-| toYaml | nindent 0 }}
-{{- with .s3 }}
-s3: {{ . }}
-{{- end }}
-{{- with .endpoint }}
-endpoint: {{ . }}
-{{- end }}
-{{- with .region }}
-region: {{ . }}
-{{- end}}
-{{- with .secretAccessKey }}
-secret_access_key: {{ . }}
-{{- end }}
-{{- with .accessKeyId }}
-access_key_id: {{ . }}
-{{- end }}
-{{- with .signatureVersion }}
-signature_version: {{ . }}
-{{- end }}
-{{- with .disable_dualstack }}
-disable_dualstack: {{ . }}
-{{- end }}
-{{- with .http_config }}
-http_config:
-{{- toYaml . | nindent 4 }}
-{{- end }}
-{{- with .backoff_config }}
-backoff_config:
-{{- toYaml . | nindent 4 }}
-{{- end }}
-{{- with .sse }}
-sse:
-{{- toYaml . | nindent 4 }}
-{{- end }}
-{{- end }}
-{{- end -}}
-
-{{/*
-Storage config GCS
-*/}}
-{{- define "loki.lokiStorageConfig.gcs" -}}
-{{- $bucketName := .bucketName }}
-{{- with .ctx }}
-{{- mergeOverwrite (dict
-  "bucket_name" $bucketName
-  "chunk_buffer_size" .chunkBufferSize
-  "request_timeout" .requestTimeout
-  "enable_http2" .enableHttp2
-) (omit . "bucket_name" "chunkBufferSize" "requestTimeout" "enableHttp2") | toYaml | nindent 0 }}
-{{- end -}}
-{{- end -}}
-
-{{/*
-Storage config Azure
-*/}}
-{{- define "loki.lokiStorageConfig.azure" -}}
-{{- $bucketName := .bucketName }}
-{{- with .ctx }}
-{{- mergeOverwrite
-(dict
-  "container_name" $bucketName
-  "account_name" .accountName
-  "use_managed_identity" .useManagedIdentity
-  "use_federated_token" .useFederatedToken
-)
-(omit . "accountName" "useManagedIdentity" "useFederatedToken" "accountKey" "connectionString" "userAssignedId" "requestTimeout" "endpointSuffix" "chunkDelimiter") | toYaml | nindent 0 }}
-{{- with .accountKey }}
-account_key: {{ . }}
-{{- end }}
-{{- with .connectionString }}
-connection_string: {{ . }}
-{{- end }}
-{{- with .userAssignedId }}
-user_assigned_id: {{ . }}
-{{- end }}
-{{- with .requestTimeout }}
-request_timeout: {{ . }}
-{{- end }}
-{{- with .endpointSuffix }}
-endpoint_suffix: {{ . }}
-{{- end }}
-{{- with .chunkDelimiter }}
-chunk_delimiter: {{ . }}
-{{- end }}
-{{- end -}}
-{{- end -}}
-
 {{/* Return "true" when the ruler evaluates rules through its own ruler-query-frontend, ruler-query-scheduler and ruler-querier */}}
 {{- define "loki.ruler.dedicatedQueryPathEnabled" -}}
-{{- and (eq (include "loki.deployment.isDistributed" .) "true") .Values.ruler.enabled .Values.ruler.remoteEvaluationDedicatedQueryPath -}}
+{{- eq (include "loki.components.dedicatedRulerEnabled" .) "true" -}}
 {{- end }}
-
-{{/* Loki ruler config */}}
-{{- define "loki.rulerConfig" }}
-{{- $rulerConfig := dict "storage" (include "loki.rulerStorageConfig" . | fromYaml) -}}
-{{- if eq (include "loki.ruler.dedicatedQueryPathEnabled" .) "true" -}}
-{{- $_ := set $rulerConfig "evaluation" (dict
-  "mode" "remote"
-  "query_frontend" (dict
-    "address" (printf "dns:///%s" (include "loki.rulerQueryFrontendAddress" .))
-  )
-) -}}
-{{- end -}}
-ruler:
-{{- mergeOverwrite $rulerConfig (deepCopy (.Values.loki.rulerConfig | default dict)) | toYaml | nindent 2 }}
-{{- end }}
-
-{{/* Ruler Thanos Storage Config */}}
-{{- define "loki.rulerThanosStorageConfig" -}}
-{{- if and .Values.loki.storage.use_thanos_objstore .Values.ruler.enabled}}
-  backend: {{ .Values.loki.storage.object_store.type }}
-  {{- $bucketName := required "Please define loki.storage.bucketNames.ruler" (dig "storage" "bucketNames" "ruler" "" .Values.loki) }}
-  {{- include "loki.thanosStorageConfig" (dict "ctx" . "bucketName" $bucketName) | nindent 2 }}
-{{- end }}
-{{- end }}
-
-{{/*
-Calculate the config from structured and unstructured text input
-*/}}
-{{- define "loki.calculatedConfig" -}}
-{{ tpl (mergeOverwrite (tpl .Values.loki.config . | fromYaml) .Values.loki.structuredConfig | toYaml) . }}
-{{- end }}
-
-{{/* Per-role overlays require a chart-generated base, not an unreadable external object. */}}
-{{- define "loki.componentConfigName" -}}
-{{- if or (not .ctx.Values.loki.generatedConfigObjectName) (ne (tpl .ctx.Values.loki.configObjectName .ctx) (tpl .ctx.Values.loki.generatedConfigObjectName .ctx)) -}}
-{{- fail "Component structuredConfig requires loki.configObjectName to match loki.generatedConfigObjectName and a chart-generated base config." -}}
-{{- end -}}
-{{- printf "%s-%s" (tpl .ctx.Values.loki.generatedConfigObjectName .ctx) .target -}}
-{{- end -}}
-
-{{- define "loki.componentConfig" -}}
-{{- $base := include "loki.calculatedConfig" .ctx | fromYaml -}}
-{{- $overlay := tpl (.component.structuredConfig | default dict | toYaml) .ctx | fromYaml -}}
-{{- mergeOverwrite $base $overlay | toYaml -}}
-{{- end -}}
-
-{{/*
-The volume to mount for loki configuration
-*/}}
-{{- define "loki.configVolume" -}}
-{{- if eq .Values.loki.configStorageType "Secret" -}}
-secret:
-  secretName: {{ tpl .Values.loki.configObjectName . }}
-{{- else -}}
-configMap:
-  name: {{ tpl .Values.loki.configObjectName . }}
-  items:
-    - key: "config.yaml"
-      path: "config.yaml"
-{{- end -}}
-{{- end -}}
 
 {{- define "loki.memcached.suffix" -}}
 {{- $suffix := default "" . -}}
@@ -496,13 +253,13 @@ Ingress service paths for distributed deployment
 */}}
 {{- define "loki.ingress.distributedServicePaths" -}}
 {{- $distributorServiceName := include "loki.resourceName" (dict "ctx" . "component" "distributor") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $distributorServiceName "paths" .Values.ingress.paths.distributor )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "distributor" "serviceName" $distributorServiceName "paths" .Values.ingress.paths.distributor )}}
 {{- $queryFrontendServiceName := include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $queryFrontendServiceName "paths" .Values.ingress.paths.queryFrontend )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "query-frontend" "serviceName" $queryFrontendServiceName "paths" .Values.ingress.paths.queryFrontend )}}
 {{- $rulerServiceName := include "loki.resourceName" (dict "ctx" . "component" "ruler") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $rulerServiceName "paths" .Values.ingress.paths.ruler)}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "ruler" "serviceName" $rulerServiceName "paths" .Values.ingress.paths.ruler)}}
 {{- $compactorServiceName := include "loki.resourceName" (dict "ctx" . "component" "compactor") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $compactorServiceName "paths" .Values.ingress.paths.compactor)}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "compactor" "serviceName" $compactorServiceName "paths" .Values.ingress.paths.compactor)}}
 {{- end -}}
 
 {{/*
@@ -510,12 +267,12 @@ Ingress service paths for simple scalable deployment when backend components wer
 */}}
 {{- define "loki.ingress.scalableServicePaths" -}}
 {{- $readServiceName := include "loki.resourceName" (dict "ctx" . "component" "read") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $readServiceName "paths" .Values.ingress.paths.queryFrontend )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "read" "serviceName" $readServiceName "paths" .Values.ingress.paths.queryFrontend )}}
 {{- $writeServiceName := include "loki.resourceName" (dict "ctx" . "component" "write") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $writeServiceName "paths" .Values.ingress.paths.distributor )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "write" "serviceName" $writeServiceName "paths" .Values.ingress.paths.distributor )}}
 {{- $backendServiceName := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $backendServiceName "paths" .Values.ingress.paths.ruler )}}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $backendServiceName "paths" .Values.ingress.paths.compactor )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "backend" "serviceName" $backendServiceName "paths" .Values.ingress.paths.ruler )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "backend" "serviceName" $backendServiceName "paths" .Values.ingress.paths.compactor )}}
 {{- end -}}
 
 {{/*
@@ -523,20 +280,22 @@ Ingress service paths for single binary deployment
 */}}
 {{- define "loki.ingress.monolithicServicePaths" -}}
 {{- $serviceName := include "loki.fullname" . }}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $serviceName "paths" .Values.ingress.paths.distributor )}}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $serviceName "paths" .Values.ingress.paths.queryFrontend )}}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $serviceName "paths" .Values.ingress.paths.ruler )}}
-{{- include "loki.ingress.servicePath" (dict "ctx" . "serviceName" $serviceName "paths" .Values.ingress.paths.compactor )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "single-binary" "serviceName" $serviceName "paths" .Values.ingress.paths.distributor )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "single-binary" "serviceName" $serviceName "paths" .Values.ingress.paths.queryFrontend )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "single-binary" "serviceName" $serviceName "paths" .Values.ingress.paths.ruler )}}
+{{- include "loki.ingress.servicePath" (dict "ctx" . "roleId" "single-binary" "serviceName" $serviceName "paths" .Values.ingress.paths.compactor )}}
 {{- end -}}
 
 {{/*
 Ingress service path helper function
 Params:
   ctx = . context
+  roleId = destination roleId
   serviceName = fully qualified k8s service name
   paths = list of url paths to allow ingress for
 */}}
 {{- define "loki.ingress.servicePath" -}}
+{{- $port := include "loki.components.httpPort" (dict "ctx" $.ctx "roleId" $.roleId) -}}
 {{- range .paths }}
 - path: {{ . }}
   pathType: Prefix
@@ -544,13 +303,8 @@ Params:
     service:
       name: {{ $.serviceName }}
       port:
-        number: {{ $.ctx.Values.loki.server.http_listen_port }}
+        number: {{ $port }}
 {{- end -}}
-{{- end -}}
-
-{{/* Determine if deployment is using object storage */}}
-{{- define "loki.isUsingObjectStorage" -}}
-{{- has .Values.loki.storage.type (list "s3" "gcs" "azure" "swift" "alibabacloud" "cos" "bos") }}
 {{- end -}}
 
 {{/* Configure the correct name for the memberlist service */}}
@@ -572,7 +326,7 @@ Params:
 {{- $isMonolithic := eq (include "loki.deployment.isMonolithic" .) "true" -}}
 {{- $url := printf "%s.%s.svc.%s.:%s" (include "loki.resourceName" (dict "ctx" . "component" "gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.gateway.service.port | toString)  }}
 {{- if and $isMonolithic (not .Values.gateway.enabled)  }}
-  {{- $url = printf "%s.%s.svc.%s.:%s" (include "loki.fullname" .) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+  {{- $url = printf "%s.%s.svc.%s.:%s" (include "loki.fullname" .) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary")) }}
 {{- end }}
 {{- printf "%s" $url -}}
 {{- end -}}
@@ -661,7 +415,7 @@ http {
   # X-Scope-OrgID for gateway.nginxConfig.locationSnippet. With loki.tenants, each Basic Auth user
   # is mapped to its tenant and the gateway admin may choose the tenant itself.
   map $remote_user $loki_gateway_orgid {
-    default {{ ternary "$remote_user" "$http_x_scope_orgid" (not (empty .Values.loki.tenants)) }};
+    default {{ ternary "$remote_user" "$http_x_scope_orgid" (not (empty .Values.gateway.tenants)) }};
     {{- if $adminUsername }}
     {{ quote $adminUsernameRegex }} $http_x_scope_orgid;
     {{- end }}
@@ -740,57 +494,88 @@ http {
     # Configure backend targets
 
     {{- $namespace := include "loki.namespace" . }}
-    {{- $backendHost := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
-    {{- $readHost := include "loki.resourceName" (dict "ctx" . "component" "read") }}
-    {{- $writeHost := include "loki.resourceName" (dict "ctx" . "component" "write") }}
-
     {{- $httpSchema := .Values.gateway.nginxConfig.schema }}
+    {{- $distributorUrl := "" }}
+    {{- $queryFrontendUrl := "" }}
+    {{- $rulerUrl := "" }}
+    {{- $compactorUrl := "" }}
+    {{- $querierUrl := "" }}
 
-    {{- $writeUrl    := printf "%s://%s.%s.svc.%s:%s" $httpSchema $writeHost   $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $readUrl     := printf "%s://%s.%s.svc.%s:%s" $httpSchema $readHost    $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $backendUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $backendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-    {{- if .Values.gateway.nginxConfig.customWriteUrl }}
-    {{- $writeUrl  = .Values.gateway.nginxConfig.customWriteUrl }}
-    {{- end }}
-    {{- if .Values.gateway.nginxConfig.customReadUrl }}
-    {{- $readUrl = .Values.gateway.nginxConfig.customReadUrl }}
-    {{- end }}
-    {{- if .Values.gateway.nginxConfig.customBackendUrl }}
-    {{- $backendUrl = .Values.gateway.nginxConfig.customBackendUrl }}
-    {{- end }}
-
+    {{- if eq (include "loki.deployment.isMonolithic" .) "true" }}
     {{- $monolithicHost := include "loki.fullname" . }}
-    {{- $monolithicUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-    {{- $distributorHost := include "loki.resourceName" (dict "ctx" . "component" "distributor") }}
-    {{- $queryFrontendHost := include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}
-    {{- $rulerHost := include "loki.resourceName" (dict "ctx" . "component" "ruler") }}
-    {{- $compactorHost := include "loki.resourceName" (dict "ctx" . "component" "compactor") }}
-    {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier") }}
-
-    {{- $distributorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $distributorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) -}}
-    {{- $queryFrontendUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $queryFrontendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $rulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $rulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $compactorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $compactorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $querierUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querierHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-
-    {{- if eq (include "loki.deployment.isMonolithic" .) "true"}}
+    {{- $monolithicPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "single-binary")) "true" }}
+      {{- $monolithicPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary") }}
+    {{- end }}
+    {{- $monolithicUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain $monolithicPort }}
     {{- $distributorUrl = $monolithicUrl }}
     {{- $queryFrontendUrl = $monolithicUrl }}
     {{- $rulerUrl = $monolithicUrl }}
     {{- $compactorUrl = $monolithicUrl }}
     {{- $querierUrl = $monolithicUrl }}
-    {{- else if eq (include "loki.deployment.isScalable" .) "true"}}
+    {{- else if eq (include "loki.deployment.isScalable" .) "true" }}
+    {{- $writeUrl := .Values.gateway.nginxConfig.customWriteUrl }}
+    {{- if not $writeUrl }}
+      {{- $writeHost := include "loki.resourceName" (dict "ctx" . "component" "write") }}
+      {{- $writePort := "3100" }}
+      {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "write")) "true" }}
+        {{- $writePort = include "loki.components.httpPort" (dict "ctx" . "roleId" "write") }}
+      {{- end }}
+      {{- $writeUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $writeHost $namespace .Values.global.clusterDomain $writePort }}
+    {{- end }}
+    {{- $readUrl := .Values.gateway.nginxConfig.customReadUrl }}
+    {{- if not $readUrl }}
+      {{- $readHost := include "loki.resourceName" (dict "ctx" . "component" "read") }}
+      {{- $readPort := "3100" }}
+      {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "read")) "true" }}
+        {{- $readPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "read") }}
+      {{- end }}
+      {{- $readUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $readHost $namespace .Values.global.clusterDomain $readPort }}
+    {{- end }}
+    {{- $backendUrl := .Values.gateway.nginxConfig.customBackendUrl }}
+    {{- if not $backendUrl }}
+      {{- $backendHost := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
+      {{- $backendPort := "3100" }}
+      {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "backend")) "true" }}
+        {{- $backendPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "backend") }}
+      {{- end }}
+      {{- $backendUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $backendHost $namespace .Values.global.clusterDomain $backendPort }}
+    {{- end }}
     {{- $distributorUrl = $writeUrl }}
     {{- $queryFrontendUrl = $readUrl }}
     {{- $querierUrl = $readUrl }}
     {{- $rulerUrl = $backendUrl }}
     {{- $compactorUrl = $backendUrl }}
+    {{- else }}
+    {{- $distributorPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "distributor")) "true" }}
+      {{- $distributorPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "distributor") }}
+    {{- end }}
+    {{- $queryFrontendPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "query-frontend")) "true" }}
+      {{- $queryFrontendPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "query-frontend") }}
+    {{- end }}
+    {{- $rulerPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "ruler")) "true" }}
+      {{- $rulerPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "ruler") }}
+    {{- end }}
+    {{- $compactorPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "compactor")) "true" }}
+      {{- $compactorPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "compactor") }}
+    {{- end }}
+    {{- $querierPort := "3100" }}
+    {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "querier")) "true" }}
+      {{- $querierPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "querier") }}
+    {{- end }}
+    {{- $distributorUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "distributor")) $namespace .Values.global.clusterDomain $distributorPort }}
+    {{- $queryFrontendUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "query-frontend")) $namespace .Values.global.clusterDomain $queryFrontendPort }}
+    {{- $rulerUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "ruler")) $namespace .Values.global.clusterDomain $rulerPort }}
+    {{- $compactorUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "compactor")) $namespace .Values.global.clusterDomain $compactorPort }}
+    {{- $querierUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "querier")) $namespace .Values.global.clusterDomain $querierPort }}
     {{- end -}}
 
     {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
-    {{- if and .Values.loki.ui.gateway.enabled (or (not .Values.loki.tenants) $adminUsername) }}
+    {{- if and .Values.gateway.ui.enabled (or (not .Values.gateway.tenants) $adminUsername) }}
     location ^~ /ui/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
@@ -961,18 +746,18 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 
 {{/* Determine compactor address based on target configuration */}}
 {{- define "loki.compactorAddress" -}}
-{{- $isSimpleScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isMonolithic := eq (include "loki.deployment.isMonolithic" .) "true" -}}
 {{- $compactorAddress := include "loki.resourceName" (dict "ctx" . "component" "backend") -}}
+{{- $roleId := "backend" -}}
 {{- if $isMonolithic -}}
-{{/* single binary */}}
 {{- $compactorAddress = include "loki.fullname" . -}}
-{{/* distributed */}}
+{{- $roleId = "single-binary" -}}
 {{- else if $isDistributed -}}
 {{- $compactorAddress = include "loki.resourceName" (dict "ctx" . "component" "compactor") -}}
+{{- $roleId = "compactor" -}}
 {{- end -}}
-{{- printf "%s.%s.svc.%s:%s" $compactorAddress (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) }}
+{{- printf "%s.%s.svc.%s:%s" $compactorAddress (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" $roleId)) }}
 {{- end }}
 
 {{/* Determine query-scheduler address */}}
@@ -980,7 +765,7 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $querySchedulerAddress := ""}}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $querySchedulerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- $querySchedulerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "query-scheduler")) -}}
 {{- end -}}
 {{- printf "%s" $querySchedulerAddress }}
 {{- end }}
@@ -991,7 +776,7 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- if $isDistributed -}}
 {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier")}}
-{{- $querierUrl := printf "http://%s.%s.svc.%s:%s" $querierHost (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
+{{- $querierUrl := printf "http://%s.%s.svc.%s:%s" $querierHost (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.httpPort" (dict "ctx" . "roleId" "querier")) }}
 {{- $querierAddress = $querierUrl }}
 {{- end -}}
 {{- printf "%s" $querierAddress }}
@@ -999,12 +784,12 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 
 {{/* Determine ruler-query-scheduler address */}}
 {{- define "loki.rulerQuerySchedulerAddress" -}}
-{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "ruler-query-scheduler")) -}}
 {{- end }}
 
 {{/* Determine ruler-query-frontend address */}}
 {{- define "loki.rulerQueryFrontendAddress" -}}
-{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-frontend")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-frontend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "ruler-query-frontend")) -}}
 {{- end }}
 
 {{/* Determine index-gateway address */}}
@@ -1013,10 +798,10 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "index-gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "index-gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "index-gateway")) -}}
 {{- end -}}
 {{- if $isScalable -}}
-{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "backend")) -}}
 {{- end -}}
 {{- printf "%s" $idxGatewayAddress }}
 {{- end }}
@@ -1027,10 +812,10 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "bloom-planner")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "bloom-planner")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "bloom-planner")) -}}
 {{- end -}}
 {{- if $isScalable -}}
-{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.loki.server.grpc_listen_port | toString) -}}
+{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "backend")) -}}
 {{- end -}}
 {{- printf "%s" $bloomPlannerAddress}}
 {{- end }}
@@ -1049,11 +834,6 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- printf "%s" $bloomGatewayAddresses}}
 {{- end }}
 
-{{- define "loki.config.checksum" -}}
-checksum/config: {{ include "loki.configMapOrSecretContentHash" (dict "ctx" . "name" "/config.yaml") }}
-{{- end -}}
-
-
 {{/*
 compute a ConfigMap or Secret checksum only based on its .data content.
 This function needs to be called with a context object containing the following keys:
@@ -1062,25 +842,6 @@ This function needs to be called with a context object containing the following 
 */}}
 {{- define "loki.configMapOrSecretContentHash" -}}
 {{ get (include (print .ctx.Template.BasePath .name) .ctx | fromYaml) "data" | toYaml | sha256sum }}
-{{- end }}
-
-{{/* Thanos object storage configuration helper to build
-the thanos_storage_config model*/}}
-{{- define "loki.thanosStorageConfig" -}}
-{{- $bucketName := .bucketName }}
-{{- with .ctx.Values.loki.storage.object_store }}
-{{- if eq .type "s3" }}
-s3:
-{{- toYaml ( mergeOverwrite .s3 (dict "bucket_name" $bucketName) ) | nindent 2 }}
-{{- else if eq .type "gcs" }}
-gcs:
-{{- toYaml ( mergeOverwrite .gcs (dict "bucket_name" $bucketName ) ) | nindent 2 }}
-{{- else if eq .type "azure" }}
-azure:
-{{- toYaml ( mergeOverwrite .azure (dict "container_name" $bucketName ) ) | nindent 2 }}
-{{- end }}
-storage_prefix: {{ .storage_prefix }}
-{{- end }}
 {{- end }}
 
 {{/*
@@ -1160,29 +921,10 @@ env:
 {{- end -}}
 
 {{/*
-The argument with the first date of the logline index
-*/}}
-{{- define "loki.logline.minDateArg" -}}
-{{- printf "-logline-store.min-date=%s" (.Values.loki.logline.store.min_date | toString) -}}
-{{- end -}}
-
-{{/*
 format rules dir
 */}}
 {{- define "loki.rulerRulesDirName" -}}
 rules-{{ . | replace "_" "-" | trimSuffix "-" | lower }}
-{{- end }}
-
-{{/*
-monolithic replicas calculation
-*/}}
-{{- define "loki.monolithicReplicas" -}}
-{{- $replicas := 1 }}
-{{- $usingObjectStorage := eq (include "loki.isUsingObjectStorage" .) "true" }}
-{{- if and $usingObjectStorage (gt (int .Values.singleBinary.replicas) 1)}}
-{{- $replicas = int .Values.singleBinary.replicas -}}
-{{- end }}
-{{- printf "%d" $replicas }}
 {{- end }}
 
 {{/*

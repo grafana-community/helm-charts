@@ -1,25 +1,31 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: query-frontend response compression
+values:
+  - ../../ci/fixtures/native-s3.yaml
 templates:
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   # Loki 3.4.0 to 3.7.x default compress_responses to false (grafana/loki#23885).
-  - it: compresses query-frontend responses by default
+  # In 23.0.0+, frontend.compress_responses is configured natively under config.frontend.
+  - it: renders native config.frontend.compress_responses true
+    set:
+      config.frontend.compress_responses: true
     asserts:
       - matchRegex:
           path: data["config.yaml"]
           pattern: '(?m)^frontend:\n(?:  .*\n)*  compress_responses: true$'
 
-  - it: keeps an explicit false
+  - it: keeps an explicit false override on queryFrontend.config
     set:
-      loki.frontend.compress_responses: false
+      config.frontend.compress_responses: true
+      queryFrontend.config.frontend.compress_responses: false
     asserts:
-      - matchRegex:
+      - documentSelector:
+          path: metadata.name
+          value: loki-query-frontend
+        matchRegex:
           path: data["config.yaml"]
           pattern: '(?m)^frontend:\n(?:  .*\n)*  compress_responses: false$'

@@ -73,12 +73,21 @@ spec:
             - -addr={{- default (include "loki.host" $) .Values.lokiCanary.lokiurl }}
             - -labelname={{ .Values.lokiCanary.labelname }}
             - -labelvalue=$(POD_NAME)
-            {{- if $.Values.loki.auth_enabled }}
-            - -tenant-id={{ dig "selfMonitoring" "tenant" "name" $.Values.lokiCanary.tenant.name $.Values.monitoring }}
-            {{- if not $bearerToken.enabled }}
-            - -user={{ dig "selfMonitoring" "tenant" "name" $.Values.lokiCanary.tenant.name $.Values.monitoring }}
-            - -pass={{ dig "selfMonitoring" "tenant" "password" $.Values.lokiCanary.tenant.password $.Values.monitoring }}
+            {{- $tenantName := $.Values.lokiCanary.tenant.name | default "" }}
+            {{- $basicUser := dig "basicAuth" "username" "" $.Values.lokiCanary | default "" }}
+            {{- $basicPass := dig "basicAuth" "password" "" $.Values.lokiCanary | default "" }}
+            {{- if and (or $basicUser $basicPass) (not (and $basicUser $basicPass)) }}
+              {{- fail "lokiCanary.basicAuth.username and lokiCanary.basicAuth.password must both be set together" }}
             {{- end }}
+            {{- if and $bearerToken.enabled (or $basicUser $basicPass) }}
+              {{- fail "lokiCanary.basicAuth cannot be combined with lokiCanary.tenant.bearerToken.enabled" }}
+            {{- end }}
+            {{- if $tenantName }}
+            - -tenant-id={{ $tenantName }}
+            {{- end }}
+            {{- if and $basicUser $basicPass }}
+            - -user={{ $basicUser }}
+            - -pass={{ $basicPass }}
             {{- end }}
             {{- if $bearerToken.enabled }}
             - -bearer-token-file=/var/run/secrets/loki-canary/bearer-token/token

@@ -5,11 +5,6 @@ templates:
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.commonConfig.replication_factor: 1
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
-  loki.storage.bucketNames.admin: admin
   ruler.enabled: true
   ingester.zoneAwareReplication.enabled: true
 tests:

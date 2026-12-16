@@ -16,6 +16,10 @@ Service helper
 {{- $publishNotReadyAddressesComponent := kindIs "bool" $component.service.publishNotReadyAddresses | ternary $component.service.publishNotReadyAddresses $publishNotReadyAddressesDefault }}
 {{- $publishNotReadyAddresses := kindIs "bool" .publishNotReadyAddresses | ternary .publishNotReadyAddresses $publishNotReadyAddressesComponent }}
 {{- with $ctx }}
+{{- $ports := dict }}
+{{- if and $componentEnabled (or $serviceEnabled $headlessServiceEnabled) }}
+{{- $ports = include "loki.components.ports" (dict "ctx" . "roleId" $target) | fromYaml }}
+{{- end }}
 {{- if and $componentEnabled $serviceEnabled }}
 apiVersion: v1
 kind: Service
@@ -43,11 +47,11 @@ spec:
   {{- end }}
   ports:
     - name: http-metrics
-      port: {{ .Values.loki.server.http_listen_port }}
+      port: {{ int $ports.http }}
       targetPort: http-metrics
       protocol: TCP
     - name: grpc
-      port: {{ .Values.loki.server.grpc_listen_port }}
+      port: {{ int $ports.grpc }}
       targetPort: grpc
       protocol: TCP
       {{- with (dig "appProtocol" "grpc" "" $component | default $component.service.appProtocol.grpc) }}
@@ -112,11 +116,11 @@ spec:
   {{- end }}
   ports:
     - name: http-metrics
-      port: {{ .Values.loki.server.http_listen_port }}
+      port: {{ int $ports.http }}
       targetPort: http-metrics
       protocol: TCP
     - name: grpc
-      port: {{ .Values.loki.server.grpc_listen_port }}
+      port: {{ int $ports.grpc }}
       targetPort: grpc
       protocol: TCP
       {{- with (dig "appProtocol" "grpc" "" $component | default $component.service.appProtocol.grpc) }}

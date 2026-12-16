@@ -1,5 +1,7 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: memberlist seed nodes
+values:
+  - ../ci/fixtures/native-s3.yaml
 templates:
   - bloom-builder/workload.yaml
   - bloom-gateway/workload.yaml
@@ -20,9 +22,6 @@ templates:
   - config.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   bloomBuilder.enabled: true
   bloomGateway.enabled: true
   bloomGateway.replicas: 1
@@ -66,3 +65,25 @@ tests:
           count: 1
       - notExists:
           path: spec.template.metadata.labels["app.kubernetes.io/part-of"]
+
+  - it: preserves explicit native memberlist join_members list including migration peers
+    template: config.yaml
+    set:
+      config.memberlist.join_members:
+        - dnssrvnoa+_tcp._tcp.loki-memberlist.default.svc.cluster.local
+        - old-loki-memberlist.default.svc.cluster.local:7946
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "old-loki-memberlist\\.default\\.svc\\.cluster\\.local:7946"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "dnssrvnoa\\+_tcp\\._tcp\\.loki-memberlist\\.default\\.svc\\.cluster\\.local"
+
+  - it: rejects removed migrate.fromDistributed root input
+    template: validate.yaml
+    set:
+      migrate.fromDistributed.enabled: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "additional properties 'migrate' not allowed"

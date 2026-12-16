@@ -1,8 +1,7 @@
-{{- $isMonolithic := eq (include "loki.deployment.isMonolithic" .) "true" -}}
-{{- if $isMonolithic }}
-{{ $component := .Values.singleBinary }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "single-binary")) "true" }}
+{{- $component := deepCopy .Values.singleBinary }}
 {{- if .Values.singleBinary.persistence.enabled }}
-{{ $component = set .Values.singleBinary "podAnnotations" (mergeOverwrite (dict "storage/size" .Values.singleBinary.persistence.size) .Values.singleBinary.podAnnotations) }}
+{{- $_ := set $component "podAnnotations" (mergeOverwrite (dict "storage/size" .Values.singleBinary.persistence.size) $component.podAnnotations) }}
 {{- end }}
 {{- include "loki.component" (dict "ctx" . "component" $component "target" "single-binary" "name" (include "loki.resourceName" (dict "ctx" .)) "headlessName" (include "loki.resourceName" (dict "ctx" . "suffix" "headless"))) }}
 {{- end }}
