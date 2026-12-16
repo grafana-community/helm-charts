@@ -262,6 +262,38 @@ dashboards:
       curlOptions: -Lf
 ```
 
+## Authenticated dashboard downloads
+
+The `token`, `bearerToken`, `basic` and `gitlabToken` keys are rendered in plain text into the chart's ConfigMap and passed to cURL as command line arguments, where anything that can read the process list (`ps`, `/proc/<pid>/cmdline`, or a runtime security tool such as Falco) can see them.
+
+To keep the credential out of both, store a complete header line in a Secret, mount it with `extraSecretMounts` (which is also mounted into the `download-dashboards` init container), and have cURL read the header from the file with `--header @<file>` in `curlOptions`. This works for both JSON and `b64content` dashboards.
+
+Write the header line to a file and create the Secret from it, so the token does not end up in `kubectl`'s command line:
+
+```console
+printf 'Authorization: Bearer %s\n' "$TOKEN" > auth-header
+kubectl create secret generic dashboard-auth --from-file=auth-header=./auth-header
+rm auth-header
+```
+
+Then mount the Secret and reference the file in `curlOptions`. Setting `curlOptions` replaces `defaultCurlOptions` (`-skf`), so leave out `-k` to keep certificate checks enabled:
+
+```yaml
+extraSecretMounts:
+  - name: dashboard-auth
+    mountPath: /etc/secrets/dashboards
+    secretName: dashboard-auth
+    readOnly: true
+
+dashboards:
+  default:
+    private-dashboard:
+      url: https://example.com/dashboards/private-dashboard.json
+      curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
+```
+
+The header file holds the whole header, so the same approach works for any scheme, for example `Authorization: token <token>` for GitHub or `PRIVATE-TOKEN: <token>` for GitLab.
+
 ## BASE64 dashboards
 
 Dashboards could be stored on a server that does not return JSON directly and instead of it returns a base64 encoded file (e.g. Gerrit)
