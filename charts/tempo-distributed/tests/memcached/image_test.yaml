@@ -1,0 +1,32 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: memcached image repository
+templates:
+  - memcached/statefulset-memcached.yaml
+
+tests:
+  - it: uses the Docker Hub library namespace by default
+    set:
+      memcached.image.tag: 1.6.41-alpine
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: docker.io/library/memcached:1.6.41-alpine
+
+  - it: preserves the library namespace with a global registry override
+    set:
+      global.image.registry: registry.example.com/dockerhub
+      memcached.image.tag: 1.6.41-alpine
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/dockerhub/library/memcached:1.6.41-alpine
+
+  - it: prefers the memcached registry over the global registry
+    set:
+      global.image.registry: global.example.com
+      memcached.image.registry: registry.example.com/dockerhub
+      memcached.image.tag: 1.6.41-alpine
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.com/dockerhub/library/memcached:1.6.41-alpine

@@ -17,8 +17,8 @@ metadata:
     {{- end }}
 spec:
   parentRef:
-    {{- toYaml $listenerSet.parentRef | nindent 4 }}
+    {{- tpl (toYaml $listenerSet.parentRef) $ | nindent 4 }}
   listeners:
-    {{- toYaml $listenerSet.listeners | nindent 4 }}
+    {{- tpl (toYaml $listenerSet.listeners) $ | nindent 4 }}
 {{- end }}
 {{- end }}

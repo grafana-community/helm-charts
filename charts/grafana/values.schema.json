@@ -617,7 +617,7 @@
             "type": "object"
         },
         "listenerSet": {
-            "description": "BETA: Configure Gateway API ListenerSet resources for the chart here. ListenerSet allows attaching additional listeners to an existing Gateway. More listener sets can be added by adding a dictionary key like the 'main' entry. Being BETA this can/will change in the future without notice, do not use unless you want to take that risk [[ref]](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#listenerset)",
+            "description": "Configure Gateway API ListenerSet resources for the chart. ListenerSet allows attaching additional listeners to an existing Gateway. More listener sets can be added by adding a dictionary key like the 'main' entry. The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support. The parent Gateway must permit attachment through allowedListeners. See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).",
             "type": "object",
             "properties": {
                 "main": {
@@ -644,11 +644,11 @@
                             }
                         },
                         "listeners": {
-                            "description": "List of listeners to attach to the parent Gateway",
+                            "description": "List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.",
                             "type": "array"
                         },
                         "parentRef": {
-                            "description": "Reference to the parent Gateway this ListenerSet attaches to",
+                            "description": "Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.",
                             "type": "object"
                         }
                     }
@@ -705,6 +705,19 @@
                 "ingress": {
                     "description": "When true enables the creation of an ingress network policy",
                     "type": "boolean"
+                },
+                "natsCluster": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "description": "Allow the embedded NATS cluster traffic between the Grafana pods of this release. Grafana 13.4+ runs an embedded NATS server in each pod when `[nats] enabled = true` is set in `grafana.ini`. The pods discover each other through the shared database and connect to each other's pod IP on the cluster port, so this is only useful with more than one replica and an external MySQL or PostgreSQL database. When true, an ingress rule (and an egress rule if `networkPolicy.egress.enabled` is true) allows the Grafana pods to reach each other on the NATS cluster port. Without NATS nothing listens there.",
+                            "type": "boolean"
+                        },
+                        "port": {
+                            "description": "NATS cluster port. Set it to `[nats] cluster_port` from `grafana.ini` when that is changed.",
+                            "type": "integer"
+                        }
+                    }
                 }
             }
         },

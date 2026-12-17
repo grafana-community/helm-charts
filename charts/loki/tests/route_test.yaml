@@ -247,3 +247,10 @@ tests:
           path: spec.rules[0].matches[0].path.value
           value: /api/prom/query
         template: route.yaml
+
+  - it: does not route the Loki UI directly to Loki
+    asserts:
+      - notMatchRegex:
+          path: spec.rules[*].matches[*].path.value
+          pattern: '^/ui'
+        template: route.yaml
