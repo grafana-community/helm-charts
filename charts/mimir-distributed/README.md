@@ -18,7 +18,7 @@ The following are installed via subchart:
 |------------|------|---------|
 | https://charts.min.io/ | minio(minio) | 5.4.0 |
 | https://grafana.github.io/helm-charts | grafana-agent-operator(grafana-agent-operator) | 0.5.2 |
-| https://grafana.github.io/helm-charts | rollout_operator(rollout-operator) | 0.53.1 |
+| https://grafana.github.io/helm-charts | rollout_operator(rollout-operator) | 0.56.0 |
 
 Find more information in the Grafana Mimir Helm chart [documentation](https://grafana.com/docs/helm-charts/mimir-distributed/latest/).
 

@@ -2,7 +2,7 @@ apiVersion: v2
 name: mimir-distributed
 description: Helm chart for deploying Grafana Mimir in microservices mode.
 type: application
-appVersion: r419-18705415
+appVersion: 3.3.0-rc.0
 version: 6.4.0
 kubeVersion: ^1.32.0-0
 home: https://grafana-community.github.io/helm-charts
@@ -25,7 +25,7 @@ dependencies:
   - name: rollout-operator
     alias: rollout_operator
     repository: https://grafana.github.io/helm-charts
-    version: 0.53.1
+    version: 0.56.0
     condition: rollout_operator.enabled
 maintainers:
   - name: Jan-Otto Kröpke
