@@ -713,6 +713,10 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
+      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "alerts") }}
+      - name: HEALTH_PORT
+        value: {{ include "grafana.sidecar.alerts.healthPort" . }}
+      {{- end }}
       {{- if .Values.sidecar.alerts.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
         value: "true"
@@ -823,6 +827,10 @@ containers:
       - name: {{ $key | quote }}
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
+      {{- end }}
+      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "dashboards") }}
+      - name: HEALTH_PORT
+        value: {{ include "grafana.sidecar.dashboards.healthPort" . }}
       {{- end }}
       {{- if .Values.sidecar.dashboards.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -939,6 +947,10 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
+      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "datasources") }}
+      - name: HEALTH_PORT
+        value: {{ include "grafana.sidecar.datasources.healthPort" . }}
+      {{- end }}
       {{- if .Values.sidecar.datasources.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
         value: "true"
@@ -1044,6 +1056,10 @@ containers:
       {{- range $key, $value := .Values.sidecar.notifiers.env }}
       - name: "{{ $key }}"
         value: "{{ $value }}"
+      {{- end }}
+      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "notifiers") }}
+      - name: HEALTH_PORT
+        value: {{ include "grafana.sidecar.notifiers.healthPort" . }}
       {{- end }}
       {{- if .Values.sidecar.notifiers.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED

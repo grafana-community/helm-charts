@@ -319,6 +319,17 @@ sensitiveKeys:
 {{- $healthPort | quote -}}
 {{- end -}}
 
+{{/*
+  Give each loader sidecar its own HEALTH_PORT: they share the pod network and k8s-sidecar defaults to 8080.
+  Skipped when HEALTH_PORT is set for the sidecar or a shared sidecar probe is set, since it targets one port for all sidecars.
+*/}}
+{{- define "grafana.sidecar.ownHealthPort" -}}
+{{- $sidecar := index .root.Values.sidecar .type -}}
+{{- $userSet := or (hasKey ($sidecar.env | default dict) "HEALTH_PORT") (hasKey ($sidecar.envValueFrom | default dict) "HEALTH_PORT") -}}
+{{- $sharedProbe := or .root.Values.sidecar.readinessProbe .root.Values.sidecar.livenessProbe -}}
+{{- if not (or $userSet $sharedProbe) -}}true{{- end -}}
+{{- end -}}
+
 {{- define "grafana.sidecar.plugins.healthPort" -}}
 {{- $healthPort := .Values.sidecar.plugins.env.HEALTH_PORT | default 8080 -}}
 {{- with .Values.sidecar.plugins.startupProbe -}}
