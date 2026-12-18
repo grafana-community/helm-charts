@@ -323,3 +323,37 @@ tests:
             - apiGroups: [""]
               resources: ["configmaps", "secrets"]
               verbs: ["get", "watch", "list"]
+
+  - it: quotes namespaces that YAML would parse as non-strings
+    set:
+      namespaceOverride: "false"
+      sidecar.rules.searchNamespace: "2,true"
+    asserts:
+      - template: role.yaml
+        hasDocuments:
+          count: 2
+      - template: role.yaml
+        documentIndex: 0
+        equal:
+          path: metadata.namespace
+          value: "2"
+      - template: role.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.namespace
+          value: "true"
+      - template: rolebinding.yaml
+        documentIndex: 0
+        equal:
+          path: metadata.namespace
+          value: "2"
+      - template: rolebinding.yaml
+        documentIndex: 0
+        equal:
+          path: subjects[0].namespace
+          value: "false"
+      - template: rolebinding.yaml
+        documentIndex: 1
+        equal:
+          path: metadata.namespace
+          value: "true"

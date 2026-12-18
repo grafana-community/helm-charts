@@ -15146,7 +15146,12 @@
                         },
                         "resource": {
                             "description": "Search in configmap, secret, or both. The sidecar RBAC only grants access to the selected resources.",
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "script": {
                             "description": "Absolute path to the shell script to execute after a configmap or secret has been reloaded.",
