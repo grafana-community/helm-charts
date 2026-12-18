@@ -1189,6 +1189,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1291,6 +1292,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     # If specified, the sidecar will look for annotation with this name to create folder and put graph here.
     # You can use this parameter together with `provider.foldersFromFilesStructure`to annotate configmaps and create folder structure.
@@ -1410,6 +1412,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1493,6 +1496,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1578,6 +1582,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
