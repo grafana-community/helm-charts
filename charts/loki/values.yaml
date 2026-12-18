@@ -907,6 +907,9 @@ loki:
   frontend:
     scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
     tail_proxy_url: '{{ include "loki.querierAddress" . }}'
+    # Loki 3.4.0 to 3.7.x default this to false because of a flag registration bug
+    # (grafana/loki#23885, fixed in 4.0), so set the documented default explicitly.
+    compress_responses: true
   # @schema skipProperties:true;additionalProperties:true
   frontend_worker:
     scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
@@ -8682,7 +8685,7 @@ memcached:
     # -- Memcached Docker image repository
     repository: library/memcached
     # -- Memcached Docker image tag
-    tag: 1.6.46-alpine
+    tag: 1.6.47-alpine
     # -- Memcached Docker image pull policy
     pullPolicy: IfNotPresent
   # @schema skipProperties:true;additionalProperties:true
@@ -9384,7 +9387,7 @@ sidecar:
     # -- The Docker registry and image for the k8s sidecar
     repository: kiwigrid/k8s-sidecar
     # -- Docker image tag
-    tag: 2.14.3
+    tag: 2.18.0
     # -- Docker image sha. If empty, no sha will be used
     sha: ""
     # -- Docker image pull policy
