@@ -4,6 +4,7 @@ Grafana Tempo Single Binary Mode
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/tempo>
 
 ## Requirements
