@@ -1016,6 +1016,13 @@ dashboards: {}
   #     url: https://example.com/repository/test-azure.json
   #     basic: ''
   #     acceptHeader: '*/*'
+  #   # token, bearerToken, basic and gitlabToken are rendered in plain text into a ConfigMap
+  #   # and passed to curl as arguments. To keep the credential out of both, mount a Secret that
+  #   # holds a complete header line (e.g. "Authorization: Bearer <token>") with extraSecretMounts
+  #   # and have curl read it with --header @<file>. See "Authenticated dashboard downloads" in the README.
+  #   local-dashboard-header-file:
+  #     url: https://example.com/repository/test.json
+  #     curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
 
 ## Reference to external ConfigMap per provider. Use provider name as key and ConfigMap name as value.
 ## A provider dashboards must be defined either by external ConfigMaps or in values.yaml, not in both.
@@ -1121,7 +1128,7 @@ sidecar:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.14.3
+    tag: 2.18.0
     sha: ""
   imagePullPolicy: IfNotPresent
   resources: {}
