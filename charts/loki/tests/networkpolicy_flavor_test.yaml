@@ -1,0 +1,15 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: networkpolicy flavor
+templates:
+  - "*networkpolicy.yaml"
+set:
+  deploymentMode: SingleBinary
+  singleBinary.replicas: 1
+tests:
+  - it: renders only Kubernetes NetworkPolicies with a leftover cilium flavor
+    set:
+      networkPolicy.enabled: true
+      networkPolicy.flavor: cilium
+    asserts:
+      - isKind:
+          of: NetworkPolicy
