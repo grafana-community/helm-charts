@@ -1075,7 +1075,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1185,7 +1190,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1245,7 +1255,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1329,7 +1344,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1386,7 +1406,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
