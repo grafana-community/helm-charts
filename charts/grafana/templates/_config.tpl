@@ -95,18 +95,18 @@ download_dashboards.sh: |
       {{- else }}
   -H "Accept: {{ $value.acceptHeader }}" \
       {{- end }}
-      {{- if $value.token }}
-  -H "Authorization: token {{ $value.token }}" \
+    {{- end }}
+    {{- range $credential := include "grafana.dashboardCredentialHeaders" $ | fromJsonArray }}
+      {{- $credentialValue := get $value $credential.field }}
+      {{- if kindIs "map" $credentialValue }}
+        {{- $envName := include "grafana.dashboardCredentialEnvName" (dict "provider" $provider "dashboard" $key "field" $credential.field) }}
+  --variable %{{ $envName }} \
+  --expand-header "{{ $credential.header }}{{ "{{" }}{{ $envName }}}}" \
+      {{- else if $credentialValue }}
+  -H "{{ $credential.header }}{{ $credentialValue }}" \
       {{- end }}
-      {{- if $value.bearerToken }}
-  -H "Authorization: Bearer {{ $value.bearerToken }}" \
-      {{- end }}
-      {{- if $value.basic }}
-  -H "Authorization: Basic {{ $value.basic }}" \
-      {{- end }}
-      {{- if $value.gitlabToken }}
-  -H "PRIVATE-TOKEN: {{ $value.gitlabToken }}" \
-      {{- end }}
+    {{- end }}
+    {{- if not $value.b64content }}
   -H "Content-Type: application/json;charset=UTF-8" \
     {{- end }}
   {{- $dpPath := "" -}}
@@ -183,3 +183,54 @@ admin-password: {{ include "grafana.password" . }}
 ldap-toml: {{ tpl .Values.ldap.config $ | b64enc | quote }}
 {{- end }}
 {{- end -}}
+
+{{/*
+  Dashboard download credentials, in the order their headers are rendered.
+  */}}
+{{- define "grafana.dashboardCredentialHeaders" -}}
+{{- list
+  (dict "field" "token" "header" "Authorization: token ")
+  (dict "field" "bearerToken" "header" "Authorization: Bearer ")
+  (dict "field" "basic" "header" "Authorization: Basic ")
+  (dict "field" "gitlabToken" "header" "PRIVATE-TOKEN: ")
+  | toJson }}
+{{- end }}
+
+{{/*
+  Environment variable that carries a dashboard download credential read from a Secret.
+  Takes a dict with "provider", "dashboard" and "field".
+  */}}
+{{- define "grafana.dashboardCredentialEnvName" -}}
+{{- $name := printf "DASHBOARD_CREDENTIAL_%s_%s_%s" .provider .dashboard (snakecase .field) | upper }}
+{{- regexReplaceAll "[^A-Z0-9_]" $name "_" }}
+{{- end }}
+
+{{/*
+  Env entries for the download-dashboards container, one per credential given as a secretKeyRef.
+  */}}
+{{- define "grafana.dashboardCredentialEnv" -}}
+{{- $root := . }}
+{{- $seen := dict }}
+{{- range $provider, $dashboards := .Values.dashboards }}
+  {{- range $dashboard, $value := $dashboards }}
+    {{- range $credential := include "grafana.dashboardCredentialHeaders" $root | fromJsonArray }}
+      {{- $credentialValue := get $value $credential.field }}
+      {{- if kindIs "map" $credentialValue }}
+        {{- $path := printf "dashboards.%s.%s.%s" $provider $dashboard $credential.field }}
+        {{- if not $credentialValue.secretKeyRef }}
+          {{- fail (printf "%s must be a string or a map with secretKeyRef" $path) }}
+        {{- end }}
+        {{- $envName := include "grafana.dashboardCredentialEnvName" (dict "provider" $provider "dashboard" $dashboard "field" $credential.field) }}
+        {{- if hasKey $seen $envName }}
+          {{- fail (printf "%s and %s both map to the environment variable %s; rename one of the dashboards" (get $seen $envName) $path $envName) }}
+        {{- end }}
+        {{- $_ := set $seen $envName $path }}
+- name: {{ $envName }}
+  valueFrom:
+    secretKeyRef:
+      {{- tpl (toYaml $credentialValue.secretKeyRef) $root | nindent 6 }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}
