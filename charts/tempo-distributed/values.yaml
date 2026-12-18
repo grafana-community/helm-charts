@@ -2705,9 +2705,9 @@ server:
   # -- Log format. Can be set to logfmt (default) or json.
   logFormat: logfmt
   # -- Max gRPC message size that can be received
-  grpc_server_max_recv_msg_size: 4194304
+  grpc_server_max_recv_msg_size: 16777216
   # -- Max gRPC message size that can be sent
-  grpc_server_max_send_msg_size: 4194304
+  grpc_server_max_send_msg_size: 16777216
   # -- Read timeout for HTTP server
   http_server_read_timeout: 30s
   # -- Write timeout for HTTP server
