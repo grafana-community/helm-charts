@@ -15,6 +15,7 @@ Grafana's Synthetic Monitoring application. The agent provides probe functionali
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/synthetic-monitoring-agent>
 
 ## Requirements
