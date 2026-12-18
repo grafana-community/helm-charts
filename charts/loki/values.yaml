@@ -907,6 +907,9 @@ loki:
   frontend:
     scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
     tail_proxy_url: '{{ include "loki.querierAddress" . }}'
+    # Loki 3.4.0 to 3.7.x default this to false because of a flag registration bug
+    # (grafana/loki#23885, fixed in 4.0), so set the documented default explicitly.
+    compress_responses: true
   # @schema skipProperties:true;additionalProperties:true
   frontend_worker:
     scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
