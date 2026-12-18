@@ -26,3 +26,26 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should reject REQ_PASSWORD in a sidecar envValueFrom
+    set:
+      sidecar.datasources.envValueFrom.REQ_PASSWORD.secretKeyRef.name: admin
+      sidecar.datasources.envValueFrom.REQ_PASSWORD.secretKeyRef.key: password
+    asserts:
+      - failedTemplate:
+          errorMessage: "sidecar.datasources: REQ_PASSWORD is not supported. k8s-sidecar sends it with every request, including downloads of *.url keys, which leaks the credentials. Pass the Grafana admin credentials as GRAFANA_API_USERNAME and GRAFANA_API_PASSWORD instead."
+
+  - it: should reject REQ_USERNAME in a sidecar env
+    set:
+      sidecar.notifiers.env.REQ_USERNAME: admin
+    asserts:
+      - failedTemplate:
+          errorMessage: "sidecar.notifiers: REQ_USERNAME is not supported. k8s-sidecar sends it with every request, including downloads of *.url keys, which leaks the credentials. Pass the Grafana admin credentials as GRAFANA_API_USERNAME and GRAFANA_API_PASSWORD instead."
+
+  - it: should allow GRAFANA_API_PASSWORD in a sidecar envValueFrom
+    set:
+      sidecar.dashboards.envValueFrom.GRAFANA_API_PASSWORD.secretKeyRef.name: admin
+      sidecar.dashboards.envValueFrom.GRAFANA_API_PASSWORD.secretKeyRef.key: password
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -51,7 +51,7 @@ priorityClassName: {{ $pcn }}
   {{- $host = include "loki.fullname" $ctx -}}
   {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
-  {{- if has $target (list "distributor" "ingester") -}}
+  {{- if eq $target "distributor" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "write") -}}
     {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customWriteUrl -}}
@@ -139,6 +139,63 @@ priorityClassName: {{ $pcn }}
 {{ printf "[%s] = %s,\n" (quote $identity) (quote $tenantName) -}}
   {{- end -}}
   {{- end -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Validate gateway.admin and return the admin Basic Auth username.
+Returns an empty string when the admin is disabled.
+*/}}
+{{- define "loki.gatewayAdminUsername" -}}
+{{- with .Values.gateway.admin -}}
+{{- if .enabled -}}
+  {{- if not $.Values.gateway.basicAuth.enabled -}}
+    {{- fail "gateway.admin.enabled requires gateway.basicAuth.enabled" -}}
+  {{- end -}}
+  {{- if empty $.Values.loki.tenants -}}
+    {{- fail "gateway.admin.enabled requires loki.tenants; without tenants every Basic Auth user already has full access" -}}
+  {{- end -}}
+  {{- $username := required "gateway.admin.username is required when gateway.admin.enabled is true" .username -}}
+  {{- if not (regexMatch "^[A-Za-z0-9._~@+-]+$" $username) -}}
+    {{- fail "gateway.admin.username may only contain letters, digits and the characters . _ ~ @ + -" -}}
+  {{- end -}}
+  {{- $isEnvoy := eq $.Values.gateway.type "envoy" -}}
+  {{- range $tenant := $.Values.loki.tenants -}}
+    {{- $identity := ternary ($tenant.basicAuthUsername | default $tenant.name) $tenant.name $isEnvoy -}}
+    {{- if eq $identity $username -}}
+      {{- fail (printf "gateway.admin.username %q must differ from every tenant's Basic Auth username" $username) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $username -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
+{{/*
+Render the htpasswd entry of the gateway admin. Empty when the admin is disabled.
+*/}}
+{{- define "loki.gatewayAdminHtpasswd" -}}
+{{- $username := include "loki.gatewayAdminUsername" . -}}
+{{- if $username -}}
+{{- with .Values.gateway.admin -}}
+{{- if eq $.Values.gateway.type "envoy" -}}
+  {{- $passwordHash := .passwordHash -}}
+  {{- if not $passwordHash -}}
+    {{- $passwordHash = include "loki.gatewayEnvoySHA1" (required "gateway.admin.password or gateway.admin.passwordHash is required" .password) -}}
+  {{- end -}}
+  {{- if not (regexMatch "^\\{SHA\\}[A-Za-z0-9+/]{27}=$" $passwordHash) -}}
+    {{- fail "gateway.admin.passwordHash must use the {SHA} format for the Envoy gateway" -}}
+  {{- end -}}
+  {{- printf "%s:%s" $username $passwordHash -}}
+{{- else if .passwordHash -}}
+  {{- if regexMatch "[\\s:]" .passwordHash -}}
+    {{- fail "gateway.admin.passwordHash must not contain whitespace or ':'" -}}
+  {{- end -}}
+  {{- printf "%s:%s" $username .passwordHash -}}
+{{- else -}}
+  {{- htpasswd $username (required "gateway.admin.password or gateway.admin.passwordHash is required" .password) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end }}
 
@@ -432,26 +489,24 @@ resources:
   {{- $_ := include "loki.gatewayEnvoyJwksUri" . -}}
 {{- end -}}
 {{- if and .Values.gateway.basicAuth.enabled .Values.loki.tenants (not .Values.gateway.basicAuth.existingSecret) -}}
-  {{- $hasBasicCredential := false -}}
+  {{- $hasBasicCredential := and .Values.gateway.admin.enabled (or .Values.gateway.admin.password .Values.gateway.admin.passwordHash) -}}
   {{- range $tenant := .Values.loki.tenants -}}
     {{- if or $tenant.password $tenant.passwordHash -}}
       {{- $hasBasicCredential = true -}}
     {{- end -}}
   {{- end -}}
   {{- if not $hasBasicCredential -}}
-    {{- fail "gateway.basicAuth.enabled is true but no tenant in loki.tenants sets password or passwordHash; the Envoy Basic Auth filter cannot start with an empty htpasswd file. Disable gateway.basicAuth or give a tenant a Basic credential." -}}
+    {{- fail "gateway.basicAuth.enabled is true but no tenant in loki.tenants sets password or passwordHash, and neither does gateway.admin; the Envoy Basic Auth filter cannot start with an empty htpasswd file. Disable gateway.basicAuth or give a tenant a Basic credential." -}}
   {{- end -}}
 {{- end -}}
 {{- $authActive := or .Values.gateway.basicAuth.enabled (or $hasClientCertificateTenant $hasJWTTenant) -}}
 {{- /* Tenant mapping overwrites X-Scope-OrgID only when loki.tenants is configured; a single Basic Auth user leaves the client header alone like NGINX. */ -}}
 {{- $tenantMappingActive := and $authActive (not (empty .Values.loki.tenants)) -}}
+{{- $adminUsername := include "loki.gatewayAdminUsername" . -}}
 {{- $jwksBearerTokenFile := include "loki.gatewayEnvoyJwksBearerTokenFile" . -}}
 {{- $distributorUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "distributor") -}}
-{{- $ingesterUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "ingester") -}}
 {{- $rulerUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "ruler") -}}
 {{- $compactorUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "compactor") -}}
-{{- $indexGatewayUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "index-gateway") -}}
-{{- $querySchedulerUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "query-scheduler") -}}
 {{- $queryFrontendUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "query-frontend") -}}
 {{- $querierUrl := include "loki.gatewayBackendUrl" (dict "ctx" . "target" "querier") -}}
 {{- if $jwksBearerTokenFile }}
@@ -498,6 +553,15 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.http.early_header_mutation.header_mutation.v3.HeaderMutation
                       mutations:
+                        {{- if $adminUsername }}
+                        {{- /* Keep the client's tenant for the gateway admin in an internal header that clients cannot set. */}}
+                        - remove: x-loki-gateway-admin-orgid
+                        - append:
+                            header:
+                              key: x-loki-gateway-admin-orgid
+                              value: "%REQ(x-scope-orgid)%"
+                            append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                        {{- end }}
                         - remove: x-scope-orgid
                 {{- end }}
                 stream_idle_timeout: {{ .Values.gateway.envoyConfig.streamIdleTimeout }}
@@ -569,33 +633,23 @@ static_resources:
                               "@type": type.googleapis.com/envoy.extensions.filters.http.lua.v3.LuaPerRoute
                               disabled: true
                         {{- end }}
-                        {{- if .Values.loki.ui.gateway.enabled }}
+                        {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
+                        {{- if and .Values.loki.ui.gateway.enabled (or (empty .Values.loki.tenants) $adminUsername) }}
                         - match:
-                            prefix: /ui
+                            prefix: /ui/
                           route:
                             cluster: querier
                             timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
                         {{- end }}
                         - match:
                             safe_regex:
-                              regex: ^/(api/prom/push|loki/api/v1/push|distributor/ring|otlp/v1/logs)$
+                              regex: ^/(api/prom/push|loki/api/v1/push|otlp/v1/logs)$
                           route:
                             cluster: distributor
                             timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
                         - match:
                             safe_regex:
-                              regex: ^/(flush|ring|memberlist|config)$
-                          route:
-                            cluster: ingester
-                            timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
-                        - match:
-                            prefix: /ingester/
-                          route:
-                            cluster: ingester
-                            timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
-                        - match:
-                            safe_regex:
-                              regex: ^/(ruler/ring|api/prom/rules|loki/api/v1/rules|prometheus/api/v1/alerts|prometheus/api/v1/rules)$
+                              regex: ^/(api/prom/rules|loki/api/v1/rules|prometheus/api/v1/alerts|prometheus/api/v1/rules)$
                           route:
                             cluster: ruler
                             timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
@@ -607,19 +661,9 @@ static_resources:
                             timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
                         - match:
                             safe_regex:
-                              regex: ^/(compactor/ring|loki/api/v1/delete|loki/api/v1/cache/generation_numbers)$
+                              regex: ^/(loki/api/v1/delete|loki/api/v1/cache/generation_numbers)$
                           route:
                             cluster: compactor
-                            timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
-                        - match:
-                            path: /indexgateway/ring
-                          route:
-                            cluster: index_gateway
-                            timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
-                        - match:
-                            path: /scheduler/ring
-                          route:
-                            cluster: query_scheduler
                             timeout: {{ .Values.gateway.envoyConfig.requestTimeout }}
                         - match:
                             safe_regex:
@@ -727,6 +771,10 @@ static_resources:
                           local function deny(handle, status, body)
                             handle:respond({[":status"] = status, ["content-type"] = "text/plain"}, body)
                           end
+                          {{- if $adminUsername }}
+
+                          local admin_username = {{ quote $adminUsername }}
+                          {{- end }}
 
                           function envoy_on_request(handle)
                             local headers = handle:headers()
@@ -736,6 +784,33 @@ static_resources:
                             {{- if .Values.gateway.basicAuth.enabled }}
                             local basic_auth = metadata:get("envoy.filters.http.basic_auth")
                             local basic_username = basic_auth and basic_auth["username"]
+                            {{- if $adminUsername }}
+                            local admin_orgid = headers:get("x-loki-gateway-admin-orgid")
+                            headers:remove("x-loki-gateway-admin-orgid")
+                            local path = headers:get(":path") or ""
+                            local is_ui = string.sub(path, 1, 4) == "/ui/"
+                            if basic_username == admin_username then
+                              -- The gateway admin may only use /ui and chooses the tenant itself.
+                              if not is_ui then
+                                return deny(handle, "403", "Forbidden\n")
+                              end
+                              if admin_orgid ~= nil and admin_orgid ~= "" then
+                                headers:replace("x-scope-orgid", admin_orgid)
+                              end
+                              -- Loki does not need the admin credentials, and the UI proxy would relay them to other components.
+                              headers:remove("authorization")
+                              return
+                            end
+                            if is_ui then
+                              {{- if or $hasClientCertificateTenant $hasJWTTenant }}
+                              -- Basic Auth credentials are optional here, so challenge every request without a Basic Auth user.
+                              if basic_username == nil then
+                                return handle:respond({[":status"] = "401", ["content-type"] = "text/plain", ["www-authenticate"] = "Basic realm=\"Loki\""}, "Unauthorized\n")
+                              end
+                              {{- end }}
+                              return deny(handle, "403", "Forbidden\n")
+                            end
+                            {{- end }}
                             if basic_username ~= nil then
                               local tenant = basic_tenants[basic_username]
                               if tenant == nil then
@@ -805,11 +880,8 @@ static_resources:
     {{- end }}
   clusters:
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "distributor" "url" $distributorUrl "websocket" false) }}
-{{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "ingester" "url" $ingesterUrl "websocket" false) }}
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "ruler" "url" $rulerUrl "websocket" false) }}
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "compactor" "url" $compactorUrl "websocket" false) }}
-{{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "index_gateway" "url" $indexGatewayUrl "websocket" false) }}
-{{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "query_scheduler" "url" $querySchedulerUrl "websocket" false) }}
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "query_frontend" "url" $queryFrontendUrl "websocket" false) }}
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "query_frontend_websocket" "url" $queryFrontendUrl "websocket" true) }}
 {{ include "loki.gatewayEnvoyCluster" (dict "ctx" . "name" "querier" "url" $querierUrl "websocket" false) }}

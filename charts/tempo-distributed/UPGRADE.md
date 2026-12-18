@@ -1,5 +1,34 @@
 # Upgrade guide
 
+## v4.4 → v4.5
+
+### Memcached liveness defaults to TCP on the client port
+
+The shared memcached cluster and the dedicated bloom, parquet-footer, frontend-search,
+and parquet-page clusters use a TCP liveness probe on `client` (11211) when no handler is
+configured. The probe needs no executable in the image. Its timing fields are unchanged,
+including `failureThreshold: 6`. Readiness continues to use TCP.
+
+Upgrading changes the pod template of each enabled memcached StatefulSet that uses the
+default handler and rolls its pods. Restarted pods lose their in-memory cache contents,
+which can temporarily increase backend traffic.
+
+To retain the process check, configure it explicitly before upgrading:
+
+```yaml
+memcached:
+  livenessProbe:
+    exec:
+      command: [pgrep, memcached]
+```
+
+Apply the same override under each enabled dedicated cache section: `memcachedBloom`,
+`memcachedParquetFooter`, `memcachedFrontendSearch`, and `memcachedParquetPage`.
+The selected image must provide `pgrep`. Existing explicit `exec`, `tcpSocket`, `httpGet`,
+and `grpc` handlers remain unchanged; they replace the default without requiring `null`
+values, including when configured in an umbrella chart. Remove the explicit handler to
+return to the TCP default. Set the whole `livenessProbe` to `null` to omit the probe.
+
 ## v4.0 → v4.1
 
 ### The default liveness probe calls `/status/version` instead of `/ready`

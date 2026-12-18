@@ -278,33 +278,8 @@ initContainers:
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- with .Values.sidecar.datasources.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.datasources.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.datasources.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
-      {{- if eq .Values.sidecar.datasources.watchMethod "WATCH" }}
-      - name: REQ_SKIP_INIT
-        value: "true"
-      {{- end }}
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "datasources" "reload" (not .Values.sidecar.datasources.skipReload) "skipInit" (eq .Values.sidecar.datasources.watchMethod "WATCH")) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.datasources.watchServerTimeout }}
       {{- if ne .Values.sidecar.datasources.watchMethod "WATCH" }}
@@ -349,6 +324,9 @@ initContainers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "datasources" "reload" (not .Values.sidecar.datasources.skipReload) "skipInit" (eq .Values.sidecar.datasources.watchMethod "WATCH")) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-datasources-volume
         mountPath: "/etc/grafana/provisioning/datasources"
       {{- with .Values.sidecar.datasources.extraMounts }}
@@ -522,33 +500,10 @@ initContainers:
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- with .Values.sidecar.plugins.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "plugins" "reload" (and $nativeSidecar (not .Values.sidecar.plugins.skipReload)) "skipInit" true) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if $nativeSidecar }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.plugins.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.plugins.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
-      - name: REQ_SKIP_INIT
-        value: "true"
-      {{- end }}
       {{- if .Values.sidecar.plugins.watchServerTimeout }}
       {{- if ne .Values.sidecar.plugins.watchMethod "WATCH" }}
         {{- fail (printf "Cannot use .Values.sidecar.plugins.watchServerTimeout with .Values.sidecar.plugins.watchMethod %s" .Values.sidecar.plugins.watchMethod) }}
@@ -595,6 +550,9 @@ initContainers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "plugins" "reload" (and $nativeSidecar (not .Values.sidecar.plugins.skipReload)) "skipInit" true) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-plugins-volume
         mountPath: "/etc/grafana/provisioning/plugins"
       {{- with .Values.sidecar.plugins.extraMounts }}
@@ -670,33 +628,8 @@ initContainers:
       - name: FOLDER_ANNOTATION
         value: "{{ . }}"
       {{- end }}
-      {{- with .Values.sidecar.dashboards.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if not .Values.sidecar.dashboards.skipReload }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.dashboards.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
-      {{- if eq .Values.sidecar.dashboards.watchMethod "WATCH" }}
-      - name: REQ_SKIP_INIT
-        value: "true"
-      {{- end }}
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "dashboards" "reload" (not .Values.sidecar.dashboards.skipReload) "skipInit" (eq .Values.sidecar.dashboards.watchMethod "WATCH")) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.dashboards.watchServerTimeout }}
       {{- if ne .Values.sidecar.dashboards.watchMethod "WATCH" }}
@@ -741,6 +674,9 @@ initContainers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "dashboards" "reload" (not .Values.sidecar.dashboards.skipReload) "skipInit" (eq .Values.sidecar.dashboards.watchMethod "WATCH")) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-dashboard-volume
         mountPath: {{ .Values.sidecar.dashboards.folder | quote }}
       {{- with .Values.sidecar.dashboards.extraMounts }}
@@ -814,29 +750,8 @@ containers:
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- with .Values.sidecar.alerts.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.alerts.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.alerts.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "alerts" "reload" (not .Values.sidecar.alerts.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.alerts.watchServerTimeout }}
       {{- if ne .Values.sidecar.alerts.watchMethod "WATCH" }}
@@ -881,6 +796,9 @@ containers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "alerts" "reload" (not .Values.sidecar.alerts.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-alerts-volume
         mountPath: "/etc/grafana/provisioning/alerting"
       {{- with .Values.sidecar.alerts.extraMounts }}
@@ -947,29 +865,8 @@ containers:
       - name: FOLDER_ANNOTATION
         value: "{{ . }}"
       {{- end }}
-      {{- with .Values.sidecar.dashboards.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if not .Values.sidecar.dashboards.skipReload }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.dashboards.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "dashboards" "reload" (not .Values.sidecar.dashboards.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.dashboards.watchServerTimeout }}
       {{- if ne .Values.sidecar.dashboards.watchMethod "WATCH" }}
@@ -1014,6 +911,9 @@ containers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "dashboards" "reload" (not .Values.sidecar.dashboards.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-dashboard-volume
         mountPath: {{ .Values.sidecar.dashboards.folder | quote }}
       {{- with .Values.sidecar.dashboards.extraMounts }}
@@ -1076,29 +976,8 @@ containers:
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- with .Values.sidecar.datasources.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.datasources.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.datasources.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "datasources" "reload" (not .Values.sidecar.datasources.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.datasources.watchServerTimeout }}
       {{- if ne .Values.sidecar.datasources.watchMethod "WATCH" }}
@@ -1143,6 +1022,9 @@ containers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "datasources" "reload" (not .Values.sidecar.datasources.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-datasources-volume
         mountPath: "/etc/grafana/provisioning/datasources"
       {{- with .Values.sidecar.datasources.extraMounts }}
@@ -1200,29 +1082,8 @@ containers:
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- with .Values.sidecar.notifiers.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.notifiers.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.notifiers.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "notifiers" "reload" (not .Values.sidecar.notifiers.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.notifiers.watchServerTimeout }}
       {{- if ne .Values.sidecar.notifiers.watchMethod "WATCH" }}
@@ -1267,6 +1128,9 @@ containers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "notifiers" "reload" (not .Values.sidecar.notifiers.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-notifiers-volume
         mountPath: "/etc/grafana/provisioning/notifiers"
       {{- with .Values.sidecar.notifiers.extraMounts }}
@@ -1319,34 +1183,13 @@ containers:
       - name: NAMESPACE
         value: "{{ tpl (. | join ",") $root }}"
       {{- end }}
-      {{- with .Values.sidecar.plugins.script }}
-      - name: SCRIPT
-        value: {{ quote . }}
-      {{- end }}
       {{- $skipTlsVerify := ternary .Values.sidecar.plugins.skipTlsVerify .Values.sidecar.skipTlsVerify (kindIs "bool" .Values.sidecar.plugins.skipTlsVerify) }}
       {{- if $skipTlsVerify }}
       - name: SKIP_TLS_VERIFY
         value: "true"
       {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.userKey | default "admin-user" }}
-      {{- end }}
-      {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
-        valueFrom:
-          secretKeyRef:
-            name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
-            key: {{ .Values.admin.passwordKey | default "admin-password" }}
-      {{- end }}
-      {{- if not .Values.sidecar.plugins.skipReload }}
-      - name: REQ_URL
-        value: {{ .Values.sidecar.plugins.reloadURL }}
-      - name: REQ_METHOD
-        value: POST
+      {{- with include "grafana.sidecar.reloadEnv" (dict "root" $ "type" "plugins" "reload" (not .Values.sidecar.plugins.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
       {{- end }}
       {{- if .Values.sidecar.plugins.watchServerTimeout }}
       {{- if ne .Values.sidecar.plugins.watchMethod "WATCH" }}
@@ -1391,6 +1234,9 @@ containers:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     volumeMounts:
+      {{- with include "grafana.sidecar.reloadVolumeMount" (dict "root" $ "type" "plugins" "reload" (not .Values.sidecar.plugins.skipReload) "skipInit" false) | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
       - name: sc-plugins-volume
         mountPath: "/etc/grafana/provisioning/plugins"
       {{- with .Values.sidecar.plugins.extraMounts }}
@@ -1466,14 +1312,14 @@ containers:
         value: "true"
       {{- end }}
       {{- if and (not .Values.env.GF_SECURITY_ADMIN_USER) (not .Values.env.GF_SECURITY_ADMIN_USER__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_USERNAME
+      - name: GRAFANA_API_USERNAME
         valueFrom:
           secretKeyRef:
             name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
             key: {{ .Values.admin.userKey | default "admin-user" }}
       {{- end }}
       {{- if and (not .Values.env.GF_SECURITY_ADMIN_PASSWORD) (not .Values.env.GF_SECURITY_ADMIN_PASSWORD__FILE) (not .Values.env.GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION) }}
-      - name: REQ_PASSWORD
+      - name: GRAFANA_API_PASSWORD
         valueFrom:
           secretKeyRef:
             name: {{ (tpl .Values.admin.existingSecret .) | default (include "grafana.fullname" .) }}
@@ -1993,6 +1839,12 @@ volumes:
     {{- else }}
     emptyDir: {}
     {{- end }}
+  {{- end }}
+  {{- if include "grafana.sidecar.reloadScriptEnabled" . }}
+  - name: sc-reload-script
+    configMap:
+      name: {{ include "grafana.fullname" . }}-sidecar-reload
+      defaultMode: 0555
   {{- end }}
   {{- if .Values.sidecar.repositories.enabled }}
   - name: sc-repositories-volume

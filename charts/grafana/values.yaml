@@ -243,7 +243,7 @@ downloadDashboardsImage:
   # -- The Docker registry
   registry: docker.io
   repository: curlimages/curl
-  tag: 8.23.0
+  tag: 8.24.0
   sha: ""
   pullPolicy: IfNotPresent
 
@@ -441,11 +441,12 @@ route:
     ## Ref. https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/
     httpsRedirect: false
 
-# -- BETA: Configure Gateway API ListenerSet resources for the chart here.
+# -- Configure Gateway API ListenerSet resources for the chart.
 # ListenerSet allows attaching additional listeners to an existing Gateway.
 # More listener sets can be added by adding a dictionary key like the 'main' entry.
-# Being BETA this can/will change in the future without notice, do not use unless you want to take that risk
-# [[ref]](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#listenerset)
+# The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support.
+# The parent Gateway must permit attachment through allowedListeners.
+# See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).
 listenerSet:
   main:
     # -- Enables or disables the listener set
@@ -459,14 +460,14 @@ listenerSet:
     # @schema additionalProperties:{"type":"string"}
     labels: {}
 
-    # -- Reference to the parent Gateway this ListenerSet attaches to
+    # -- Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.
     parentRef: {}
     # name: my-gateway
     # namespace: default
     # group: gateway.networking.k8s.io
     # kind: Gateway
 
-    # -- List of listeners to attach to the parent Gateway
+    # -- List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.
     listeners: []
     # - name: https
     #   port: 443
@@ -1015,6 +1016,13 @@ dashboards: {}
   #     url: https://example.com/repository/test-azure.json
   #     basic: ''
   #     acceptHeader: '*/*'
+  #   # token, bearerToken, basic and gitlabToken are rendered in plain text into a ConfigMap
+  #   # and passed to curl as arguments. To keep the credential out of both, mount a Secret that
+  #   # holds a complete header line (e.g. "Authorization: Bearer <token>") with extraSecretMounts
+  #   # and have curl read it with --header @<file>. See "Authenticated dashboard downloads" in the README.
+  #   local-dashboard-header-file:
+  #     url: https://example.com/repository/test.json
+  #     curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
 
 ## Reference to external ConfigMap per provider. Use provider name as key and ConfigMap name as value.
 ## A provider dashboards must be defined either by external ConfigMaps or in values.yaml, not in both.
@@ -1120,7 +1128,7 @@ sidecar:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.14.3
+    tag: 2.18.0
     sha: ""
   imagePullPolicy: IfNotPresent
   resources: {}
@@ -1181,6 +1189,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1283,6 +1292,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     # If specified, the sidecar will look for annotation with this name to create folder and put graph here.
     # You can use this parameter together with `provider.foldersFromFilesStructure`to annotate configmaps and create folder structure.
@@ -1402,6 +1412,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1485,6 +1496,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1570,6 +1582,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.

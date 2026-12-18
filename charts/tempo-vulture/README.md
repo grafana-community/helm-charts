@@ -4,6 +4,7 @@ Grafana Tempo Vulture - A tool to monitor Tempo performance.
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/tempo>
 
 ## Requirements

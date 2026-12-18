@@ -41,7 +41,7 @@ tests:
       - notContains:
           path: spec.template.spec.initContainers[0].env
           content:
-            name: REQ_URL
+            name: RELOAD_URL
           any: true
       - contains:
           path: spec.template.spec.initContainers[0].volumeMounts
@@ -96,12 +96,12 @@ tests:
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
-            name: REQ_URL
+            name: RELOAD_URL
             value: http://localhost:3000/api/admin/provisioning/plugins/reload
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
-            name: REQ_SKIP_INIT
+            name: RELOAD_SKIP_INIT
             value: "true"
       - notContains:
           path: spec.template.spec.containers
@@ -135,7 +135,7 @@ tests:
       - notContains:
           path: spec.template.spec.initContainers[0].env
           content:
-            name: REQ_URL
+            name: RELOAD_URL
           any: true
       - equal:
           path: spec.template.spec.initContainers[0].startupProbe.httpGet.port
@@ -239,5 +239,5 @@ tests:
       - contains:
           path: spec.template.spec.initContainers[0].env
           content:
-            name: REQ_SKIP_INIT
+            name: RELOAD_SKIP_INIT
             value: "true"

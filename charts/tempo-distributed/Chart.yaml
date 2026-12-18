@@ -2,13 +2,14 @@ apiVersion: v2
 name: tempo-distributed
 description: Grafana Tempo in MicroService mode
 type: application
-version: 4.2.2
+version: 4.6.3
 # renovate: docker=docker.io/grafana/tempo
-appVersion: 3.1.1
+appVersion: 3.1.2
 kubeVersion: "^1.25.0-0"
 home: https://grafana.com/docs/tempo/latest/
 icon: https://raw.githubusercontent.com/grafana/tempo/main/cmd/tempo/app/static/tempo-icon.png
 sources:
+  - https://github.com/grafana-community/helm-charts
   - https://github.com/grafana/tempo
 maintainers:
   - name: Ilia Lazebnik
@@ -29,5 +30,5 @@ dependencies:
   - name: rollout-operator
     alias: rollout_operator
     repository: oci://ghcr.io/grafana/helm-charts
-    version: 0.56.0
+    version: 0.57.0
     condition: rollout_operator.enabled

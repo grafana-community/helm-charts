@@ -10,7 +10,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.metadata.annotations["checksum/config"]
-          value: 7c0af03464eac5aab1925689f1e6a1cc74b21b804f4dfabe8c60532c2eb3d286
+          value: 6ab2ba4b6d13df83f94adbae515efce0ee54c7891522caaa31d589e015d88668
 
   - it: keeps the same hash when only the chart version changes
     template: distributor/deployment-distributor.yaml
@@ -19,7 +19,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.metadata.annotations["checksum/config"]
-          value: 7c0af03464eac5aab1925689f1e6a1cc74b21b804f4dfabe8c60532c2eb3d286
+          value: 6ab2ba4b6d13df83f94adbae515efce0ee54c7891522caaa31d589e015d88668
 
   - it: changes the hash when the config changes
     template: distributor/deployment-distributor.yaml
@@ -28,4 +28,4 @@ tests:
     asserts:
       - notEqual:
           path: spec.template.metadata.annotations["checksum/config"]
-          value: 7c0af03464eac5aab1925689f1e6a1cc74b21b804f4dfabe8c60532c2eb3d286
+          value: 6ab2ba4b6d13df83f94adbae515efce0ee54c7891522caaa31d589e015d88668

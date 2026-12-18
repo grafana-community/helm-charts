@@ -12,7 +12,7 @@ sidecar:
 
 extraInitContainers:
   - name: verify-plugin-synchronization
-    image: docker.io/curlimages/curl:8.23.0
+    image: docker.io/curlimages/curl:8.24.0
     command: [sh, -ec, test -s /etc/grafana/provisioning/plugins/native-sidecar.yaml]
     volumeMounts:
       - name: sc-plugins-volume
@@ -42,7 +42,7 @@ extraObjects:
       restartPolicy: Never
       containers:
         - name: reload-plugins
-          image: docker.io/curlimages/curl:8.23.0
+          image: docker.io/curlimages/curl:8.24.0
           command: [sh, -ec]
           args:
             - curl --fail --silent --show-error --max-time 30 --user "${REQ_USERNAME}:${REQ_PASSWORD}" --request POST http://{{ include "grafana.fullname" . }}/api/admin/provisioning/plugins/reload
