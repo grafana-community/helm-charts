@@ -266,12 +266,12 @@ dashboards:
 
 The `token`, `bearerToken`, `basic` and `gitlabToken` keys are rendered in plain text into the chart's ConfigMap and passed to cURL as command line arguments, where anything that can read the process list (`ps`, `/proc/<pid>/cmdline`, or a runtime security tool such as Falco) can see them.
 
-To keep the credential out of both, store a complete header line in a Secret, mount it with `extraSecretMounts` (which is also mounted into the `download-dashboards` init container), and have cURL read the header from the file with `--header @<file>` in `curlOptions`. This works for both JSON and `b64content` dashboards.
+To keep the credential out of both, store a complete header line in a Secret, mount it with `extraSecretMounts` (which is also mounted into the `download-dashboards` init container), and have cURL read the header from the file with `--header @<file>` in `curlOptions`. `extraSecretMounts` mounts the Secret into the Grafana container as well, so Grafana can read the header file too. This works for both JSON and `b64content` dashboards.
 
-Write the header line to a file and create the Secret from it, so the token does not end up in `kubectl`'s command line:
+Write the header line to a file only you can read and create the Secret from it, so the token does not end up in `kubectl`'s command line:
 
 ```console
-printf 'Authorization: Bearer %s\n' "$TOKEN" > auth-header
+(umask 077 && printf 'Authorization: Bearer %s\n' "$TOKEN" > auth-header)
 kubectl create secret generic dashboard-auth --from-file=auth-header=./auth-header
 rm auth-header
 ```
