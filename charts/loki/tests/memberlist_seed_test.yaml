@@ -80,6 +80,16 @@ tests:
           path: data["config.yaml"]
           pattern: "dnssrvnoa\\+_tcp\\._tcp\\.loki-memberlist\\.default\\.svc\\.cluster\\.local"
 
+  - it: preserves app.kubernetes.io/part-of=memberlist when commonLabels sets app.kubernetes.io/part-of
+    template: distributor/workload.yaml
+    set:
+      commonLabels:
+        app.kubernetes.io/part-of: my-platform
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/part-of"]
+          value: memberlist
+
   - it: rejects removed migrate.fromDistributed root input
     template: validate.yaml
     set:
