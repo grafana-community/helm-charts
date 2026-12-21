@@ -48,16 +48,16 @@ tests:
       - notExists:
           path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")]
 
-  - it: should reserve explicit ports before allocating defaults
+  - it: should reserve the numeric port when an explicit port contains whitespace
     set:
       sidecar.useUniqueHealthPorts: true
       sidecar.dashboards.enabled: true
-      sidecar.dashboards.env.HEALTH_PORT: "8082"
+      sidecar.dashboards.env.HEALTH_PORT: " 8082 "
       sidecar.datasources.enabled: true
     asserts:
       - equal:
           path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")].value
-          value: "8082"
+          value: " 8082 "
       - equal:
           path: spec.template.spec.containers[?(@.name == "grafana-sc-datasources")].env[?(@.name == "HEALTH_PORT")].value
           value: "8086"
@@ -119,6 +119,8 @@ tests:
     set:
       sidecar.useUniqueHealthPorts: true
       sidecar.dashboards.enabled: true
+      sidecar.datasources.enabled: true
+      sidecar.datasources.env.HEALTH_PORT: "8086"
       sidecar.dashboards.envValueFrom.HEALTH_PORT:
         configMapKeyRef:
           name: sidecar-ports
@@ -132,6 +134,30 @@ tests:
               configMapKeyRef:
                 name: sidecar-ports
                 key: dashboard
+
+  - it: should require explicit ports alongside a port resolved from envValueFrom
+    set:
+      sidecar.useUniqueHealthPorts: true
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.envValueFrom.HEALTH_PORT:
+        configMapKeyRef:
+          name: sidecar-ports
+          key: dashboard
+      sidecar.datasources.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'cannot allocate ports alongside unresolved ports .*sidecar.dashboards.envValueFrom.HEALTH_PORT.*Set distinct HEALTH_PORT values explicitly for datasources'
+
+  - it: should require explicit ports alongside a port expanded by Kubernetes
+    set:
+      sidecar.useUniqueHealthPorts: true
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.env.APP_HEALTH_PORT: "8082"
+      sidecar.dashboards.env.HEALTH_PORT: "$(APP_HEALTH_PORT)"
+      sidecar.datasources.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: 'cannot allocate ports alongside unresolved ports .*sidecar.dashboards.*Set distinct HEALTH_PORT values explicitly for datasources'
 
   - it: should keep existing ports with a shared HTTP readiness probe
     set:

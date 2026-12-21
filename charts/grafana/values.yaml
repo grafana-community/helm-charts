@@ -1125,8 +1125,8 @@ smtp:
 ## Requires at least Grafana 5 to work and can't be used together with parameters dashboardProviders, datasources and dashboards
 sidecar:
   # -- Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars.
-  # Shared readiness or liveness probes disable automatic allocation. Set distinct values manually
-  # when HEALTH_PORT is resolved through envValueFrom, since Helm cannot see those values.
+  # Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom
+  # or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.
   useUniqueHealthPorts: false
   image:
     # -- The Docker registry
