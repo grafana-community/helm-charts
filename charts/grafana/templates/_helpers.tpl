@@ -319,15 +319,50 @@ sensitiveKeys:
 {{- $healthPort | quote -}}
 {{- end -}}
 
-{{/*
-  Give each loader sidecar its own HEALTH_PORT: they share the pod network and k8s-sidecar defaults to 8080.
-  Skipped when HEALTH_PORT is set for the sidecar or a shared sidecar probe is set, since it targets one port for all sidecars.
-*/}}
-{{- define "grafana.sidecar.ownHealthPort" -}}
-{{- $sidecar := index .root.Values.sidecar .type -}}
-{{- $userSet := or (hasKey ($sidecar.env | default dict) "HEALTH_PORT") (hasKey ($sidecar.envValueFrom | default dict) "HEALTH_PORT") -}}
-{{- $sharedProbe := or .root.Values.sidecar.readinessProbe .root.Values.sidecar.livenessProbe -}}
-{{- if not (or $userSet $sharedProbe) -}}true{{- end -}}
+{{- define "grafana.sidecar.uniqueHealthPorts" -}}
+{{- $sidecars := .Values.sidecar -}}
+{{- $ports := dict -}}
+{{- if and $sidecars.useUniqueHealthPorts (not (or $sidecars.readinessProbe $sidecars.livenessProbe)) -}}
+  {{- $initFlags := dict "alerts" "initAlerts" "datasources" "initDatasources" "notifiers" "initNotifiers" "dashboards" "initDashboards" "plugins" "initPlugins" -}}
+  {{- $preferredPorts := dict "alerts" "8081" "datasources" "8082" "notifiers" "8083" "dashboards" "8084" -}}
+  {{- $reserved := dict "8080" true -}}
+  {{- $allocate := list -}}
+  {{- if $sidecars.repositories.enabled -}}
+    {{- $_ := set $reserved (toString $sidecars.repositories.healthPort | atoi | toString) true -}}
+  {{- end -}}
+  {{- range $type := list "alerts" "datasources" "notifiers" "dashboards" "plugins" -}}
+    {{- $sidecar := index $sidecars $type -}}
+    {{- $init := index $sidecar (index $initFlags $type) -}}
+    {{- $native := and $init (eq ($sidecar.restartPolicy | default "") "Always") -}}
+    {{- if $sidecar.enabled -}}
+      {{- if $native -}}
+        {{- $port := include (printf "grafana.sidecar.%s.healthPort" $type) $ | trimAll "\"" -}}
+        {{- $_ := set $reserved (atoi $port | toString) true -}}
+      {{- else if or (not $init) (eq $type "plugins") -}}
+        {{- $env := $sidecar.env | default dict -}}
+        {{- if hasKey $env "HEALTH_PORT" -}}
+          {{- $_ := set $reserved (toString $env.HEALTH_PORT | atoi | toString) true -}}
+        {{- else if and (hasKey $preferredPorts $type) (not (hasKey ($sidecar.envValueFrom | default dict) "HEALTH_PORT")) -}}
+          {{- $allocate = append $allocate $type -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range $type := $allocate -}}
+    {{- $port := index $preferredPorts $type -}}
+    {{- if hasKey $reserved $port -}}
+      {{- range $candidate := untilStep 8086 8096 1 -}}
+        {{- if not (hasKey $reserved (toString $candidate)) -}}
+          {{- $port = toString $candidate -}}
+          {{- break -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $_ := set $ports $type $port -}}
+    {{- $_ := set $reserved $port true -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $ports -}}
 {{- end -}}
 
 {{- define "grafana.sidecar.plugins.healthPort" -}}
@@ -393,6 +428,27 @@ grafana.ini, where Grafana can expand it at runtime, which Helm cannot resolve.
 {{- end -}}
 {{- $port -}}
 {{- end }}
+
+{{/*
+Core API resources ("configmaps", "secrets") read by the enabled sidecars, derived from each
+sidecar's `resource` setting (configmap, secret or both). Returned as a comma-separated list,
+empty when no sidecar is enabled.
+*/}}
+{{- define "grafana.sidecarResources" -}}
+{{- $resources := list -}}
+{{- range $name := list "dashboards" "datasources" "plugins" "alerts" "notifiers" "repositories" -}}
+{{- $sidecar := index $.Values.sidecar $name | default dict -}}
+{{- if $sidecar.enabled -}}
+{{- if has $sidecar.resource (list "configmap" "both") -}}
+{{- $resources = append $resources "configmaps" -}}
+{{- end -}}
+{{- if has $sidecar.resource (list "secret" "both") -}}
+{{- $resources = append $resources "secrets" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $resources | uniq | sortAlpha | join "," -}}
+{{- end -}}
 
 {{/*
 Whether any sidecar reloads Grafana through files/sidecar-reload.py.

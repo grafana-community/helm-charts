@@ -10,6 +10,7 @@ release:
 tests:
   - it: should give every loader sidecar its own health port
     set:
+      sidecar.useUniqueHealthPorts: true
       sidecar.alerts.enabled: true
       sidecar.dashboards.enabled: true
       sidecar.datasources.enabled: true
@@ -40,64 +41,118 @@ tests:
             value: "8084"
           count: 1
 
-  - it: should keep a health port set in the sidecar env
+  - it: should keep the default health port unless allocation is enabled
     set:
       sidecar.dashboards.enabled: true
-      sidecar.dashboards.env.HEALTH_PORT: "9090"
     asserts:
-      - contains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env
-          content:
-            name: HEALTH_PORT
-            value: "9090"
-          count: 1
-      - notContains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env
-          content:
-            name: HEALTH_PORT
-            value: "8084"
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")]
 
-  - it: should use the port of the sidecar's startup probe
+  - it: should reserve explicit ports before allocating defaults
     set:
+      sidecar.useUniqueHealthPorts: true
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.env.HEALTH_PORT: "8082"
+      sidecar.datasources.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8082"
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-datasources")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8086"
+
+  - it: should use startup probe ports only for native sidecars
+    set:
+      sidecar.useUniqueHealthPorts: true
       sidecar.dashboards.enabled: true
       sidecar.dashboards.startupProbe.httpGet:
         path: /healthz
-        port: 8090
+        port: 8083
+      sidecar.notifiers.enabled: true
+      sidecar.notifiers.initNotifiers: true
+      sidecar.notifiers.restartPolicy: Always
+      sidecar.notifiers.startupProbe.httpGet:
+        path: /healthz
+        port: 8083
     asserts:
-      - contains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env
-          content:
-            name: HEALTH_PORT
-            value: "8090"
-          count: 1
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8084"
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].startupProbe
+      - equal:
+          path: spec.template.spec.initContainers[?(@.name == "grafana-init-sc-notifiers")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8083"
+      - equal:
+          path: spec.template.spec.initContainers[?(@.name == "grafana-init-sc-notifiers")].startupProbe.httpGet.port
+          value: 8083
 
-  - it: should not set a health port when a shared sidecar probe uses httpGet
+  - it: should reserve native, plugin and repository health ports before assigning regular ports
     set:
+      sidecar.useUniqueHealthPorts: true
+      sidecar.alerts.enabled: true
+      sidecar.datasources.enabled: true
+      sidecar.dashboards.enabled: true
+      sidecar.notifiers.enabled: true
+      sidecar.notifiers.initNotifiers: true
+      sidecar.notifiers.restartPolicy: Always
+      sidecar.notifiers.startupProbe.httpGet:
+        path: /healthz
+        port: 8081
+      sidecar.plugins.enabled: true
+      sidecar.plugins.env.HEALTH_PORT: "8082"
+      sidecar.repositories.enabled: true
+      sidecar.repositories.healthPort: 8086
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-alerts")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8087"
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-datasources")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8088"
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")].value
+          value: "8084"
+
+  - it: should keep a health port sourced from an environment reference
+    set:
+      sidecar.useUniqueHealthPorts: true
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.envValueFrom.HEALTH_PORT:
+        configMapKeyRef:
+          name: sidecar-ports
+          key: dashboard
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")]
+          value:
+            name: HEALTH_PORT
+            valueFrom:
+              configMapKeyRef:
+                name: sidecar-ports
+                key: dashboard
+
+  - it: should keep existing ports with a shared HTTP readiness probe
+    set:
+      sidecar.useUniqueHealthPorts: true
       sidecar.dashboards.enabled: true
       sidecar.datasources.enabled: true
       sidecar.readinessProbe.httpGet:
         path: /healthz
         port: 8080
     asserts:
-      - notContains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env
-          content:
-            name: HEALTH_PORT
-          any: true
-      - notContains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-datasources")].env
-          content:
-            name: HEALTH_PORT
-          any: true
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")]
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-datasources")].env[?(@.name == "HEALTH_PORT")]
 
-  - it: should not set a health port when a shared sidecar probe uses tcpSocket
+  - it: should keep existing ports with a shared TCP liveness probe
     set:
+      sidecar.useUniqueHealthPorts: true
       sidecar.dashboards.enabled: true
       sidecar.livenessProbe.tcpSocket:
         port: 8080
     asserts:
-      - notContains:
-          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env
-          content:
-            name: HEALTH_PORT
-          any: true
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "grafana-sc-dashboard")].env[?(@.name == "HEALTH_PORT")]

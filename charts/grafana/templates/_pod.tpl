@@ -694,6 +694,7 @@ imagePullSecrets:
 enableServiceLinks: {{ .Values.enableServiceLinks }}
 {{- end }}
 containers:
+{{- $sidecarHealthPorts := include "grafana.sidecar.uniqueHealthPorts" . | fromJson }}
 {{- if and .Values.sidecar.alerts.enabled (not .Values.sidecar.alerts.initAlerts) }}
   - name: {{ include "grafana.name" . }}-sc-alerts
     {{- $registry := .Values.global.imageRegistry | default .Values.sidecar.image.registry -}}
@@ -713,9 +714,9 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
-      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "alerts") }}
+      {{- with $sidecarHealthPorts.alerts }}
       - name: HEALTH_PORT
-        value: {{ include "grafana.sidecar.alerts.healthPort" . }}
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.alerts.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -828,9 +829,9 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
-      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "dashboards") }}
+      {{- with $sidecarHealthPorts.dashboards }}
       - name: HEALTH_PORT
-        value: {{ include "grafana.sidecar.dashboards.healthPort" . }}
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.dashboards.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -947,9 +948,9 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
-      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "datasources") }}
+      {{- with $sidecarHealthPorts.datasources }}
       - name: HEALTH_PORT
-        value: {{ include "grafana.sidecar.datasources.healthPort" . }}
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.datasources.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -1057,9 +1058,9 @@ containers:
       - name: "{{ $key }}"
         value: "{{ $value }}"
       {{- end }}
-      {{- if include "grafana.sidecar.ownHealthPort" (dict "root" $ "type" "notifiers") }}
+      {{- with $sidecarHealthPorts.notifiers }}
       - name: HEALTH_PORT
-        value: {{ include "grafana.sidecar.notifiers.healthPort" . }}
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.notifiers.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED

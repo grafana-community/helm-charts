@@ -1016,6 +1016,13 @@ dashboards: {}
   #     url: https://example.com/repository/test-azure.json
   #     basic: ''
   #     acceptHeader: '*/*'
+  #   # token, bearerToken, basic and gitlabToken are rendered in plain text into a ConfigMap
+  #   # and passed to curl as arguments. To keep the credential out of both, mount a Secret that
+  #   # holds a complete header line (e.g. "Authorization: Bearer <token>") with extraSecretMounts
+  #   # and have curl read it with --header @<file>. See "Authenticated dashboard downloads" in the README.
+  #   local-dashboard-header-file:
+  #     url: https://example.com/repository/test.json
+  #     curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
 
 ## Reference to external ConfigMap per provider. Use provider name as key and ConfigMap name as value.
 ## A provider dashboards must be defined either by external ConfigMaps or in values.yaml, not in both.
@@ -1117,11 +1124,15 @@ smtp:
 ## Sidecars that collect the configmaps with specified label and stores the included files them into the respective folders
 ## Requires at least Grafana 5 to work and can't be used together with parameters dashboardProviders, datasources and dashboards
 sidecar:
+  # -- Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars.
+  # Shared readiness or liveness probes disable automatic allocation. Set distinct values manually
+  # when HEALTH_PORT is resolved through envValueFrom, since Helm cannot see those values.
+  useUniqueHealthPorts: false
   image:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.16.0
+    tag: 2.18.0
     sha: ""
   imagePullPolicy: IfNotPresent
   resources: {}
@@ -1182,6 +1193,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1284,6 +1296,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     # If specified, the sidecar will look for annotation with this name to create folder and put graph here.
     # You can use this parameter together with `provider.foldersFromFilesStructure`to annotate configmaps and create folder structure.
@@ -1403,6 +1416,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1486,6 +1500,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
@@ -1571,6 +1586,7 @@ sidecar:
     # Method to use to detect ConfigMap changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all ConfigMaps, then sleep for 60 seconds.
     watchMethod: WATCH
     # search in configmap, secret or both
+    # @schema enum:[configmap, secret, both]
     resource: both
     #
     # resourceName: comma separated list of resource names to be fetched/checked by this sidecar.
