@@ -694,6 +694,7 @@ imagePullSecrets:
 enableServiceLinks: {{ .Values.enableServiceLinks }}
 {{- end }}
 containers:
+{{- $sidecarHealthPorts := include "grafana.sidecar.uniqueHealthPorts" . | fromJson }}
 {{- if and .Values.sidecar.alerts.enabled (not .Values.sidecar.alerts.initAlerts) }}
   - name: {{ include "grafana.name" . }}-sc-alerts
     {{- $registry := .Values.global.imageRegistry | default .Values.sidecar.image.registry -}}
@@ -712,6 +713,10 @@ containers:
       - name: {{ $key | quote }}
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
+      {{- end }}
+      {{- with $sidecarHealthPorts.alerts }}
+      - name: HEALTH_PORT
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.alerts.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -823,6 +828,10 @@ containers:
       - name: {{ $key | quote }}
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
+      {{- end }}
+      {{- with $sidecarHealthPorts.dashboards }}
+      - name: HEALTH_PORT
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.dashboards.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
@@ -939,6 +948,10 @@ containers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
+      {{- with $sidecarHealthPorts.datasources }}
+      - name: HEALTH_PORT
+        value: {{ . | quote }}
+      {{- end }}
       {{- if .Values.sidecar.datasources.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
         value: "true"
@@ -1044,6 +1057,10 @@ containers:
       {{- range $key, $value := .Values.sidecar.notifiers.env }}
       - name: "{{ $key }}"
         value: "{{ $value }}"
+      {{- end }}
+      {{- with $sidecarHealthPorts.notifiers }}
+      - name: HEALTH_PORT
+        value: {{ . | quote }}
       {{- end }}
       {{- if .Values.sidecar.notifiers.ignoreAlreadyProcessed }}
       - name: IGNORE_ALREADY_PROCESSED
