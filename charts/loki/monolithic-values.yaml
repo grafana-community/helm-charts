@@ -2,10 +2,17 @@
 commonLabels:
   labelA: valueA
   labelB: valueB
-loki:
-  commonConfig:
+config:
+  common:
     replication_factor: 1
-  schemaConfig:
+    storage:
+      s3:
+        # Point these at your own S3-compatible object storage
+        bucketnames: FIXME
+        endpoint: FIXME
+        access_key_id: FIXME
+        secret_access_key: FIXME
+  schema_config:
     configs:
       - from: "2024-04-01"
         store: tsdb
@@ -14,16 +21,14 @@ loki:
         index:
           prefix: loki_index_
           period: 24h
-  storage:
-    type: s3
-    # Point these at your own S3-compatible object storage
-    bucketNames:
-      chunks: FIXME
-      ruler: FIXME
-    s3:
-      endpoint: FIXME
-      accessKeyId: FIXME
-      secretAccessKey: FIXME
+  ruler:
+    storage:
+      type: s3
+      s3:
+        bucketnames: FIXME
+        endpoint: FIXME
+        access_key_id: FIXME
+        secret_access_key: FIXME
   ingester:
     chunk_encoding: snappy
   tracing:

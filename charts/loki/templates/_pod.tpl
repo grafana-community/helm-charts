@@ -46,6 +46,9 @@ metadata:
     {{- /* labels referenced by the workload selectors (and, for zone-aware ingesters, the
     per-zone headless Services and grafana/rollout-operator) are chart-owned and must win */}}
     {{- $reserved := list "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component" }}
+    {{- if $memberlist }}
+    {{- $reserved = append $reserved "app.kubernetes.io/part-of" }}
+    {{- end }}
     {{- if $rolloutZoneName }}
     {{- $reserved = concat $reserved (list "name" "rollout-group") }}
     {{- end }}
