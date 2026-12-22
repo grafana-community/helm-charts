@@ -139,8 +139,8 @@ Loki application configuration uses a native top-level `config` map and optional
 
 ### Generated configuration
 
-- Top-level `config` holds shared native Loki configuration keys. By default the chart supplies only visible wiring defaults: listener ports (`3100`, `9095`, `7946`), `common.path_prefix: /var/loki`, `common.compactor_grpc_address`, `runtime_config.file`, and `memberlist.join_members`. Supply native storage and `schema_config` explicitly (set `storage_config.use_thanos_objstore` explicitly when using S3 so configurations behave identically on Loki 3 and Loki 4).
-- Each active role may set `<component>.config` with only the keys that differ from `config`. For conditional YAML blocks or loops, use top-level `extraConfig` and/or per-role `<component>.extraConfig` (raw YAML strings rendered with `tpl`, parsed, and merged in precedence order: `config` < `extraConfig` < `<component>.config` < `<component>.extraConfig`). Maps merge recursively; lists and explicit `false`, `0`, `""`, and `[]` replace inherited values; `null` removes an inherited key; empty maps preserve inherited keys.
+- Top-level `config` holds shared native Loki configuration keys, including tuned chart defaults (`server`, `limits_config`, `memberlist`), in-cluster discovery addresses (`common.compactor_grpc_address`, `frontend`, `frontend_worker`, `storage_config.*_shipper.index_gateway_client`, `memberlist.join_members`), `common.path_prefix: /var/loki`, `runtime_config.file`, and local ruler storage (`ruler.storage.type: local`, `ruler.storage.local.directory: '{{ .Values.sidecar.rules.folder }}'`). Supply native storage and `schema_config` explicitly (set `storage_config.use_thanos_objstore` explicitly when using S3 so configurations behave identically on Loki 3 and Loki 4). Users who want rules in object storage can override `config.ruler.storage` directly.
+- Each active role may set `<component>.config` with only the keys that differ from `config`. For conditional YAML blocks or loops, use top-level `extraConfig` and/or per-role `<component>.extraConfig` (raw YAML strings rendered with `tpl`, parsed, and merged in precedence order: `config` < `extraConfig` < `<component>.config` < `<component>.extraConfig`). Maps merge recursively; lists and explicit `false`, `0`, `""`, and `[]` replace inherited values; `null` removes an inherited key; empty maps preserve inherited keys. Note that `containerPort`, Service, and Route ports are read from `.Values.config` only; ports set through `extraConfig` or `<component>.config` are not picked up by Kubernetes workload/Service/Route templates.
 - `configStorage.kind` selects `ConfigMap` (default) or `Secret`. `configStorage.name` sets an optional literal base name (empty uses `loki.name`). Roles without overrides share `<base>`; roles with overrides receive `<base>-<roleId>`.
 - Container, Service, and gateway ports read `config.server.http_listen_port`, `config.server.grpc_listen_port`, and `config.memberlist.bind_port` directly. Setting `config.ui.enabled: true` appends `,ui` to `-target=` on UI-eligible workloads.
 - `loki.runtimeConfig` remains a separate reloadable ConfigMap (`/etc/loki/runtime-config/runtime-config.yaml`) and does not change the main `checksum/config` annotation.
@@ -160,7 +160,7 @@ distributor:
 
 ### Memcached caches (`chunksCache` and `resultsCache`)
 
-`chunksCache` and `resultsCache` are disabled by default (`enabled: false`) and only configure the memcached workloads. When enabled, wire Loki's cache clients directly in `config` (`chunk_store_config.chunk_cache_config` and `query_range.results_cache`):
+`chunksCache` and `resultsCache` are disabled by default (`enabled: false`) and only configure the memcached workloads. When `chunksCache.enabled`, `chunksCache.l2.enabled`, or `resultsCache.enabled` is `true` (with `memcached.enabled: true`), the chart automatically wires the corresponding `memcached_client.addresses` in Loki's generated configuration (`chunk_store_config.chunk_cache_config`, `chunk_store_config.chunk_cache_config_l2`, and `query_range.results_cache.cache`). Any value set in `config` wins, and all other cache client settings (such as `timeout`, `default_validity`, `consistent_hash`, or `query_range.cache_results`) belong in `config`:
 
 ```yaml
 chunksCache:
@@ -170,13 +170,18 @@ resultsCache:
 config:
   chunk_store_config:
     chunk_cache_config:
+      default_validity: 0s
       memcached_client:
-        addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" . "component" "chunks-cache") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
+        consistent_hash: true
+        timeout: 2000ms
   query_range:
+    cache_results: true
     results_cache:
       cache:
+        default_validity: 12h
         memcached_client:
-          addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" . "component" "results-cache") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
+          consistent_hash: true
+          timeout: 500ms
 ```
 
 ### External configuration
@@ -283,7 +288,7 @@ The memberlist Service, used as the seed list for `memberlist.join_members`, now
 
 The unused `indexGateway.joinMemberlist` value has been removed.
 
-If you run custom NetworkPolicies that allow port 7946 only between pods labeled `app.kubernetes.io/part-of: memberlist`, also allow the components that listen in some setups: query-frontend and query-scheduler with `loki.query_scheduler.use_scheduler_ring`, index-gateway and the bloom components with `loki.index_gateway.mode: ring`, and every component with `loki.ui.enabled`.
+If you run custom NetworkPolicies that allow port 7946 only between pods labeled `app.kubernetes.io/part-of: memberlist`, also allow the components that listen in some setups: query-frontend and query-scheduler with `config.query_scheduler.use_scheduler_ring`, index-gateway and the bloom components with `config.index_gateway.mode: ring`, and every component with `config.ui.enabled`.
 
 ### From 19.x to 20.0.0
 
