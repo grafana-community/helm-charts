@@ -10,6 +10,39 @@ entries:
           url: https://github.com/grafana/grafana
     apiVersion: v2
     appVersion: 13.4.0
+    created: "2026-12-22T09:56:43.231790149Z"
+    description: The leading tool for querying and visualizing time series and metrics.
+    digest: ec2629472434024e38a4db9c7d335cb2cefa0565150cce97070981f47a89472f
+    home: https://grafana.com
+    icon: https://artifacthub.io/image/b4fed1a7-6c8f-4945-b99d-096efa3e4116
+    keywords:
+    - monitoring
+    - metric
+    kubeVersion: ^1.25.0-0
+    maintainers:
+    - email: github@jkroepke.de
+      name: Jan-Otto Kröpke
+      url: https://github.com/jkroepke
+    - email: quentin.bisson@gmail.com
+      name: Quentin Bisson
+      url: https://github.com/QuentinBisson
+    name: grafana
+    sources:
+    - https://github.com/grafana-community/helm-charts
+    - https://github.com/grafana/grafana
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/grafana-15.5.2/grafana-15.5.2.tgz
+    version: 15.5.2
+  - annotations:
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/links: |
+        - name: Chart Source
+          url: https://github.com/grafana-community/helm-charts
+        - name: Upstream Project
+          url: https://github.com/grafana/grafana
+    apiVersion: v2
+    appVersion: 13.4.0
     created: "2026-12-21T23:55:47.039393354Z"
     description: The leading tool for querying and visualizing time series and metrics.
     digest: 7b677e70184fab251eed0f04cb08ad96d9bd5360cb690d3e5bb2f59c38a93d02
@@ -69980,4 +70013,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-21T23:55:47.042874088Z"
+generated: "2026-12-22T09:56:43.23550017Z"
