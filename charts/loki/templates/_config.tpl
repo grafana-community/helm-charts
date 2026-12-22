@@ -37,11 +37,36 @@ then serializing canonically and computing the SHA-256 checksum.
 {{- if eq $meta.source "external" -}}
   {{- toYaml (dict "source" "external" "reference" $meta.reference) -}}
 {{- else -}}
-  {{- /* Evaluate and merge layers in precedence order: config < extraConfig < component.config < component.extraConfig */ -}}
-  {{- $parsed := tpl (toYaml (deepCopy ($ctx.Values.config | default dict))) $ctx | fromYaml -}}
-  {{- if or (not (kindIs "map" $parsed)) (hasKey $parsed "Error") -}}
-    {{- fail (printf "role %s: rendered configuration is not a valid YAML map: %v" $roleId (index $parsed "Error")) -}}
+  {{- /* Seed chart-managed memcached addresses when caches are enabled; user config layers win. */ -}}
+  {{- $parsed := dict -}}
+  {{- $memcached := index $ctx.Values "memcached" | default dict -}}
+  {{- if $memcached.enabled -}}
+    {{- $ns := include "loki.namespace" $ctx -}}
+    {{- $global := index $ctx.Values "global" | default dict -}}
+    {{- $domain := $global.clusterDomain | default "cluster.local" -}}
+    {{- $chunksCache := index $ctx.Values "chunksCache" | default dict -}}
+    {{- if $chunksCache.enabled -}}
+      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "chunks-cache" "suffix" ($chunksCache.suffix | default "")) -}}
+      {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "chunk_store_config" (dict "chunk_cache_config" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain)))))) -}}
+    {{- end -}}
+    {{- $chunksCacheL2 := index $chunksCache "l2" | default dict -}}
+    {{- if $chunksCacheL2.enabled -}}
+      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "chunks-cache" "suffix" ($chunksCacheL2.suffix | default "")) -}}
+      {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "chunk_store_config" (dict "chunk_cache_config_l2" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain)))))) -}}
+    {{- end -}}
+    {{- $resultsCache := index $ctx.Values "resultsCache" | default dict -}}
+    {{- if $resultsCache.enabled -}}
+      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "results-cache") -}}
+      {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "query_range" (dict "results_cache" (dict "cache" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain))))))) -}}
+    {{- end -}}
   {{- end -}}
+
+  {{- /* Evaluate and merge layers in precedence order: cache defaults < config < extraConfig < component.config < component.extraConfig */ -}}
+  {{- $configParsed := tpl (toYaml (deepCopy ($ctx.Values.config | default dict))) $ctx | fromYaml -}}
+  {{- if or (not (kindIs "map" $configParsed)) (hasKey $configParsed "Error") -}}
+    {{- fail (printf "role %s: rendered configuration is not a valid YAML map: %v" $roleId (index $configParsed "Error")) -}}
+  {{- end -}}
+  {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" $configParsed) -}}
 
   {{- $extraGlobal := $ctx.Values.extraConfig | default "" -}}
   {{- if not (empty $extraGlobal) -}}
