@@ -25368,27 +25368,6 @@
                         "null"
                     ]
                 },
-                "addresses": {
-                    "description": "Comma separated addresses list in DNS Service Discovery format",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "defaultValidity": {
-                    "description": "Specify how long cached results should be stored in the results-cache before being expired",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "timeout": {
-                    "description": "Memcached operation timeout",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
                 "replicas": {
                     "description": "Total number of results-cache replicas",
                     "type": [
@@ -25426,27 +25405,6 @@
                 },
                 "connectionLimit": {
                     "description": "Maximum number of connections allowed",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "writebackSizeLimit": {
-                    "description": "Max memory to use for cache write back",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "writebackBuffer": {
-                    "description": "Max number of objects to use for cache write back",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "writebackParallelism": {
-                    "description": "Number of parallel threads for cache write back",
                     "type": [
                         "integer",
                         "null"
@@ -25793,41 +25751,6 @@
                         "null"
                     ]
                 },
-                "addresses": {
-                    "description": "Comma separated addresses list in DNS Service Discovery format",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "batchSize": {
-                    "description": "Batchsize for sending and receiving chunks from chunks cache",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "parallelism": {
-                    "description": "Parallel threads for sending and receiving chunks from chunks cache",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "timeout": {
-                    "description": "Memcached operation timeout",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "defaultValidity": {
-                    "description": "Specify how long cached chunks should be stored in the chunks-cache before being expired",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
                 "replicas": {
                     "description": "Total number of chunks-cache replicas",
                     "type": [
@@ -25865,27 +25788,6 @@
                 },
                 "connectionLimit": {
                     "description": "Maximum number of connections allowed",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "writebackSizeLimit": {
-                    "description": "Max memory to use for cache write back",
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "writebackBuffer": {
-                    "description": "Max number of objects to use for cache write back",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "writebackParallelism": {
-                    "description": "Number of parallel threads for cache write back",
                     "type": [
                         "integer",
                         "null"
@@ -26222,52 +26124,10 @@
                                 "null"
                             ]
                         },
-                        "l2ChunkCacheHandoff": {
-                            "description": "The age of chunks should be transferred from l1 cache to l2 4 days",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
                         "enabled": {
                             "description": "Specifies whether memcached based chunks-cache-l2 should be enabled",
                             "type": [
                                 "boolean",
-                                "null"
-                            ]
-                        },
-                        "addresses": {
-                            "description": "Comma separated addresses list in DNS Service Discovery format",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
-                        "batchSize": {
-                            "description": "Batchsize for sending and receiving chunks from chunks cache",
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        },
-                        "parallelism": {
-                            "description": "Parallel threads for sending and receiving chunks from chunks cache",
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        },
-                        "timeout": {
-                            "description": "Memcached operation timeout",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
-                        "defaultValidity": {
-                            "description": "Specify how long cached chunks should be stored in the chunks-cache-l2 before being expired",
-                            "type": [
-                                "string",
                                 "null"
                             ]
                         },
@@ -26308,27 +26168,6 @@
                         },
                         "connectionLimit": {
                             "description": "Maximum number of connections allowed",
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        },
-                        "writebackSizeLimit": {
-                            "description": "Max memory to use for cache write back",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
-                        "writebackBuffer": {
-                            "description": "Max number of objects to use for cache write back",
-                            "type": [
-                                "integer",
-                                "null"
-                            ]
-                        },
-                        "writebackParallelism": {
-                            "description": "Number of parallel threads for cache write back",
                             "type": [
                                 "integer",
                                 "null"

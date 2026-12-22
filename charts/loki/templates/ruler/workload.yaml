@@ -11,5 +11,9 @@
     {{- $args = append $args "-distributor.excluded-zones=zone-default" }}
   {{- end }}
 {{- end }}
+{{- if eq (include "loki.ruler.dedicatedQueryPathEnabled" .) "true" }}
+  {{- $args = append $args "-ruler.evaluation.mode=remote" }}
+  {{- $args = append $args (printf "-ruler.evaluation.query-frontend.address=dns:///%s" (include "loki.rulerQueryFrontendAddress" .)) }}
+{{- end }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.ruler "target" "ruler" "args" $args) }}
 {{- end }}

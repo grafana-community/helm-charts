@@ -394,6 +394,8 @@ tests:
 
   - it: should render pod settings for cache components
     set:
+      resultsCache.enabled: true
+      chunksCache.enabled: true
       resultsCache.resources: *resources
       resultsCache.dnsConfig: *dnsConfig
       resultsCache.affinity: *affinity
