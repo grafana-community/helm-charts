@@ -3,9 +3,6 @@
 # and explicit operator-owned dedicated ruler query-path configuration.
 deploymentMode: Distributed
 
-ui:
-  enabled: true
-
 gateway:
   ui:
     enabled: true

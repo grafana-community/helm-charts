@@ -295,7 +295,7 @@ Params:
   paths = list of url paths to allow ingress for
 */}}
 {{- define "loki.ingress.servicePath" -}}
-{{- $port := include "loki.components.httpPort" (dict "ctx" $.ctx "roleId" $.roleId) -}}
+{{- $port := dig "server" "http_listen_port" 3100 $.ctx.Values.config | toString -}}
 {{- range .paths }}
 - path: {{ . }}
   pathType: Prefix
@@ -326,7 +326,7 @@ Params:
 {{- $isMonolithic := eq (include "loki.deployment.isMonolithic" .) "true" -}}
 {{- $url := printf "%s.%s.svc.%s.:%s" (include "loki.resourceName" (dict "ctx" . "component" "gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (.Values.gateway.service.port | toString)  }}
 {{- if and $isMonolithic (not .Values.gateway.enabled)  }}
-  {{- $url = printf "%s.%s.svc.%s.:%s" (include "loki.fullname" .) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary")) }}
+  {{- $url = printf "%s.%s.svc.%s.:%s" (include "loki.fullname" .) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "http_listen_port" 3100 .Values.config | toString) }}
 {{- end }}
 {{- printf "%s" $url -}}
 {{- end -}}
@@ -505,7 +505,7 @@ http {
     {{- $monolithicHost := include "loki.fullname" . }}
     {{- $monolithicPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "single-binary")) "true" }}
-      {{- $monolithicPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary") }}
+      {{- $monolithicPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $monolithicUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain $monolithicPort }}
     {{- $distributorUrl = $monolithicUrl }}
@@ -519,7 +519,7 @@ http {
       {{- $writeHost := include "loki.resourceName" (dict "ctx" . "component" "write") }}
       {{- $writePort := "3100" }}
       {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "write")) "true" }}
-        {{- $writePort = include "loki.components.httpPort" (dict "ctx" . "roleId" "write") }}
+        {{- $writePort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
       {{- end }}
       {{- $writeUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $writeHost $namespace .Values.global.clusterDomain $writePort }}
     {{- end }}
@@ -528,7 +528,7 @@ http {
       {{- $readHost := include "loki.resourceName" (dict "ctx" . "component" "read") }}
       {{- $readPort := "3100" }}
       {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "read")) "true" }}
-        {{- $readPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "read") }}
+        {{- $readPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
       {{- end }}
       {{- $readUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $readHost $namespace .Values.global.clusterDomain $readPort }}
     {{- end }}
@@ -537,7 +537,7 @@ http {
       {{- $backendHost := include "loki.resourceName" (dict "ctx" . "component" "backend") }}
       {{- $backendPort := "3100" }}
       {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "backend")) "true" }}
-        {{- $backendPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "backend") }}
+        {{- $backendPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
       {{- end }}
       {{- $backendUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema $backendHost $namespace .Values.global.clusterDomain $backendPort }}
     {{- end }}
@@ -549,23 +549,23 @@ http {
     {{- else }}
     {{- $distributorPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "distributor")) "true" }}
-      {{- $distributorPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "distributor") }}
+      {{- $distributorPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $queryFrontendPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "query-frontend")) "true" }}
-      {{- $queryFrontendPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "query-frontend") }}
+      {{- $queryFrontendPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $rulerPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "ruler")) "true" }}
-      {{- $rulerPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "ruler") }}
+      {{- $rulerPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $compactorPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "compactor")) "true" }}
-      {{- $compactorPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "compactor") }}
+      {{- $compactorPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $querierPort := "3100" }}
     {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "querier")) "true" }}
-      {{- $querierPort = include "loki.components.httpPort" (dict "ctx" . "roleId" "querier") }}
+      {{- $querierPort = dig "server" "http_listen_port" 3100 .Values.config | toString }}
     {{- end }}
     {{- $distributorUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "distributor")) $namespace .Values.global.clusterDomain $distributorPort }}
     {{- $queryFrontendUrl = printf "%s://%s.%s.svc.%s:%s" $httpSchema (include "loki.resourceName" (dict "ctx" . "component" "query-frontend")) $namespace .Values.global.clusterDomain $queryFrontendPort }}
@@ -757,7 +757,7 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $compactorAddress = include "loki.resourceName" (dict "ctx" . "component" "compactor") -}}
 {{- $roleId = "compactor" -}}
 {{- end -}}
-{{- printf "%s.%s.svc.%s:%s" $compactorAddress (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" $roleId)) }}
+{{- printf "%s.%s.svc.%s:%s" $compactorAddress (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) }}
 {{- end }}
 
 {{/* Determine query-scheduler address */}}
@@ -765,7 +765,7 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $querySchedulerAddress := ""}}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $querySchedulerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "query-scheduler")) -}}
+{{- $querySchedulerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end -}}
 {{- printf "%s" $querySchedulerAddress }}
 {{- end }}
@@ -776,7 +776,7 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- if $isDistributed -}}
 {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier")}}
-{{- $querierUrl := printf "http://%s.%s.svc.%s:%s" $querierHost (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.httpPort" (dict "ctx" . "roleId" "querier")) }}
+{{- $querierUrl := printf "http://%s.%s.svc.%s:%s" $querierHost (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "http_listen_port" 3100 .Values.config | toString) }}
 {{- $querierAddress = $querierUrl }}
 {{- end -}}
 {{- printf "%s" $querierAddress }}
@@ -784,12 +784,12 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 
 {{/* Determine ruler-query-scheduler address */}}
 {{- define "loki.rulerQuerySchedulerAddress" -}}
-{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "ruler-query-scheduler")) -}}
+{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-scheduler")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end }}
 
 {{/* Determine ruler-query-frontend address */}}
 {{- define "loki.rulerQueryFrontendAddress" -}}
-{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-frontend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "ruler-query-frontend")) -}}
+{{- printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "ruler-query-frontend")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end }}
 
 {{/* Determine index-gateway address */}}
@@ -798,10 +798,10 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "index-gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "index-gateway")) -}}
+{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "index-gateway")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end -}}
 {{- if $isScalable -}}
-{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "backend")) -}}
+{{- $idxGatewayAddress = printf "dns+%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end -}}
 {{- printf "%s" $idxGatewayAddress }}
 {{- end }}
@@ -812,10 +812,10 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isScalable := eq (include "loki.deployment.isScalable" .) "true" -}}
 {{- if $isDistributed -}}
-{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "bloom-planner")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "bloom-planner")) -}}
+{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "bloom-planner")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end -}}
 {{- if $isScalable -}}
-{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (include "loki.components.grpcPort" (dict "ctx" . "roleId" "backend")) -}}
+{{- $bloomPlannerAddress = printf "%s-headless.%s.svc.%s:%s" (include "loki.resourceName" (dict "ctx" . "component" "backend")) (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) -}}
 {{- end -}}
 {{- printf "%s" $bloomPlannerAddress}}
 {{- end }}

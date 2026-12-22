@@ -93,7 +93,7 @@ expects a dict
 {{- $annotations := dict -}}
 {{- if eq (include "loki.ingester.zonePreparesDownscale" .) "true" -}}
 {{- $_ := set $annotations "grafana.com/prepare-downscale-http-path" "ingester/prepare_shutdown" -}}
-{{- $_ := set $annotations "grafana.com/prepare-downscale-http-port" (include "loki.components.httpPort" (dict "ctx" $ctx "roleId" "ingester")) -}}
+{{- $_ := set $annotations "grafana.com/prepare-downscale-http-port" (dig "server" "http_listen_port" 3100 $ctx.Values.config | toString) -}}
 {{- with $ctx.Values.ingester.zoneAwareReplication.minTimeBetweenZonesDownscale -}}
 {{- $_ := set $annotations "grafana.com/min-time-between-zones-downscale" . -}}
 {{- end -}}

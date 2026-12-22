@@ -61,7 +61,7 @@ priorityClassName: {{ $pcn }}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
   {{- end -}}
 {{- end -}}
-{{- $port := include "loki.components.httpPort" (dict "ctx" $ctx "roleId" $roleId) -}}
+{{- $port := dig "server" "http_listen_port" 3100 $ctx.Values.config | toString -}}
 {{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
   {{- if eq $target "distributor" -}}

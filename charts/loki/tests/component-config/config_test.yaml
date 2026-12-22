@@ -44,7 +44,7 @@ tests:
       distributor.config.auth_enabled: false
     asserts:
       - failedTemplate:
-          errorPattern: "distributor.config cannot be non-empty when the role resolves to external configuration"
+          errorPattern: "distributor.config cannot be non-empty when using existingConfig"
 
   - it: gives the templated role override precedence without changing sibling roles
     set:
@@ -97,10 +97,3 @@ tests:
         matchRegex:
           path: data["config.yaml"]
           pattern: '\{\{ \$labels\.instance \}\}'
-
-  - it: rejects surviving null values in component config with role-qualified path
-    set:
-      distributor.config.limits_config.retention_period: null
-    asserts:
-      - failedTemplate:
-          errorMessage: "role distributor: unsupported null value at distributor.config.limits_config.retention_period; application-map nulls are not supported"

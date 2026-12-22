@@ -6,9 +6,6 @@ templates:
   - config.yaml
   - distributor/workload.yaml
   - querier/workload.yaml
-  - gateway/configmap.yaml
-  - ingress.yaml
-  - route.yaml
   - validate.yaml
 set:
   deploymentMode: Distributed
@@ -71,49 +68,6 @@ tests:
                 - key: loki.yaml
                   path: config.yaml
 
-  - it: ignores unused shared config errors when all roles are external including gateway rendering
-    set:
-      deploymentMode: Monolithic
-      config.server.http_listen_port: "not-a-port-but-ignored"
-      singleBinary.existingConfig:
-        kind: Secret
-        name: ext-all
-        key: config.yaml
-    asserts:
-      - template: validate.yaml
-        hasDocuments:
-          count: 0
-      - template: gateway/configmap.yaml
-        matchRegex:
-          path: data["nginx.conf"]
-          pattern: "RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local:3100"
-
-  - it: ignores divergent port in disabled distributed roles across nginx, envoy, ingress, direct route, and compactor discovery
-    set:
-      deploymentMode: Distributed
-      ruler.enabled: false
-      ruler.config.server.http_listen_port: 4100
-      compactor.enabled: false
-      compactor.config.server.grpc_listen_port: 4100
-      gateway.type: envoy
-      ingress.enabled: true
-      route.main.enabled: true
-      route.main.parentRefs:
-        - name: my-gateway
-    asserts:
-      - template: config.yaml
-        hasDocuments:
-          count: 1
-      - template: gateway/configmap.yaml
-        hasDocuments:
-          count: 1
-      - template: ingress.yaml
-        hasDocuments:
-          count: 1
-      - template: route.yaml
-        hasDocuments:
-          count: 1
-
   - it: rejects empty map as component existingConfig reset syntax
     template: validate.yaml
     set:
@@ -137,14 +91,3 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "existingConfig"
-
-  - it: rejects overlap between a generated object identity and an external reference regardless of key
-    template: validate.yaml
-    set:
-      distributor.existingConfig:
-        kind: ConfigMap
-        name: loki
-        key: different-key.yaml
-    asserts:
-      - failedTemplate:
-          errorPattern: "generated and external identities must be disjoint"
