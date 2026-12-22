@@ -127,7 +127,6 @@ tests:
   - it: should render ruler-query-frontend, ruler-querier, and ruler-query-scheduler workloads with expected flags
     set:
       ruler.remoteEvaluationDedicatedQueryPath: true
-      ui.enabled: true
       config.ui.enabled: true
     asserts:
       - hasDocuments:

@@ -14,9 +14,6 @@ Pod helper
 {{- $renderedCfg := dict -}}
 {{- if ne $target "canary" -}}
   {{- $renderedCfg = include "loki.config.render" (dict "ctx" . "roleId" $target) | fromYaml -}}
-  {{- $_ := include "loki.config.validateArgs" (dict "args" .Values.global.extraArgs "source" "global.extraArgs") -}}
-  {{- $_ := include "loki.config.validateArgs" (dict "args" .Values.defaults.extraArgs "source" "defaults.extraArgs") -}}
-  {{- $_ := include "loki.config.validateArgs" (dict "args" $component.extraArgs "source" (printf "%s.extraArgs" $target)) -}}
 {{- end -}}
 metadata:
   annotations:
@@ -265,13 +262,13 @@ spec:
           protocol: TCP
         {{- else }}
         - name: http-metrics
-          containerPort: {{ int $renderedCfg.ports.http }}
+          containerPort: {{ dig "server" "http_listen_port" 3100 .Values.config }}
           protocol: TCP
         - name: grpc
-          containerPort: {{ int $renderedCfg.ports.grpc }}
+          containerPort: {{ dig "server" "grpc_listen_port" 9095 .Values.config }}
           protocol: TCP
         - name: http-memberlist
-          containerPort: {{ int $renderedCfg.ports.memberlist }}
+          containerPort: {{ dig "memberlist" "bind_port" 7946 .Values.config }}
           protocol: TCP
         {{- end }}
       {{- include "loki.componentEnv" (dict "extraEnv" (concat .Values.global.extraEnv .Values.defaults.extraEnv $component.extraEnv) "resources" $component.resources "factor" .Values.defaults.goSettings.goMemLimitFactor "gogc" .Values.defaults.goSettings.gogc) | nindent 6 }}

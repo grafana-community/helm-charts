@@ -1,6 +1,6 @@
 {{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "dataobj-compaction-planner")) "true" }}
 {{- $args := list
-  (printf "-dataobj.compaction.scheduler.advertise-addr=[$(POD_IP)]:%s" (include "loki.components.httpPort" (dict "ctx" . "roleId" "dataobj-compaction-planner")))
+  (printf "-dataobj.compaction.scheduler.advertise-addr=[$(POD_IP)]:%s" (dig "server" "http_listen_port" 3100 .Values.config | toString))
 }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.dataobjCompactionPlanner "target" "dataobj-compaction-planner" "args" $args "memberlist" false) }}
 {{- end }}

@@ -1,19 +1,18 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
-suite: Source-aware port, memberlist, UI, and protocol wiring
+suite: Port and UI target wiring from native config
 values:
   - ../../ci/fixtures/native-s3.yaml
 templates:
+  - config.yaml
   - distributor/workload.yaml
   - distributor/service.yaml
   - querier/workload.yaml
-  - querier/service.yaml
-  - service-memberlist.yaml
   - gateway/configmap.yaml
 set:
   deploymentMode: Distributed
 
 tests:
-  - it: applies shared custom generated ports across pods, Services, memberlist advertisement, and gateway
+  - it: reads shared custom ports directly from config across pods, Services, and gateway
     set:
       config.server.http_listen_port: 3200
       config.server.grpc_listen_port: 9195
@@ -49,50 +48,8 @@ tests:
           path: data["nginx.conf"]
           pattern: "RELEASE-NAME-loki-distributor\\.NAMESPACE\\.svc\\.cluster\\.local:3200"
 
-  - it: uses fixed standard ports for external roles while generated roles use shared custom ports
+  - it: derives ,ui target directly from config.ui.enabled on eligible roles
     set:
-      config.server.http_listen_port: 3200
-      config.server.grpc_listen_port: 9195
-      config.memberlist.bind_port: 7956
-      distributor.existingConfig:
-        kind: ConfigMap
-        name: ext-dist-cfg
-        key: config.yaml
-    asserts:
-      - template: distributor/service.yaml
-        documentSelector:
-          path: metadata.name
-          value: RELEASE-NAME-loki-distributor
-        contains:
-          path: spec.ports
-          content:
-            name: http-metrics
-            port: 3100
-            targetPort: http-metrics
-            protocol: TCP
-      - template: querier/service.yaml
-        documentSelector:
-          path: metadata.name
-          value: RELEASE-NAME-loki-querier
-        contains:
-          path: spec.ports
-          content:
-            name: http-metrics
-            port: 3200
-            targetPort: http-metrics
-            protocol: TCP
-      - template: gateway/configmap.yaml
-        matchRegex:
-          path: data["nginx.conf"]
-          pattern: "RELEASE-NAME-loki-distributor\\.NAMESPACE\\.svc\\.cluster\\.local:3100"
-      - template: gateway/configmap.yaml
-        matchRegex:
-          path: data["nginx.conf"]
-          pattern: "RELEASE-NAME-loki-querier\\.NAMESPACE\\.svc\\.cluster\\.local:3200"
-
-  - it: appends ,ui to UI-eligible targets when ui.enabled and config.ui.enabled both equal true
-    set:
-      ui.enabled: true
       config.ui.enabled: true
     asserts:
       - template: querier/workload.yaml
@@ -104,50 +61,16 @@ tests:
           path: spec.template.spec.containers[0].args
           content: -target=distributor
 
----
-suite: Source-aware port, memberlist, UI, and protocol validation
-values:
-  - ../../ci/fixtures/native-s3.yaml
-templates:
-  - validate.yaml
-set:
-  deploymentMode: Distributed
-
-tests:
-  - it: rejects component port divergence from shared generated ports
-    set:
-      config.server.http_listen_port: 3200
-      distributor.config.server.http_listen_port: 3300
-    asserts:
-      - failedTemplate:
-          errorPattern: "cannot diverge from shared generated HTTP port"
-
-  - it: rejects conflicting native memberlist.advertise_port
-    set:
-      config.memberlist.bind_port: 7956
-      config.memberlist.advertise_port: 7946
-    asserts:
-      - failedTemplate:
-          errorPattern: "memberlist.advertise_port .* conflicts with known memberlist port"
-
-  - it: rejects non-empty listener TLS config and custom server.http_path_prefix
+  - it: allows raw Loki server TLS and http_path_prefix without chart rejection
     set:
       config.server.http_path_prefix: /loki
-    asserts:
-      - failedTemplate:
-          errorPattern: "non-empty server.http_path_prefix is not supported"
-
-  - it: rejects non-empty server.http_tls_config
-    set:
       config.server.http_tls_config.cert_file: /etc/tls/tls.crt
     asserts:
-      - failedTemplate:
-          errorPattern: "non-empty server.http_tls_config is not supported"
-
-  - it: rejects chart ui.enabled mismatch with native config.ui.enabled on eligible generated roles
-    set:
-      ui.enabled: true
-      config.ui.enabled: false
-    asserts:
-      - failedTemplate:
-          errorPattern: "native config.ui.enabled \\(false\\) must match chart ui.enabled \\(true\\)"
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "http_path_prefix: /loki"
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "cert_file: /etc/tls/tls\\.crt"

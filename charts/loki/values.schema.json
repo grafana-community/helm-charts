@@ -16862,16 +16862,6 @@
                 }
             }
         },
-        "ui": {
-            "description": "Explicit chart workload control for the Loki UI process target (`,ui`).",
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "description": "Enable the `,ui` process target on eligible workloads. For generated roles, native `config.ui.enabled` must match this setting.",
-                    "type": "boolean"
-                }
-            }
-        },
         "write": {
             "type": "object",
             "properties": {

@@ -256,12 +256,6 @@ configStorage:
 # When set, all roles inherit this external reference unless overridden per component.
 existingConfig: null
 
-# -- Explicit chart workload control for the Loki UI process target (`,ui`).
-ui:
-  # -- Enable the `,ui` process target on eligible workloads.
-  # For generated roles, native `config.ui.enabled` must match this setting.
-  enabled: false
-
 # @schema additionalProperties:true
 # -- Configuration for running Loki
 # @default -- See values.yaml

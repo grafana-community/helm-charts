@@ -74,17 +74,17 @@ http://{{ include "loki.resourceName" (dict "ctx" . "component" "gateway") }}.{{
 {{- else }}
 {{- if eq (include "loki.deployment.isMonolithic" .) "true" }}
 
-http://{{ include "loki.fullname" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary") }}/loki/api/v1/push
+http://{{ include "loki.fullname" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/loki/api/v1/push
 
 {{- end}}
 {{- if eq (include "loki.deployment.isScalable" .) "true" }}
 
-http://{{ include "loki.resourceName" (dict "ctx" . "component" "write") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "write") }}/loki/api/v1/push
+http://{{ include "loki.resourceName" (dict "ctx" . "component" "write") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/loki/api/v1/push
 
 {{- end }}
 {{- if eq (include "loki.deployment.isDistributed" .) "true" }}
 
-http://{{ include "loki.resourceName" (dict "ctx" . "component" "distributor") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "distributor") }}/loki/api/v1/push
+http://{{ include "loki.resourceName" (dict "ctx" . "component" "distributor") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/loki/api/v1/push
 
 {{- end }}
 {{- end }}
@@ -97,17 +97,17 @@ You can test to send data from outside the cluster by port-forwarding the gatewa
 {{- else }}
 {{- if eq (include "loki.deployment.isMonolithic" .) "true" }}
 
-  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.fullname" . }} 3100:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary") }} &
+  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.fullname" . }} 3100:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }} &
 
 {{- end }}
 {{- if eq (include "loki.deployment.isScalable" .) "true" }}
 
-  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.resourceName" (dict "ctx" . "component" "write") }} 3100:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "write") }} &
+  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.resourceName" (dict "ctx" . "component" "write") }} 3100:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }} &
 
 {{- end }}
 {{- if eq (include "loki.deployment.isDistributed" .) "true" }}
 
-  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.resourceName" (dict "ctx" . "component" "distributor") }} 3100:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "distributor") }} &
+  kubectl port-forward --namespace {{ include "loki.namespace" $ }} svc/{{ include "loki.resourceName" (dict "ctx" . "component" "distributor") }} 3100:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }} &
 
 {{- end }}
 {{- end }}
@@ -138,17 +138,17 @@ http://{{ include "loki.resourceName" (dict "ctx" . "component" "gateway") }}.{{
 {{- else }}
 {{- if eq (include "loki.deployment.isMonolithic" .) "true" }}
 
-http://{{ include "loki.fullname" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "single-binary") }}/
+http://{{ include "loki.fullname" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/
 
 {{- end}}
 {{- if eq (include "loki.deployment.isScalable" .) "true" }}
 
-http://{{ include "loki.resourceName" (dict "ctx" . "component" "read") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "read") }}/
+http://{{ include "loki.resourceName" (dict "ctx" . "component" "read") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/
 
 {{- end }}
 {{- if eq (include "loki.deployment.isDistributed" .) "true" }}
 
-http://{{ include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ include "loki.components.httpPort" (dict "ctx" . "roleId" "query-frontend") }}/
+http://{{ include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}:{{ dig "server" "http_listen_port" 3100 .Values.config | toString }}/
 
 {{- end }}
 {{- end }}

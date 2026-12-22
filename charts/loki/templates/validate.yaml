@@ -35,7 +35,7 @@
   "configStorageType" "Use `configStorage.kind` (`ConfigMap` or `Secret`) instead of `loki.configStorageType`."
   "generatedConfigObjectName" "Use `configStorage.name` for a custom generated base name, or `existingConfig` for an externally managed object."
   "configObjectName" "Use `configStorage.name` for a custom generated base name, or `existingConfig` (`kind`, `name`, `key`) for an externally managed object."
-  "ui" "Separate native `config.ui`, workload target `ui.enabled`, and gateway proxy `gateway.ui.enabled`."
+  "ui" "Move `loki.ui.enabled` to `config.ui.enabled` and `loki.ui.gateway.enabled` to `gateway.ui.enabled`."
   "logline" "Move `loki.logline` to native `config.logline`."
 -}}
 {{- range $k := (keys $legacyLokiKeys | sortAlpha) -}}
@@ -71,17 +71,6 @@
 {{- if and $rulerEnabled .Values.ruler.remoteEvaluationDedicatedQueryPath (ne (include "loki.deployment.isDistributed" .) "true") }}
 {{- fail "ruler.remoteEvaluationDedicatedQueryPath requires deploymentMode Distributed (or SimpleScalable<->Distributed)." }}
 {{- end }}
-
-{{- /* Validate configuration source/identity/render contracts and reserved extraArgs for all active roles */ -}}
-{{- $_ := include "loki.config.validateIdentities" . }}
-{{- $_ := include "loki.config.validateArgs" (dict "args" .Values.global.extraArgs "source" "global.extraArgs") }}
-{{- $_ := include "loki.config.validateArgs" (dict "args" .Values.defaults.extraArgs "source" "defaults.extraArgs") }}
-{{- $activeRoles := (include "loki.components.activeRoles" . | fromYaml).roles -}}
-{{- range $activeRoles -}}
-  {{- $comp := index $.Values .valuesKey | default dict -}}
-  {{- $_ := include "loki.config.validateArgs" (dict "args" ($comp.extraArgs | default list) "source" (printf "%s.extraArgs" .valuesKey)) -}}
-  {{- $_ := include "loki.config.render" (dict "ctx" $ "roleId" .roleId) -}}
-{{- end -}}
 
 {{- include "loki.validateAutoscaling" (dict "component" .Values.querier "name" "querier") }}
 {{- include "loki.validateAutoscaling" (dict "component" .Values.distributor "name" "distributor") }}
