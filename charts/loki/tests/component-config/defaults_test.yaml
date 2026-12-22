@@ -153,3 +153,30 @@ tests:
       - matchRegex:
           path: data["config.yaml"]
           pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.custom-results\\.svc\\.cluster\\.local"
+
+  - it: does not inject L2 cache address when chunksCache is disabled and omits boltdb_shipper
+    template: config.yaml
+    set:
+      chunksCache.enabled: false
+      chunksCache.l2.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_cache_config_l2:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "boltdb_shipper:"
+
+  - it: does not inject cache addresses when memcached is disabled
+    template: config.yaml
+    set:
+      memcached.enabled: false
+      chunksCache.enabled: true
+      resultsCache.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_store_config:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "results_cache:"

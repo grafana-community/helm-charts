@@ -226,8 +226,9 @@ defaults:
 ######################################################################################################################
 # @schema skipProperties:true;additionalProperties:true
 # -- Shared native Loki application configuration map.
-# Uses native Loki configuration keys directly. Contains only shared listener ports,
-# existing mounted-path references, and visible intra-release discovery defaults.
+# Uses native Loki configuration keys directly. Includes tuned chart defaults
+# (`server`, `limits_config`, `memberlist`), in-cluster discovery addresses,
+# existing mounted-path references, and local ruler storage.
 # Supply native storage and schema settings for your deployment.
 config:
   server:
@@ -267,9 +268,6 @@ config:
   frontend_worker:
     scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
   storage_config:
-    boltdb_shipper:
-      index_gateway_client:
-        server_address: '{{ include "loki.indexGatewayAddress" . }}'
     tsdb_shipper:
       index_gateway_client:
         server_address: '{{ include "loki.indexGatewayAddress" . }}'

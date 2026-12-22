@@ -3185,7 +3185,7 @@
             }
         },
         "config": {
-            "description": "Shared native Loki application configuration map. Uses native Loki configuration keys directly. Contains only shared listener ports, existing mounted-path references, and visible intra-release discovery defaults. Supply native storage and schema settings for your deployment.",
+            "description": "Shared native Loki application configuration map. Uses native Loki configuration keys directly. Includes tuned chart defaults (`server`, `limits_config`, `memberlist`), in-cluster discovery addresses, existing mounted-path references, and local ruler storage. Supply native storage and schema settings for your deployment.",
             "type": "object",
             "additionalProperties": true
         },

@@ -25,7 +25,7 @@ Pure configuration merge, single-pass tpl renderer, and ConfigMap/Secret emitter
 
 {{/*
 Render configuration for a single role by evaluating and merging layers in order:
-config < extraConfig < <component>.config < <component>.extraConfig,
+cache defaults < config < extraConfig < <component>.config < <component>.extraConfig,
 then serializing canonically and computing the SHA-256 checksum.
 */}}
 {{- define "loki.config.render" -}}
@@ -48,15 +48,15 @@ then serializing canonically and computing the SHA-256 checksum.
     {{- if $chunksCache.enabled -}}
       {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "chunks-cache" "suffix" ($chunksCache.suffix | default "")) -}}
       {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "chunk_store_config" (dict "chunk_cache_config" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain)))))) -}}
-    {{- end -}}
-    {{- $chunksCacheL2 := index $chunksCache "l2" | default dict -}}
-    {{- if $chunksCacheL2.enabled -}}
-      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "chunks-cache" "suffix" ($chunksCacheL2.suffix | default "")) -}}
-      {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "chunk_store_config" (dict "chunk_cache_config_l2" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain)))))) -}}
+      {{- $chunksCacheL2 := index $chunksCache "l2" | default dict -}}
+      {{- if $chunksCacheL2.enabled -}}
+        {{- $svcL2 := include "loki.resourceName" (dict "ctx" $ctx "component" "chunks-cache" "suffix" ($chunksCacheL2.suffix | default "")) -}}
+        {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "chunk_store_config" (dict "chunk_cache_config_l2" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svcL2 $ns $domain)))))) -}}
+      {{- end -}}
     {{- end -}}
     {{- $resultsCache := index $ctx.Values "resultsCache" | default dict -}}
     {{- if $resultsCache.enabled -}}
-      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "results-cache") -}}
+      {{- $svc := include "loki.resourceName" (dict "ctx" $ctx "component" "results-cache" "suffix" ($resultsCache.suffix | default "")) -}}
       {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" (dict "query_range" (dict "results_cache" (dict "cache" (dict "memcached_client" (dict "addresses" (printf "dnssrvnoa+_memcached-client._tcp.%s.%s.svc.%s" $svc $ns $domain))))))) -}}
     {{- end -}}
   {{- end -}}
