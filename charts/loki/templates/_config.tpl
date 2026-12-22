@@ -7,7 +7,9 @@ Pure configuration merge, single-pass tpl renderer, and ConfigMap/Secret emitter
 {{- $src := .src -}}
 {{- range $k := (keys $src | sortAlpha) -}}
   {{- $srcVal := index $src $k -}}
-  {{- if and (hasKey $dst $k) (kindIs "map" (index $dst $k)) (kindIs "map" $srcVal) -}}
+  {{- if kindIs "invalid" $srcVal -}}
+    {{- $_ := unset $dst $k -}}
+  {{- else if and (hasKey $dst $k) (kindIs "map" (index $dst $k)) (kindIs "map" $srcVal) -}}
     {{- $_ := include "loki.config._mergeInto" (dict "dst" (index $dst $k) "src" $srcVal) -}}
   {{- else -}}
     {{- $_ := set $dst $k (deepCopy $srcVal) -}}
@@ -22,8 +24,9 @@ Pure configuration merge, single-pass tpl renderer, and ConfigMap/Secret emitter
 {{- end -}}
 
 {{/*
-Render configuration for a single role: merge config with <component>.config,
-run tpl once, serialize canonically, and compute SHA-256 checksum.
+Render configuration for a single role by evaluating and merging layers in order:
+config < extraConfig < <component>.config < <component>.extraConfig,
+then serializing canonically and computing the SHA-256 checksum.
 */}}
 {{- define "loki.config.render" -}}
 {{- $ctx := .ctx -}}

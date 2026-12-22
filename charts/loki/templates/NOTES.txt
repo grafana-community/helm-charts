@@ -159,7 +159,7 @@ Multi-tenancy
 
 When Loki multi-tenancy (`auth_enabled: true`, Loki's default) is enabled in your configuration, Loki expects the `X-Scope-OrgID` tenant header on API calls.
 
-Configure Grafana's Loki datasource `HTTP Headers` with `X-Scope-OrgID` (or configure `gateway.tenants` on the gateway) to target a specific tenant.
+Configure Grafana's Loki datasource `HTTP Headers` with `X-Scope-OrgID` (or configure `loki.tenants` on the gateway) to target a specific tenant.
 
 For more information, read our documentation about multi-tenancy: https://grafana.com/docs/loki/latest/operations/multi-tenancy/
 
