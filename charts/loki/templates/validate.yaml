@@ -36,7 +36,6 @@
   "generatedConfigObjectName" "Use `configStorage.name` for a custom generated base name, or `existingConfig` for an externally managed object."
   "configObjectName" "Use `configStorage.name` for a custom generated base name, or `existingConfig` (`kind`, `name`, `key`) for an externally managed object."
   "ui" "Separate native `config.ui`, workload target `ui.enabled`, and gateway proxy `gateway.ui.enabled`."
-  "tenants" "Move `loki.tenants` to `gateway.tenants`."
   "logline" "Move `loki.logline` to native `config.logline`."
 -}}
 {{- range $k := (keys $legacyLokiKeys | sortAlpha) -}}
@@ -54,12 +53,6 @@
 {{- if hasKey .Values.tableManager "retention_period" -}}
   {{- fail "Removed legacy input `tableManager.retention_period`: set `config.table_manager.retention_period` (or `tableManager.config.table_manager.retention_period`)." -}}
 {{- end -}}
-{{- if hasKey .Values.lokiCanary.tenant "password" -}}
-  {{- fail "Removed legacy input `lokiCanary.tenant.password`: use `lokiCanary.basicAuth.username` and `lokiCanary.basicAuth.password`." -}}
-{{- end -}}
-{{- if and (hasKey .Values "monitoring") (kindIs "map" .Values.monitoring) (hasKey .Values.monitoring "selfMonitoring") (kindIs "map" .Values.monitoring.selfMonitoring) (hasKey .Values.monitoring.selfMonitoring "tenant") -}}
-  {{- fail "Removed legacy input `monitoring.selfMonitoring.tenant`: configure `lokiCanary.tenant.name` and `lokiCanary.basicAuth` explicitly." -}}
-{{- end -}}
 
 {{- $allRoles := (include "loki.components.registry" . | fromYaml).roles -}}
 {{- range $allRoles -}}
@@ -70,11 +63,6 @@
 {{- end -}}
 
 {{- /* Core chart validations */ -}}
-{{- $supportedModes := list "SingleBinary" "Monolithic" "SimpleScalable" "Distributed" "SingleBinary<->SimpleScalable" "Monolithic<->SimpleScalable" "SimpleScalable<->Distributed" -}}
-{{- if not (has (.Values.deploymentMode | default "") $supportedModes) }}
-{{- fail (printf "Unsupported deploymentMode %q; expected one of: %s" (.Values.deploymentMode | default "") (join ", " $supportedModes)) }}
-{{- end }}
-
 {{- if and (not .Values.lokiCanary.enabled) .Values.test.enabled }}
 {{- fail "Helm test requires the Loki Canary to be enabled"}}
 {{- end }}
@@ -105,12 +93,6 @@
 {{- include "loki.validateAutoscaling" (dict "component" .Values.bloomGateway "name" "bloom-gateway") }}
 {{- include "loki.validateAutoscaling" (dict "component" .Values.bloomPlanner "name" "bloom-planner") }}
 {{- include "loki.validateAutoscaling" (dict "component" .Values.patternIngester "name" "pattern-ingester") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.overridesExporter "name" "overrides-exporter") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.gateway "name" "gateway") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.read "name" "read") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.write "name" "write") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.backend "name" "backend") }}
-{{- include "loki.validateAutoscaling" (dict "component" .Values.singleBinary "name" "single-binary") }}
 
 {{- /* The dataobj and logline targets only exist in Loki 4.0+. Tags that are not semantic versions (branch builds, digests) cannot be checked and are let through. */ -}}
 {{- range $key, $name := dict "dataobjBuilder" "dataobj builder" "dataobjCompactionPlanner" "dataobj compaction planner" "dataobjCompactionWorker" "dataobj compaction worker" "loglineIndexBuilder" "logline index builder" "loglineScheduler" "logline scheduler" "loglineCompactor" "logline compactor" }}
@@ -128,3 +110,9 @@
 {{- if and .Values.loglineScheduler.enabled (gt (int .Values.loglineScheduler.replicas) 1) }}
 {{- fail "loglineScheduler.replicas must not be more than 1. Logline schedulers do not coordinate with each other, so two schedulers can merge the same indexes twice." }}
 {{- end }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.overridesExporter "name" "overrides-exporter") }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.gateway "name" "gateway") }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.read "name" "read") }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.write "name" "write") }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.backend "name" "backend") }}
+{{- include "loki.validateAutoscaling" (dict "component" .Values.singleBinary "name" "single-binary") }}

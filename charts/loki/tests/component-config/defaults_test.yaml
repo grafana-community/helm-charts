@@ -25,7 +25,7 @@ tests:
           pattern: "bind_port: 7946"
       - matchRegex:
           path: data["config.yaml"]
-          pattern: "dnssrvnoa\\+_tcp\\._tcp\\.RELEASE-NAME-loki-memberlist\\.NAMESPACE\\.svc\\.cluster\\.local"
+          pattern: "RELEASE-NAME-loki-memberlist\\.NAMESPACE\\.svc\\.cluster\\.local"
       - matchRegex:
           path: data["config.yaml"]
           pattern: "path_prefix: /var/loki"

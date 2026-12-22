@@ -145,16 +145,6 @@
             "type": [
                 "string",
                 "null"
-            ],
-            "enum": [
-                "SingleBinary",
-                "Monolithic",
-                "SimpleScalable",
-                "Distributed",
-                "SingleBinary<->SimpleScalable",
-                "Monolithic<->SimpleScalable",
-                "SimpleScalable<->Distributed",
-                null
             ]
         },
         "commonLabels": {
@@ -880,6 +870,70 @@
                     ],
                     "additionalProperties": true
                 },
+                "tenants": {
+                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.",
+                    "anyOf": [
+                        {
+                            "type": "null"
+                        },
+                        {
+                            "allOf": [
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "required": [
+                                            "name"
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "password": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "passwordHash": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "basicAuthUsername": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "clientCertificateCN": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "jwtSubClaim": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            }
+                        },
+                        "additionalProperties": false
+                    }
+                },
                 "service": {
                     "type": [
                         "object",
@@ -1445,14 +1499,21 @@
                     ]
                 },
                 "tenant": {
-                    "description": "Tenant and authentication settings for loki-canary",
+                    "description": "Tenant to use for loki-canary",
                     "type": [
                         "object",
                         "null"
                     ],
                     "properties": {
                         "name": {
-                            "description": "Name of the tenant for loki-canary. When non-empty, emits `-tenant-id=<value>`.",
+                            "description": "Name of the tenant for loki-canary",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "password": {
+                            "description": "Password of the gateway for Basic auth for loki-canary",
                             "type": [
                                 "string",
                                 "null"
@@ -1489,30 +1550,6 @@
                                 }
                             },
                             "additionalProperties": false
-                        }
-                    },
-                    "additionalProperties": true
-                },
-                "basicAuth": {
-                    "description": "Explicit HTTP Basic Auth credentials for loki-canary. Both username and password are required together and cannot be combined with `lokiCanary.tenant.bearerToken.enabled: true`.",
-                    "type": [
-                        "object",
-                        "null"
-                    ],
-                    "properties": {
-                        "username": {
-                            "description": "Username for loki-canary HTTP Basic Auth",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
-                        "password": {
-                            "description": "Password for loki-canary HTTP Basic Auth",
-                            "type": [
-                                "string",
-                                "null"
-                            ]
                         }
                     },
                     "additionalProperties": false
@@ -1939,70 +1976,6 @@
                         }
                     },
                     "additionalProperties": false
-                },
-                "tenants": {
-                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.",
-                    "anyOf": [
-                        {
-                            "type": "null"
-                        },
-                        {
-                            "allOf": [
-                                {
-                                    "type": "array",
-                                    "items": {
-                                        "required": [
-                                            "name"
-                                        ]
-                                    }
-                                }
-                            ]
-                        }
-                    ],
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "name": {
-                                "type": "string",
-                                "minLength": 1
-                            },
-                            "password": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "passwordHash": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "basicAuthUsername": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "clientCertificateCN": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            },
-                            "jwtSubClaim": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            }
-                        },
-                        "additionalProperties": false
-                    }
                 },
                 "type": {
                     "description": "Selects the gateway proxy implementation. The Envoy implementation is EXPERIMENTAL and opt-in; its values under `gateway.envoyConfig` and the rendered Envoy configuration may change in minor releases.",
@@ -3888,8 +3861,7 @@
                     "type": [
                         "integer",
                         "null"
-                    ],
-                    "minimum": 0
+                    ]
                 },
                 "statefulSetRecreateJob": {
                     "description": "EXPERIMENTAL: Enable creating a Job to recreate the write StatefulSet when the compactor configuration is changed. # Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.",

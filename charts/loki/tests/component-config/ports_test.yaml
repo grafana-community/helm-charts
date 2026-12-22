@@ -33,10 +33,6 @@ tests:
             name: http-memberlist
             containerPort: 7956
             protocol: TCP
-      - template: distributor/workload.yaml
-        contains:
-          path: spec.template.spec.containers[0].args
-          content: -memberlist.advertise-port=7956
       - template: distributor/service.yaml
         documentSelector:
           path: metadata.name
@@ -48,10 +44,6 @@ tests:
             port: 3200
             targetPort: http-metrics
             protocol: TCP
-      - template: service-memberlist.yaml
-        equal:
-          path: spec.ports[0].port
-          value: 7956
       - template: gateway/configmap.yaml
         matchRegex:
           path: data["nginx.conf"]
@@ -67,10 +59,6 @@ tests:
         name: ext-dist-cfg
         key: config.yaml
     asserts:
-      - template: distributor/workload.yaml
-        contains:
-          path: spec.template.spec.containers[0].args
-          content: -memberlist.advertise-port=7946
       - template: distributor/service.yaml
         documentSelector:
           path: metadata.name

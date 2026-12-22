@@ -167,11 +167,3 @@ tests:
       - template: ruler/serviceaccount.yaml
         hasDocuments:
           count: 1
-
-  - it: rejects unknown deploymentMode typos instead of silently omitting workloads
-    template: validate.yaml
-    set:
-      deploymentMode: Distribted
-    asserts:
-      - failedTemplate:
-          errorPattern: "deploymentMode"

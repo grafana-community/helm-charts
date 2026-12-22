@@ -415,7 +415,7 @@ http {
   # X-Scope-OrgID for gateway.nginxConfig.locationSnippet. With loki.tenants, each Basic Auth user
   # is mapped to its tenant and the gateway admin may choose the tenant itself.
   map $remote_user $loki_gateway_orgid {
-    default {{ ternary "$remote_user" "$http_x_scope_orgid" (not (empty .Values.gateway.tenants)) }};
+    default {{ ternary "$remote_user" "$http_x_scope_orgid" (not (empty .Values.loki.tenants)) }};
     {{- if $adminUsername }}
     {{ quote $adminUsernameRegex }} $http_x_scope_orgid;
     {{- end }}
@@ -575,7 +575,7 @@ http {
     {{- end -}}
 
     {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
-    {{- if and .Values.gateway.ui.enabled (or (not .Values.gateway.tenants) $adminUsername) }}
+    {{- if and .Values.gateway.ui.enabled (or (not .Values.loki.tenants) $adminUsername) }}
     location ^~ /ui/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
