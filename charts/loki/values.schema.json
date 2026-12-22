@@ -621,6 +621,13 @@
             ],
             "additionalProperties": true
         },
+        "extraConfig": {
+            "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of `config`. Useful for conditional YAML blocks or loops that cannot be expressed inside map values.",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
         "configStorage": {
             "description": "Kubernetes object metadata for chart-generated Loki configuration.",
             "type": [
@@ -3791,6 +3798,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -4647,6 +4661,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -5575,6 +5596,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -6363,6 +6391,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -7304,6 +7339,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -8606,6 +8648,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -9460,6 +9509,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -10311,6 +10367,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -11167,6 +11230,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -11876,6 +11946,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -12717,6 +12794,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -13525,6 +13609,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -14339,6 +14430,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -15145,6 +15243,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -16091,6 +16196,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -16900,6 +17012,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -17681,6 +17800,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -18324,6 +18450,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -18966,6 +19099,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -19740,6 +19880,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -20513,6 +20660,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -21155,6 +21309,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -22004,6 +22165,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -22769,6 +22937,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -23539,6 +23714,13 @@
                     ],
                     "additionalProperties": true
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
                     "oneOf": [
@@ -24174,6 +24356,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",
@@ -27155,6 +27344,13 @@
                         "null"
                     ],
                     "additionalProperties": true
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "existingConfig": {
                     "description": "Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.",

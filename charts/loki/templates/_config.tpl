@@ -34,16 +34,37 @@ run tpl once, serialize canonically, and compute SHA-256 checksum.
 {{- if eq $meta.source "external" -}}
   {{- toYaml (dict "source" "external" "reference" $meta.reference) -}}
 {{- else -}}
-  {{- $merged := deepCopy ($ctx.Values.config | default dict) -}}
-  {{- $comp := index $ctx.Values $desc.valuesKey | default dict -}}
-  {{- if kindIs "map" $comp.config -}}
-    {{- $_ := include "loki.config._mergeInto" (dict "dst" $merged "src" $comp.config) -}}
-  {{- end -}}
-
-  {{- $templated := tpl (toYaml $merged) $ctx -}}
-  {{- $parsed := fromYaml $templated -}}
+  {{- /* Evaluate and merge layers in precedence order: config < extraConfig < component.config < component.extraConfig */ -}}
+  {{- $parsed := tpl (toYaml (deepCopy ($ctx.Values.config | default dict))) $ctx | fromYaml -}}
   {{- if or (not (kindIs "map" $parsed)) (hasKey $parsed "Error") -}}
     {{- fail (printf "role %s: rendered configuration is not a valid YAML map: %v" $roleId (index $parsed "Error")) -}}
+  {{- end -}}
+
+  {{- $extraGlobal := $ctx.Values.extraConfig | default "" -}}
+  {{- if not (empty $extraGlobal) -}}
+    {{- $extraParsed := tpl $extraGlobal $ctx | fromYaml -}}
+    {{- if or (not (kindIs "map" $extraParsed)) (hasKey $extraParsed "Error") -}}
+      {{- fail (printf "role %s: rendered extraConfig is not a valid YAML map: %v" $roleId (index $extraParsed "Error")) -}}
+    {{- end -}}
+    {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" $extraParsed) -}}
+  {{- end -}}
+
+  {{- $comp := index $ctx.Values $desc.valuesKey | default dict -}}
+  {{- if and (kindIs "map" $comp.config) (gt (len $comp.config) 0) -}}
+    {{- $compParsed := tpl (toYaml (deepCopy $comp.config)) $ctx | fromYaml -}}
+    {{- if or (not (kindIs "map" $compParsed)) (hasKey $compParsed "Error") -}}
+      {{- fail (printf "role %s: rendered %s.config is not a valid YAML map: %v" $roleId $desc.valuesKey (index $compParsed "Error")) -}}
+    {{- end -}}
+    {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" $compParsed) -}}
+  {{- end -}}
+
+  {{- $extraComp := $comp.extraConfig | default "" -}}
+  {{- if not (empty $extraComp) -}}
+    {{- $extraCompParsed := tpl $extraComp $ctx | fromYaml -}}
+    {{- if or (not (kindIs "map" $extraCompParsed)) (hasKey $extraCompParsed "Error") -}}
+      {{- fail (printf "role %s: rendered %s.extraConfig is not a valid YAML map: %v" $roleId $desc.valuesKey (index $extraCompParsed "Error")) -}}
+    {{- end -}}
+    {{- $_ := include "loki.config._mergeInto" (dict "dst" $parsed "src" $extraCompParsed) -}}
   {{- end -}}
 
   {{- $fileBytes := printf "%s\n" (toYaml $parsed | replace "\r\n" "\n" | replace "\r" "\n" | trimSuffix "\n") -}}

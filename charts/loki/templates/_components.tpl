@@ -135,8 +135,8 @@ roles:
   {{- if or (not (kindIs "map" $extRef)) (not $extRef.kind) (not $extRef.name) (not $extRef.key) -}}
     {{- fail (printf "role %s: existingConfig must set kind, name, and key" $desc.roleId) -}}
   {{- end -}}
-  {{- if and (kindIs "map" $comp.config) (gt (len $comp.config) 0) -}}
-    {{- fail (printf "role %s: %s.config cannot be non-empty when using existingConfig" $desc.roleId $desc.valuesKey) -}}
+  {{- if or (and (kindIs "map" $comp.config) (gt (len $comp.config) 0)) (not (empty ($comp.extraConfig | default ""))) -}}
+    {{- fail (printf "role %s: %s.config/%s.extraConfig cannot be non-empty when using existingConfig" $desc.roleId $desc.valuesKey $desc.valuesKey) -}}
   {{- end -}}
   {{- toYaml (dict
     "roleId" $desc.roleId

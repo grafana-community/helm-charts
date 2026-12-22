@@ -254,6 +254,10 @@ config:
   runtime_config:
     file: /etc/loki/runtime-config/runtime-config.yaml
 
+# -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of `config`.
+# Useful for conditional YAML blocks or loops that cannot be expressed inside map values.
+extraConfig: ""
+
 # -- Kubernetes object metadata for chart-generated Loki configuration.
 configStorage:
   # @schema enum:[ConfigMap, Secret]
@@ -1612,6 +1616,8 @@ singleBinary:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -1932,6 +1938,8 @@ write:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -2261,6 +2269,8 @@ read:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -2544,6 +2554,8 @@ backend:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -2883,6 +2895,8 @@ ingester:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -3394,6 +3408,8 @@ distributor:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -3705,6 +3721,8 @@ querier:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -4036,6 +4054,8 @@ queryFrontend:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -4345,6 +4365,8 @@ queryScheduler:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -4596,6 +4618,8 @@ indexGateway:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -4888,6 +4912,8 @@ compactor:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -5180,6 +5206,8 @@ bloomGateway:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -5457,6 +5485,8 @@ bloomPlanner:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -5734,6 +5764,8 @@ bloomBuilder:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -6074,6 +6106,8 @@ patternIngester:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -6393,6 +6427,8 @@ dataobjBuilder:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -6674,6 +6710,8 @@ dataobjCompactionPlanner:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -6901,6 +6939,8 @@ dataobjCompactionWorker:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -7177,6 +7217,8 @@ loglineIndexBuilder:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -7453,6 +7495,8 @@ loglineScheduler:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -7725,6 +7769,8 @@ loglineCompactor:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -7951,6 +7997,8 @@ ruler:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -8308,6 +8356,8 @@ rulerQuerier:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -8591,6 +8641,8 @@ rulerQueryFrontend:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -8856,6 +8908,8 @@ rulerQueryScheduler:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -9073,6 +9127,8 @@ overridesExporter:
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
@@ -10341,6 +10397,8 @@ tableManager:  # @schema additionalProperties:true
   # @schema skipProperties:true;additionalProperties:true
   # -- Native Loki configuration overrides merged over top-level `config` for this role.
   config: {}
+  # -- Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.
+  extraConfig: ""
   # @schema oneOf:[{"type":"null"},{"type":"object","additionalProperties":false,"required":["kind","name","key"],"properties":{"kind":{"type":"string","enum":["ConfigMap","Secret"]},"name":{"type":"string","minLength":1},"key":{"type":"string","minLength":1}}}]
   # -- Optional external ConfigMap/Secret reference for this role. Null inherits global `existingConfig`.
   existingConfig: null
