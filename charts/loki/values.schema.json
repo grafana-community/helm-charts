@@ -5999,7 +5999,7 @@
             "type": "object",
             "properties": {
                 "clusterDomain": {
-                    "description": "configures cluster domain (\"cluster.local\" by default)",
+                    "description": "configures cluster domain (\"cluster.local.\" by default)",
                     "type": "string"
                 },
                 "dnsNamespace": {
