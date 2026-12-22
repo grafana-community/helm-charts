@@ -85,3 +85,15 @@ tests:
         equal:
           path: data.checksum_unchanged
           value: "true"
+
+  - it: defaults ruler storage to local pointing at sidecar.rules.folder
+    template: config.yaml
+    set:
+      sidecar.rules.folder: /custom-rules
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "type: local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "directory: /custom-rules"

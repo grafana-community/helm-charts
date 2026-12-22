@@ -99,7 +99,6 @@ extraObjects:
                     - mkdir
                     - -p
                     - /data/chunks/
-                    - /data/ruler/
                     - /data/admin/
                 initialDelaySeconds: 1
                 periodSeconds: 1
