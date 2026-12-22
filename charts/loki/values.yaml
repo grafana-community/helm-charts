@@ -1781,14 +1781,14 @@ gateway:
       # -- Verify bearer JWTs with a remote JWKS before mapping `jwtSubClaim` values to Loki tenants. Defaults target the Kubernetes ServiceAccount issuer.
       enabled: false
       # -- Expected JWT issuer (`iss`).
-      issuer: 'https://kubernetes.default.svc.{{ .Values.global.clusterDomain }}'
+      issuer: 'https://kubernetes.default.svc.{{ .Values.global.clusterDomain | trimSuffix "." }}'
       # @schema item:string
       # -- Allowed JWT audiences (`aud`). Each value is rendered with `tpl`; the default matches the loki-canary projected ServiceAccount token. Leave empty to skip audience validation.
       audiences:
         - '{{ include "loki.name" . }}.{{ include "loki.namespace" . }}'
       remoteJwks:
         # -- HTTPS or HTTP URI used by Envoy to fetch the JWKS. The value is rendered with `tpl`. The default is the Kubernetes ServiceAccount JWKS endpoint, addressed by its absolute DNS name to skip resolver search-domain lookups.
-        uri: 'https://kubernetes.default.svc.{{ .Values.global.clusterDomain }}./openid/v1/jwks'
+        uri: 'https://kubernetes.default.svc.{{ .Values.global.clusterDomain | trimSuffix "." }}./openid/v1/jwks'
         # @schema type:[string, null]
         # -- File whose contents Envoy sends as `Authorization: Bearer` when fetching the JWKS, through a loopback credential-injector listener. The default path is a projected token of the gateway ServiceAccount that the chart mounts and Envoy reloads on rotation; the Kubernetes API accepts it for the JWKS endpoint without extra RBAC. Point this at another mounted file for a different credential, or set it to `null` to fetch the JWKS anonymously.
         bearerTokenFile: /etc/envoy/kubernetes/token
