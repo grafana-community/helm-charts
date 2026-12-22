@@ -4820,16 +4820,7 @@
         },
         "deploymentMode": {
             "description": "Deployment mode lets you specify how to deploy Loki. There are 3 options: - Monolithic (deprecated: SingleBinary): Loki is deployed as a single binary, useful for small installs typically without HA, up to a few tens of GB/day. - SimpleScalable (deprecated, removed in Loki 4): Loki is deployed as 3 targets: read, write, and backend. Useful for medium installs easier to manage than distributed, up to a about 1TB/day. - Distributed: Loki is deployed as individual microservices. The most complicated but most capable, useful for large installs, typically over 1TB/day. There are also 2 additional modes used for migrating between deployment modes: - Monolithic\u003c-\u003eSimpleScalable (deprecated: SingleBinary\u003c-\u003eSimpleScalable): Migrate from SingleBinary to SimpleScalable (or vice versa) - SimpleScalable\u003c-\u003eDistributed: Migrate from SimpleScalable to Distributed (or vice versa) Note: SimpleScalable and Distributed REQUIRE the use of object storage. Ref: https://grafana.com/docs/loki/latest/get-started/deployment-modes/",
-            "type": "string",
-            "enum": [
-                "SingleBinary",
-                "Monolithic",
-                "SimpleScalable",
-                "Distributed",
-                "SingleBinary\u003c-\u003eSimpleScalable",
-                "Monolithic\u003c-\u003eSimpleScalable",
-                "SimpleScalable\u003c-\u003eDistributed"
-            ]
+            "type": "string"
         },
         "distributor": {
             "description": "Configuration for the distributor",
@@ -6383,62 +6374,6 @@
                     "description": "Startup probe for the selected gateway container.",
                     "type": "object",
                     "additionalProperties": true
-                },
-                "tenants": {
-                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.",
-                    "allOf": [
-                        {
-                            "type": "array",
-                            "items": {
-                                "required": [
-                                    "name"
-                                ]
-                            }
-                        }
-                    ],
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "basicAuthUsername": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "clientCertificateCN": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            },
-                            "jwtSubClaim": {
-                                "type": "array",
-                                "uniqueItems": true,
-                                "items": {
-                                    "type": "string",
-                                    "minLength": 1
-                                }
-                            },
-                            "name": {
-                                "type": "string",
-                                "minLength": 1
-                            },
-                            "password": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "passwordHash": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            }
-                        }
-                    }
                 },
                 "terminationGracePeriodSeconds": {
                     "description": "Grace period to allow the gateway to shutdown before it is killed",
@@ -9511,6 +9446,62 @@
                 "startupProbe": {
                     "type": "object",
                     "additionalProperties": true
+                },
+                "tenants": {
+                    "description": "Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.",
+                    "allOf": [
+                        {
+                            "type": "array",
+                            "items": {
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    ],
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "basicAuthUsername": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "clientCertificateCN": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "jwtSubClaim": {
+                                "type": "array",
+                                "uniqueItems": true,
+                                "items": {
+                                    "type": "string",
+                                    "minLength": 1
+                                }
+                            },
+                            "name": {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            "password": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "passwordHash": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        }
+                    }
                 }
             },
             "additionalProperties": true
@@ -9536,20 +9527,6 @@
                 "automountServiceAccountToken": {
                     "description": "Set this toggle to false to opt out of automounting API credentials for the service account",
                     "type": "boolean"
-                },
-                "basicAuth": {
-                    "description": "Explicit HTTP Basic Auth credentials for loki-canary. Both username and password are required together and cannot be combined with `lokiCanary.tenant.bearerToken.enabled: true`.",
-                    "type": "object",
-                    "properties": {
-                        "password": {
-                            "description": "Password for loki-canary HTTP Basic Auth",
-                            "type": "string"
-                        },
-                        "username": {
-                            "description": "Username for loki-canary HTTP Basic Auth",
-                            "type": "string"
-                        }
-                    }
                 },
                 "containerSecurityContext": {
                     "description": "The SecurityContext for loki-canary containers",
@@ -9824,7 +9801,7 @@
                     "additionalProperties": true
                 },
                 "tenant": {
-                    "description": "Tenant and authentication settings for loki-canary",
+                    "description": "Tenant to use for loki-canary",
                     "type": "object",
                     "properties": {
                         "bearerToken": {
@@ -9847,14 +9824,17 @@
                             }
                         },
                         "name": {
-                            "description": "Name of the tenant for loki-canary. When non-empty, emits `-tenant-id=\u003cvalue\u003e`.",
+                            "description": "Name of the tenant for loki-canary",
+                            "type": "string"
+                        },
+                        "password": {
+                            "description": "Password of the gateway for Basic auth for loki-canary",
                             "type": [
                                 "string",
                                 "null"
                             ]
                         }
-                    },
-                    "additionalProperties": true
+                    }
                 },
                 "tolerations": {
                     "description": "Tolerations for canary pods",
@@ -16380,8 +16360,7 @@
                     "type": [
                         "integer",
                         "null"
-                    ],
-                    "minimum": 0
+                    ]
                 },
                 "resizePolicy": {
                     "description": "Container resize policy for the single binary Example: resizePolicy: - resourceName: cpu restartPolicy: NotRequired - resourceName: memory restartPolicy: RestartContainer",

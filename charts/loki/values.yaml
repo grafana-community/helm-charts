@@ -62,7 +62,6 @@ fullnameOverride: ""
 namespaceOverride: ""
 # -- Image pull secrets for Docker images
 imagePullSecrets: []
-# @schema enum:[SingleBinary, Monolithic, SimpleScalable, Distributed, SingleBinary<->SimpleScalable, Monolithic<->SimpleScalable, SimpleScalable<->Distributed]
 # -- Deployment mode lets you specify how to deploy Loki.
 # There are 3 options:
 # - Monolithic (deprecated: SingleBinary): Loki is deployed as a single binary, useful for small installs typically without HA, up to a few tens of GB/day.
@@ -237,7 +236,7 @@ config:
   memberlist:
     bind_port: 7946
     join_members:
-      - 'dnssrvnoa+_tcp._tcp.{{ include "loki.memberlist" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
+      - '{{ include "loki.memberlist" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
   common:
     path_prefix: /var/loki
     compactor_grpc_address: '{{ include "loki.compactorAddress" . }}'
@@ -346,6 +345,11 @@ loki:
   # @schema additionalProperties:true
   # -- DNS config for Loki pods
   dnsConfig: {}
+  # @schema item:object
+  # @schema itemProperties:{"name":{"type":"string","minLength":1},"password":{"type":["string","null"]},"passwordHash":{"type":["string","null"]},"basicAuthUsername":{"type":["string","null"]},"clientCertificateCN":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},"jwtSubClaim":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true}}
+  # @schema allOf:[{"type":"array","items":{"required":["name"]}}]
+  # -- Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.
+  tenants: []
   service:
     # -- trafficDistribution for services
     # Ref: https://kubernetes.io/docs/concepts/services-networking/service/#traffic-distribution
@@ -561,12 +565,13 @@ lokiCanary:
       maxUnavailable: 1
   # -- Replicas for `loki-canary` when using a Deployment
   replicas: 1
-  # @schema additionalProperties:true
-  # -- Tenant and authentication settings for loki-canary
+  # -- Tenant to use for loki-canary
   tenant:
+    # -- Name of the tenant for loki-canary
+    name: "self-monitoring"
     # @schema type:[string, null]
-    # -- Name of the tenant for loki-canary. When non-empty, emits `-tenant-id=<value>`.
-    name: ""
+    # -- Password of the gateway for Basic auth for loki-canary
+    password: null
     bearerToken:
       # -- Use a projected Kubernetes ServiceAccount token with loki-canary's `-bearer-token-file` option instead of Basic Auth. Requires a loki-canary build that supports this option.
       enabled: false
@@ -575,13 +580,6 @@ lokiCanary:
       # @schema minimum:600;maximum:31536000
       # -- Lifetime in seconds for the projected ServiceAccount token.
       expirationSeconds: 3600
-  # -- Explicit HTTP Basic Auth credentials for loki-canary. Both username and password are required together
-  # and cannot be combined with `lokiCanary.tenant.bearerToken.enabled: true`.
-  basicAuth:
-    # -- Username for loki-canary HTTP Basic Auth
-    username: ""
-    # -- Password for loki-canary HTTP Basic Auth
-    password: ""
   serviceAccount:
     # -- Specifies whether a ServiceAccount should be created
     create: true
@@ -722,11 +720,6 @@ gateway:
   ui:
     # -- Enable gateway proxying to the Loki UI under `/ui` when an eligible UI backend exists
     enabled: true
-  # @schema item:object
-  # @schema itemProperties:{"name":{"type":"string","minLength":1},"password":{"type":["string","null"]},"passwordHash":{"type":["string","null"]},"basicAuthUsername":{"type":["string","null"]},"clientCertificateCN":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true},"jwtSubClaim":{"type":"array","items":{"type":"string","minLength":1},"uniqueItems":true}}
-  # @schema allOf:[{"type":"array","items":{"required":["name"]}}]
-  # -- Tenants used by the gateway for authentication and `X-Scope-OrgID` mapping.
-  tenants: []
   # @schema enum:[nginx, envoy]
   # -- Selects the gateway proxy implementation. The Envoy implementation is EXPERIMENTAL and opt-in; its values under `gateway.envoyConfig` and the rendered Envoy configuration may change in minor releases.
   type: nginx
@@ -1023,7 +1016,7 @@ gateway:
     # @default -- Either `gateway.tenants` or `gateway.basicAuth.username` and password or passwordHash.
     htpasswd: |
       {{- $isEnvoy := eq .Values.gateway.type "envoy" }}
-      {{- with $tenants := .Values.gateway.tenants }}
+      {{- with $tenants := .Values.loki.tenants }}
         {{- range $t := $tenants }}
           {{- $tenantName := required "All tenants must have a 'name' set" $t.name }}
           {{- $username := ternary ($t.basicAuthUsername | default $tenantName) $tenantName $isEnvoy }}
@@ -1165,7 +1158,7 @@ gateway:
     httpSnippet: ""
     # -- Allows appending custom configuration inside every location block, useful for authentication or setting headers that are not inherited from the server block, passed through the `tpl` function to allow templating.
     locationSnippet: >-
-      {{ if .Values.gateway.tenants }}proxy_set_header X-Scope-OrgID $loki_gateway_orgid;{{ end }}
+      {{ if .Values.loki.tenants }}proxy_set_header X-Scope-OrgID $loki_gateway_orgid;{{ end }}
     # -- Allows customizing the `client_max_body_size` directive
     clientMaxBodySize: 4M
     # -- Whether ssl should be appended to the listen directive of the server block or not.
@@ -1575,10 +1568,10 @@ singleBinary:
   enabled: true
     # -- Kind of read deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
-  # @schema type:[integer, null];minimum:0
+  # @schema type:[integer, null]
   # -- Number of replicas for the single binary. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
-  replicas: 1
+  replicas: 0
   # -- EXPERIMENTAL: Enable creating a Job to recreate the write StatefulSet when the compactor configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:

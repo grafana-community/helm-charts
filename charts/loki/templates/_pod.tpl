@@ -250,7 +250,6 @@ spec:
         - -config.file=/etc/loki/config/config.yaml
         - -config.expand-env=true
         - -memberlist.advertise-addr=$(POD_IP)
-        - -memberlist.advertise-port={{ int $renderedCfg.ports.memberlist }}
         - -target={{ include "loki.components.executableTarget" (dict "ctx" . "roleId" $target) }}
         {{- end }}
         {{- with $args }}

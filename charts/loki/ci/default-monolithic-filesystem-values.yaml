@@ -1,12 +1,4 @@
-deploymentMode: SingleBinary
-singleBinary:
-  replicas: 1
-read:
-  replicas: 0
-write:
-  replicas: 0
-backend:
-  replicas: 0
+---
 config:
   common:
     replication_factor: 1
@@ -16,17 +8,23 @@ config:
         rules_directory: /var/loki/rules
   schema_config:
     configs:
-    - from: '2024-04-01'
-      store: tsdb
-      object_store: filesystem
-      schema: v13
-      index:
-        prefix: index_
-        period: 24h
+      - from: "2024-04-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
   storage_config:
     tsdb_shipper:
       active_index_directory: /var/loki/tsdb-index
       cache_location: /var/loki/tsdb-cache
-lokiCanary:
-  tenant:
-    name: self-monitoring
+deploymentMode: SingleBinary
+singleBinary:
+  replicas: 1
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0

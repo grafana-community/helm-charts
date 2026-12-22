@@ -1,20 +1,60 @@
 global:
   extraVolumes:
-  - name: ca-bundle
-    configMap:
-      name: kube-root-ca.crt
-      items:
-      - key: ca.crt
-        path: ca.crt
+    - name: ca-bundle
+      configMap:
+        name: kube-root-ca.crt
+        items:
+          - key: ca.crt
+            path: ca.crt
 deploymentMode: Distributed
 nameOverride: '{{ $.Release.Name }}'
 test:
   enabled: true
+config:
+  auth_enabled: true
+  common:
+    replication_factor: 1
+  server:
+    log_level: warn
+  schema_config:
+    configs:
+      # Write new data to external S3
+      - from: "2026-06-23"  # Adjust this date as needed based on your retention period. Should be in the near future
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  storage_config:
+    use_thanos_objstore: true
+    object_store:
+      s3:
+        endpoint: "rustfs.{{ $.Release.Namespace }}.svc.cluster.local.:9000"
+        insecure: true
+        bucket_name: chunks
+        access_key_id: rustfsadmin
+        secret_access_key: rustfsadmin
+        bucket_lookup_type: path
+  ruler:
+    wal:
+      dir: "/var/loki/ruler-wal"
+    storage:
+      type: local
+      local:
+        directory: /var/loki/rules
 loki:
+  tenants:
+    - name: "self-monitoring"
+      password: "self-monitoring"
+    - name: "test-user-1"
+      password: "test-password-1"
+    - name: "test-user-2"
+      passwordHash: "$2y$10$7O40CaY1yz7fu9O24k2/u.ct/wELYHRBsn25v/7AyuQ8E8hrLqpva"
   dnsConfig:
     options:
-    - name: ndots
-      value: '3'
+      - name: ndots
+        value: "3"
 ingester:
   replicas: 2
   affinity: null
@@ -26,39 +66,39 @@ ingester:
       extraAffinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchExpressions:
-              - key: name
-                operator: In
-                values:
-                - '{{ include "loki.prefixIngesterName" . }}ingester-zone-a'
-            topologyKey: kubernetes.io/hostname
+            - labelSelector:
+                matchExpressions:
+                  - key: name
+                    operator: In
+                    values:
+                      - '{{ include "loki.prefixIngesterName" . }}ingester-zone-a'
+              topologyKey: kubernetes.io/hostname
     zoneB:
       extraAffinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchExpressions:
-              - key: name
-                operator: In
-                values:
-                - '{{ include "loki.prefixIngesterName" . }}ingester-zone-b'
-            topologyKey: kubernetes.io/hostname
+            - labelSelector:
+                matchExpressions:
+                  - key: name
+                    operator: In
+                    values:
+                      - '{{ include "loki.prefixIngesterName" . }}ingester-zone-b'
+              topologyKey: kubernetes.io/hostname
     zoneC:
       extraAffinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchExpressions:
-              - key: name
-                operator: In
-                values:
-                - '{{ include "loki.prefixIngesterName" . }}ingester-zone-c'
-            topologyKey: kubernetes.io/hostname
+            - labelSelector:
+                matchExpressions:
+                  - key: name
+                    operator: In
+                    values:
+                      - '{{ include "loki.prefixIngesterName" . }}ingester-zone-c'
+              topologyKey: kubernetes.io/hostname
   dnsConfig:
     options:
-    - name: ndots
-      value: '4'
+      - name: ndots
+        value: "4"
 sidecar:
   rules:
     enabled: true
@@ -75,9 +115,8 @@ ruler:
   sidecar: true
   directories:
     fake:
-      alerts.yaml: 'groups: {}
-
-        '
+      alerts.yaml: |
+        groups: {}
 rulerQuerier:
   replicas: 1
   affinity: null
@@ -145,12 +184,9 @@ lokiCanary:
   enabled: true
   kind: Deployment
   tenant:
-    name: self-monitoring
-  basicAuth:
-    username: self-monitoring
-    password: self-monitoring
+    password: "self-monitoring"
 chunksCache:
-  suffix: l1
+  suffix: "l1"
   enabled: true
   allocatedMemory: 128
   persistence:
@@ -179,13 +215,6 @@ gateway:
     enabled: true
   metrics:
     enabled: true
-  tenants:
-  - name: self-monitoring
-    password: self-monitoring
-  - name: test-user-1
-    password: test-password-1
-  - name: test-user-2
-    passwordHash: $2y$10$7O40CaY1yz7fu9O24k2/u.ct/wELYHRBsn25v/7AyuQ8E8hrLqpva
 monitoring:
   serviceMonitor:
     enabled: true
@@ -204,109 +233,72 @@ monitoring:
   additionalPrometheusRules:
     additional-rules:
       groups:
-      - name: additional-rules
-        rules:
-        - alert: HighRequestLatency
-          expr: job:request_latency_seconds:mean5m{job="myjob"} > 0.5
-          for: 10m
-          labels:
-            severity: page
-          annotations:
-            summary: High request latency
-            description: Request latency is above 0.5s for more than 10 minutes
+        - name: "additional-rules"
+          rules:
+            - alert: HighRequestLatency
+              expr: 'job:request_latency_seconds:mean5m{job="myjob"} > 0.5'
+              for: 10m
+              labels:
+                severity: page
+              annotations:
+                summary: "High request latency"
+                description: "Request latency is above 0.5s for more than 10 minutes"
+
 extraObjects:
-- apiVersion: v1
-  kind: Service
-  metadata:
-    name: rustfs
-  spec:
-    selector:
-      app: rustfs
-    ports:
-    - name: http
-      port: 9000
-      targetPort: 9000
-- apiVersion: apps/v1
-  kind: Deployment
-  metadata:
-    name: rustfs
-  spec:
-    replicas: 1
-    selector:
-      matchLabels:
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: rustfs
+    spec:
+      selector:
         app: rustfs
-    template:
-      metadata:
-        labels:
+      ports:
+        - name: http
+          port: 9000
+          targetPort: 9000
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: rustfs
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
           app: rustfs
-      spec:
-        containers:
-        - name: rustfs
-          image: rustfs/rustfs:1.0.0-beta.8
-          ports:
-          - containerPort: 9000
-            name: http
-          env:
-          - name: RUSTFS_ACCESS_KEY
-            value: rustfsadmin
-          - name: RUSTFS_SECRET_KEY
-            value: rustfsadmin
-          volumeMounts:
-          - name: data
-            mountPath: /data
-          readinessProbe:
-            httpGet:
-              path: /health
-              port: http
-            periodSeconds: 10
-          startupProbe:
-            exec:
-              command:
-              - mkdir
-              - -p
-              - /data/chunks/
-            initialDelaySeconds: 1
-            periodSeconds: 1
-            failureThreshold: 10
-        volumes:
-        - name: data
-          emptyDir: {}
-config:
-  auth_enabled: true
-  common:
-    replication_factor: 1
-    storage:
-      s3:
-        bucketnames: chunks
-  schema_config:
-    configs:
-    - from: '2026-06-23'
-      store: tsdb
-      object_store: s3
-      schema: v13
-      index:
-        prefix: index_
-        period: 24h
-  ruler:
-    storage:
-      type: local
-      local:
-        directory: /var/loki/rules
-    wal:
-      dir: /var/loki/ruler-wal
-    evaluation:
-      mode: remote
-      query_frontend:
-        address: dns:///{{ include "loki.rulerQueryFrontendAddress" . }}
-  server:
-    log_level: warn
-  storage_config:
-    use_thanos_objstore: true
-    object_store:
-      s3:
-        endpoint: rustfs.{{ $.Release.Namespace }}.svc.cluster.local.:9000
-        insecure: true
-        bucket_name: chunks
-        access_key_id: rustfsadmin
-        secret_access_key: rustfsadmin
-        bucket_lookup_type: path
+      template:
+        metadata:
+          labels:
+            app: rustfs
+        spec:
+          containers:
+            - name: rustfs
+              image: rustfs/rustfs:1.0.0-beta.8
+              ports:
+                - containerPort: 9000
+                  name: http
+              env:
+                - name: RUSTFS_ACCESS_KEY
+                  value: "rustfsadmin"
+                - name: RUSTFS_SECRET_KEY
+                  value: "rustfsadmin"
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+              readinessProbe:
+                httpGet:
+                  path: /health
+                  port: http
+                periodSeconds: 10
+              # Create a bucket on startup
+              startupProbe:
+                exec:
+                  command:
+                    - mkdir
+                    - -p
+                    - /data/chunks/
+                initialDelaySeconds: 1
+                periodSeconds: 1
+                failureThreshold: 10
+          volumes:
+            - name: data
+              emptyDir: {}

@@ -9,36 +9,9 @@ set:
   deploymentMode: Distributed
 
 tests:
-  - it: omits -tenant-id by default (chart default empty string) regardless of auth_enabled
+  - it: projects a Kubernetes ServiceAccount token and passes its file to the patched canary
     set:
       config.auth_enabled: true
-    asserts:
-      - notContains:
-          path: spec.template.spec.containers[0].args
-          content: -tenant-id=self-monitoring
-        template: loki-canary/daemonset.yaml
-      - notContains:
-          path: spec.template.spec.containers[0].args
-          content: -tenant-id=
-        template: loki-canary/daemonset.yaml
-
-  - it: omits -tenant-id when tenant.name is null even with bearer token enabled
-    set:
-      lokiCanary.tenant.name: null
-      lokiCanary.tenant.bearerToken.enabled: true
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: -bearer-token-file=/var/run/secrets/loki-canary/bearer-token/token
-        template: loki-canary/daemonset.yaml
-      - notContains:
-          path: spec.template.spec.containers[0].args
-          content: -tenant-id=self-monitoring
-        template: loki-canary/daemonset.yaml
-
-  - it: projects a Kubernetes ServiceAccount token and emits explicit -tenant-id
-    set:
-      lokiCanary.tenant.name: self-monitoring
       lokiCanary.tenant.bearerToken.enabled: true
     asserts:
       - contains:
@@ -74,7 +47,7 @@ tests:
 
   - it: renders a configured projected token audience as a Helm template
     set:
-      lokiCanary.tenant.name: self-monitoring
+      config.auth_enabled: true
       lokiCanary.tenant.bearerToken.enabled: true
       lokiCanary.tenant.bearerToken.audience: '{{ .Release.Name }}.{{ include "loki.namespace" . }}'
     asserts:
@@ -89,32 +62,3 @@ tests:
                     audience: RELEASE-NAME.NAMESPACE
                     expirationSeconds: 3600
         template: loki-canary/daemonset.yaml
-
-  - it: emits -user and -pass when both basicAuth fields are set without bearer token
-    set:
-      lokiCanary.tenant.name: self-monitoring
-      lokiCanary.basicAuth.username: canary-user
-      lokiCanary.basicAuth.password: canary-pass
-    asserts:
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: -tenant-id=self-monitoring
-        template: loki-canary/daemonset.yaml
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: -user=canary-user
-        template: loki-canary/daemonset.yaml
-      - contains:
-          path: spec.template.spec.containers[0].args
-          content: -pass=canary-pass
-        template: loki-canary/daemonset.yaml
-
-  - it: rejects combining basicAuth with bearer token authentication
-    template: loki-canary/daemonset.yaml
-    set:
-      lokiCanary.tenant.bearerToken.enabled: true
-      lokiCanary.basicAuth.username: canary-user
-      lokiCanary.basicAuth.password: canary-pass
-    asserts:
-      - failedTemplate:
-          errorMessage: "lokiCanary.basicAuth cannot be combined with lokiCanary.tenant.bearerToken.enabled"

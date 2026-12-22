@@ -2,7 +2,8 @@
 {{- if $route.enabled -}}
 {{- $routeName := ternary (include "loki.fullname" $) (printf "%s-%s" (include "loki.fullname" $) $name) (eq $name "main") -}}
 {{- $kind := $route.kind | default "HTTPRoute" -}}
-{{- $rules := include "loki.route.rules" (dict "ctx" $ "paths" $route.paths "port" $route.backendPort "kind" $kind) -}}
+{{- $port := $route.backendPort | default (ternary (dig "server" "grpc_listen_port" 9095 $.Values.config) (dig "server" "http_listen_port" 3100 $.Values.config) (eq $kind "GRPCRoute")) -}}
+{{- $rules := include "loki.route.rules" (dict "ctx" $ "paths" $route.paths "port" $port) -}}
 {{- include "loki.route" (dict "ctx" $ "route" $route "name" $routeName "rules" $rules) }}
 {{- end -}}
 {{- end -}}
