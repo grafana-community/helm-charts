@@ -31,16 +31,6 @@ config:
         index:
           prefix: index_
           period: 24h
-  ruler:
-    storage:
-      type: s3
-      s3:
-        bucketnames: ruler
-        endpoint: rustfs:9000
-        access_key_id: rustfsadmin
-        secret_access_key: rustfsadmin
-        s3forcepathstyle: true
-        insecure: true
 
 read:
   replicas: 1
@@ -104,7 +94,6 @@ extraObjects:
                     - mkdir
                     - -p
                     - /data/chunks/
-                    - /data/ruler/
                     - /data/admin/
                 initialDelaySeconds: 1
                 periodSeconds: 1

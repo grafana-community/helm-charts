@@ -22,14 +22,6 @@ config:
         index:
           prefix: loki_index_
           period: 24h
-  ruler:
-    storage:
-      type: s3
-      s3:
-        bucketnames: FIXME
-        endpoint: FIXME
-        access_key_id: FIXME
-        secret_access_key: FIXME
   ingester:
     chunk_encoding: snappy
   tracing:

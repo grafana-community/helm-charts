@@ -61,8 +61,3 @@ ruler:
         mode: remote
         query_frontend:
           address: 'dns:///{{ include "loki.rulerQueryFrontendAddress" . }}'
-      storage:
-        type: s3
-        s3:
-          bucketnames: loki-ruler
-          region: us-east-1

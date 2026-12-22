@@ -240,6 +240,11 @@ config:
   common:
     path_prefix: /var/loki
     compactor_grpc_address: '{{ include "loki.compactorAddress" . }}'
+  ruler:
+    storage:
+      type: local
+      local:
+        directory: '{{ .Values.sidecar.rules.folder }}'
   runtime_config:
     file: /etc/loki/runtime-config/runtime-config.yaml
 
