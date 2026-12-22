@@ -626,7 +626,7 @@ http {
   {{- if .Values.gateway.nginxConfig.resolver }}
   resolver {{ .Values.gateway.nginxConfig.resolver }};
   {{- else }}
-  resolver {{ .Values.global.dnsService }}.{{ .Values.global.dnsNamespace }}.svc.{{ .Values.global.clusterDomain }}.;
+  resolver {{ .Values.global.dnsService }}.{{ .Values.global.dnsNamespace }}.svc.{{ .Values.global.clusterDomain }};
   {{- end }}
 
   {{- with .Values.gateway.nginxConfig.httpSnippet }}
