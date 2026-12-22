@@ -233,13 +233,46 @@ config:
   server:
     http_listen_port: 3100
     grpc_listen_port: 9095
+    graceful_shutdown_timeout: 5s
+    grpc_server_max_recv_msg_size: 104857600
+    grpc_server_max_send_msg_size: 104857600
+    grpc_server_max_concurrent_streams: 1000
+    grpc_server_min_time_between_pings: '10s'
+    grpc_server_ping_without_stream_allowed: true
+    http_server_idle_timeout: 30s
+    http_server_read_timeout: 10m0s
+    http_server_write_timeout: 10m0s
   memberlist:
     bind_port: 7946
+    abort_if_cluster_join_fails: true
+    max_join_retries: 10
+    min_join_backoff: 1s
+    max_join_backoff: 1m
+    rejoin_interval: 90s
     join_members:
       - '{{ include "loki.memberlist" . }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
   common:
     path_prefix: /var/loki
     compactor_grpc_address: '{{ include "loki.compactorAddress" . }}'
+  limits_config:
+    query_timeout: 300s
+    split_queries_by_interval: 15m
+    max_cache_freshness_per_query: 10m
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    volume_enabled: true
+  frontend:
+    scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
+    tail_proxy_url: '{{ include "loki.querierAddress" . }}'
+  frontend_worker:
+    scheduler_address: '{{ include "loki.querySchedulerAddress" . }}'
+  storage_config:
+    boltdb_shipper:
+      index_gateway_client:
+        server_address: '{{ include "loki.indexGatewayAddress" . }}'
+    tsdb_shipper:
+      index_gateway_client:
+        server_address: '{{ include "loki.indexGatewayAddress" . }}'
   ruler:
     storage:
       type: local
