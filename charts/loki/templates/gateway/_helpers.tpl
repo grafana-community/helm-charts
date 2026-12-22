@@ -44,20 +44,15 @@ priorityClassName: {{ $pcn }}
 {{- $target := .target -}}
 {{- $namespace := include "loki.namespace" $ctx -}}
 {{- $schema := $ctx.Values.gateway.nginxConfig.schema -}}
-{{- $roleId := $target -}}
 {{- $host := include "loki.resourceName" (dict "ctx" $ctx "component" $target) -}}
 {{- if eq (include "loki.deployment.isMonolithic" $ctx) "true" -}}
-  {{- $roleId = "single-binary" -}}
   {{- $host = include "loki.fullname" $ctx -}}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
   {{- if eq $target "distributor" -}}
-    {{- $roleId = "write" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "write") -}}
   {{- else if has $target (list "query-frontend" "querier") -}}
-    {{- $roleId = "read" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
   {{- else -}}
-    {{- $roleId = "backend" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
   {{- end -}}
 {{- end -}}

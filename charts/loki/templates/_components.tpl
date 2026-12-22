@@ -96,15 +96,23 @@ roles:
 {{- toYaml (dict "roles" $active) -}}
 {{- end -}}
 
-{{/* Derive ,ui target directly from config.ui.enabled (or component override) on eligible roles. */}}
+{{/* Derive ,ui target from effective ui.enabled (config, extraConfig, component.config, component.extraConfig) on eligible roles. */}}
 {{- define "loki.components.executableTarget" -}}
 {{- $ctx := .ctx -}}
 {{- $desc := .descriptor -}}
 {{- if not $desc -}}{{- $desc = include "loki.components.descriptor" .roleId | fromYaml -}}{{- end -}}
-{{- $comp := index $ctx.Values $desc.valuesKey | default dict -}}
-{{- $uiEnabled := dig "ui" "enabled" false ($ctx.Values.config | default dict) -}}
-{{- if and (kindIs "map" $comp.config) (hasKey $comp.config "ui") (kindIs "map" $comp.config.ui) (hasKey $comp.config.ui "enabled") -}}
-  {{- $uiEnabled = $comp.config.ui.enabled -}}
+{{- $uiEnabled := false -}}
+{{- if $desc.uiEligible -}}
+  {{- $rendered := .rendered -}}
+  {{- if and $rendered (eq ($rendered.source | default "") "generated") $rendered.fileBytes -}}
+    {{- $uiEnabled = dig "ui" "enabled" false (fromYaml $rendered.fileBytes) -}}
+  {{- else -}}
+    {{- $comp := index $ctx.Values $desc.valuesKey | default dict -}}
+    {{- $uiEnabled = dig "ui" "enabled" false ($ctx.Values.config | default dict) -}}
+    {{- if and (kindIs "map" $comp.config) (hasKey $comp.config "ui") (kindIs "map" $comp.config.ui) (hasKey $comp.config.ui "enabled") -}}
+      {{- $uiEnabled = $comp.config.ui.enabled -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 {{- if and $desc.uiEligible $uiEnabled -}}
   {{- printf "%s,ui" $desc.target -}}

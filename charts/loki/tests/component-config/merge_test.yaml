@@ -87,6 +87,28 @@ tests:
           path: data.merged.memberlist.join_members
           value: []
 
+  - it: handles null values in overrides without panicking by removing the inherited key
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "server" (dict "log_level" "info" "http_listen_port" 3100) -}}
+          {{- $override := fromYaml "server:\n  log_level: null\n" -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: null-merge-result
+          data:
+            has_log_level: {{ hasKey $merged.server "log_level" | quote }}
+            port: {{ $merged.server.http_listen_port }}
+    asserts:
+      - equal:
+          path: data.has_log_level
+          value: "false"
+      - equal:
+          path: data.port
+          value: 3100
+
   - it: copies inputs so one role override never mutates shared values or sibling roles
     set:
       extraObjects:

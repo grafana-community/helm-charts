@@ -2,14 +2,6 @@
 config:
   common:
     replication_factor: 1
-    storage:
-      s3:
-        bucketnames: chunks
-        endpoint: rustfs:9000
-        access_key_id: rustfsadmin
-        secret_access_key: rustfsadmin
-        s3forcepathstyle: true
-        insecure: true
   server:
     log_level: warn
   schema_config:
@@ -22,18 +14,18 @@ config:
         index:
           prefix: index_
           period: 24h
-  ruler:
-    storage:
-      type: s3
+  storage_config:
+    use_thanos_objstore: true
+    object_store:
       s3:
-        bucketnames: ruler
-        endpoint: rustfs:9000
+        endpoint: "rustfs.{{ $.Release.Namespace }}.svc.cluster.local.:9000"
+        insecure: true
+        bucket_name: chunks
         access_key_id: rustfsadmin
         secret_access_key: rustfsadmin
-        s3forcepathstyle: true
-        insecure: true
-  storage_config:
-    use_thanos_objstore: false
+        bucket_lookup_type: path
+  querier:
+    multi_tenant_queries_enabled: true
 loki:
   tenants:
     - name: cluster1|cluster2|cluster3

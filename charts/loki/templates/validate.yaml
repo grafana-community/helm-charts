@@ -1,6 +1,6 @@
 {{- /* Observable legacy-input migration diagnostics (detected by presence, including false/0/empty). */ -}}
 {{- $legacyLokiKeys := dict
-  "config" "Move your native Loki configuration into top-level `config` (or `<role>.config`). No raw string config source remains."
+  "config" "Move your native Loki configuration into top-level `config` / `extraConfig` (or `<role>.config` / `<role>.extraConfig`)."
   "structuredConfig" "Move structured configuration into top-level `config` (or `<role>.config`)."
   "analytics" "Move `loki.analytics` to `config.analytics`."
   "auth_enabled" "Move `loki.auth_enabled` to `config.auth_enabled`."

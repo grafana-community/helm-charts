@@ -749,13 +749,10 @@ enableServiceLinks: {{ $ctx.Values.loki.enableServiceLinks }}
 {{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
 {{- $isMonolithic := eq (include "loki.deployment.isMonolithic" .) "true" -}}
 {{- $compactorAddress := include "loki.resourceName" (dict "ctx" . "component" "backend") -}}
-{{- $roleId := "backend" -}}
 {{- if $isMonolithic -}}
 {{- $compactorAddress = include "loki.fullname" . -}}
-{{- $roleId = "single-binary" -}}
 {{- else if $isDistributed -}}
 {{- $compactorAddress = include "loki.resourceName" (dict "ctx" . "component" "compactor") -}}
-{{- $roleId = "compactor" -}}
 {{- end -}}
 {{- printf "%s.%s.svc.%s:%s" $compactorAddress (include "loki.namespace" .) .Values.global.clusterDomain (dig "server" "grpc_listen_port" 9095 .Values.config | toString) }}
 {{- end }}

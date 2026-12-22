@@ -4,7 +4,6 @@ Pod helper
 
 {{- define "loki.podTemplate" -}}
 {{- $target := .target -}}
-{{- $lokiTarget := .lokiTarget | default (replace "single-binary" "all" $target) -}}
 {{- $ctx := .ctx -}}
 {{- $component := .component -}}
 {{- $args := .args -}}
@@ -247,7 +246,7 @@ spec:
         - -config.file=/etc/loki/config/config.yaml
         - -config.expand-env=true
         - -memberlist.advertise-addr=$(POD_IP)
-        - -target={{ include "loki.components.executableTarget" (dict "ctx" . "roleId" $target) }}
+        - -target={{ include "loki.components.executableTarget" (dict "ctx" . "roleId" $target "rendered" $renderedCfg) }}
         {{- end }}
         {{- with $args }}
         {{- toYaml . | nindent 8 }}

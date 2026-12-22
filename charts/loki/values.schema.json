@@ -5383,7 +5383,7 @@
                     "type": "object",
                     "properties": {
                         "enabled": {
-                            "description": "Enables a gateway admin user. With `gateway.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `gateway.tenants`. Without `gateway.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.",
+                            "description": "Enables a gateway admin user. With `loki.tenants`, the Loki UI under `/ui/` is only routed for this user, who may choose the tenant with the `X-Scope-OrgID` header. The admin gets `403` on every other path. Requires `gateway.basicAuth.enabled` and `loki.tenants`. Without `loki.tenants`, `/ui/` stays available to the Basic Auth user. The Loki UI has no authorization of its own; the admin can read every tenant's data and act on every Loki component.",
                             "type": "boolean"
                         },
                         "password": {
@@ -5479,7 +5479,7 @@
                             ]
                         },
                         "htpasswd": {
-                            "description": "Uses the specified users from the `gateway.tenants` list to create the htpasswd file. If `gateway.tenants` is not set, the `gateway.basicAuth.username` and matching password value are used. The value is templated using `tpl`. Override this to use a custom htpasswd, e.g. in case the default causes high CPU load. The native Envoy Basic Auth filter requires `{SHA}` password hashes; NGINX supports the existing bcrypt hashes. Envoy derives `{SHA}` hashes from plaintext password inputs.",
+                            "description": "Uses the specified users from the `loki.tenants` list to create the htpasswd file. If `loki.tenants` is not set, the `gateway.basicAuth.username` and matching password value are used. The value is templated using `tpl`. Override this to use a custom htpasswd, e.g. in case the default causes high CPU load. The native Envoy Basic Auth filter requires `{SHA}` password hashes; NGINX supports the existing bcrypt hashes. Envoy derives `{SHA}` hashes from plaintext password inputs.",
                             "type": "string"
                         },
                         "password": {
@@ -5490,7 +5490,7 @@
                             ]
                         },
                         "passwordHash": {
-                            "description": "The `{SHA}` password hash for the Envoy gateway when `gateway.tenants` is empty. This takes precedence over `password`. Generate it with `printf %s 'password' | openssl dgst -sha1 -binary | openssl base64 -A` and prefix the result with `{SHA}`.",
+                            "description": "The `{SHA}` password hash for the Envoy gateway when `loki.tenants` is empty. This takes precedence over `password`. Generate it with `printf %s 'password' | openssl dgst -sha1 -binary | openssl base64 -A` and prefix the result with `{SHA}`.",
                             "type": [
                                 "string",
                                 "null"
