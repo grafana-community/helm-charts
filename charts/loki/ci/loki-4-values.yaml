@@ -25,11 +25,6 @@ config:
         secret_access_key: rustfsadmin
         bucket_lookup_type: path
         insecure: true
-  ruler:
-    storage:
-      type: local
-      local:
-        directory: /var/loki/rules
 
 deploymentMode: Monolithic
 singleBinary:

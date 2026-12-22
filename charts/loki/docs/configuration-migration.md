@@ -25,7 +25,7 @@ Chart `23.0.0` replaces the legacy templated/builder configuration pipeline with
 | External `loki.configObjectName` | `existingConfig: { kind, name, key }` (global or per component). |
 | `loki.ui` | Native `config.ui.enabled` (also appends `,ui` to `-target=` on eligible workloads) and gateway proxy `gateway.ui.enabled`. |
 | `loki.logline` | Native `config.logline` (or `<component>.config.logline`, Loki 4.0+ only). |
-| `chunksCache.*` / `resultsCache.*` Loki client keys (`addresses`, `batchSize`, `parallelism`, `timeout`, `defaultValidity`, `writeback*`, `l2ChunkCacheHandoff`) | Configure memcached clients natively in `config.chunk_store_config` and `config.query_range.results_cache`. Both caches now default to `enabled: false`. |
+| `chunksCache.*` / `resultsCache.*` Loki client keys (`addresses`, `batchSize`, `parallelism`, `timeout`, `defaultValidity`, `writeback*`, `l2ChunkCacheHandoff`) | When caches are enabled, the chart auto-wires `memcached_client.addresses`; configure all other memcached client settings natively in `config.chunk_store_config` and `config.query_range.results_cache` (any `addresses` set in `config` wins). Both caches now default to `enabled: false`. |
 | `migrate.fromDistributed.*` | Explicit complete `config.memberlist.join_members` list. |
 | `tableManager.retention_deletes_enabled`, `tableManager.retention_period` | Native `config.table_manager.retention_deletes_enabled` and `config.table_manager.retention_period`. |
 
