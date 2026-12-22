@@ -22,7 +22,7 @@ tests:
           pattern: "Loki has been deployed as a single binary\\."
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local:3100/loki/api/v1/push"
+          pattern: "http://RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local\\.:3100/loki/api/v1/push"
         template: NOTES.txt
       - matchRegexRaw:
           pattern: "kubectl port-forward --namespace NAMESPACE svc/RELEASE-NAME-loki 3100:3100"
@@ -48,10 +48,10 @@ tests:
           pattern: "\\* compactor"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://.*loki-write\\.NAMESPACE\\.svc\\.cluster\\.local:3100/loki/api/v1/push"
+          pattern: "http://.*loki-write\\.NAMESPACE\\.svc\\.cluster\\.local\\.:3100/loki/api/v1/push"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://.*loki-read\\.NAMESPACE\\.svc\\.cluster\\.local:3100/"
+          pattern: "http://.*loki-read\\.NAMESPACE\\.svc\\.cluster\\.local\\.:3100/"
         template: NOTES.txt
 
   - it: renders distributed component list when gateway is enabled
@@ -75,7 +75,7 @@ tests:
           pattern: "\\* read"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local/loki/api/v1/push"
+          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local\\./loki/api/v1/push"
         template: NOTES.txt
 
   - it: renders gateway-specific instructions when gateway is enabled
@@ -87,13 +87,13 @@ tests:
           pattern: "Loki has been configured with a gateway \\(nginx\\)"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local/loki/api/v1/push"
+          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local\\./loki/api/v1/push"
         template: NOTES.txt
       - matchRegexRaw:
           pattern: "kubectl port-forward --namespace NAMESPACE svc/RELEASE-NAME-loki-gateway 3100:80"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local/"
+          pattern: "http://RELEASE-NAME-loki-gateway\\.NAMESPACE\\.svc\\.cluster\\.local\\./"
         template: NOTES.txt
       - notMatchRegexRaw:
           pattern: "\\* gateway"
@@ -153,10 +153,10 @@ tests:
           pattern: "\\* gateway"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://.*loki-distributor\\.NAMESPACE\\.svc\\.cluster\\.local:3100/loki/api/v1/push"
+          pattern: "http://.*loki-distributor\\.NAMESPACE\\.svc\\.cluster\\.local\\.:3100/loki/api/v1/push"
         template: NOTES.txt
       - matchRegexRaw:
-          pattern: "http://.*loki-query-frontend\\.NAMESPACE\\.svc\\.cluster\\.local:3100/"
+          pattern: "http://.*loki-query-frontend\\.NAMESPACE\\.svc\\.cluster\\.local\\.:3100/"
         template: NOTES.txt
       - notMatchRegexRaw:
           pattern: "\\* ruler querier"

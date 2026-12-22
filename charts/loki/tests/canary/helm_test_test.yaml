@@ -36,7 +36,7 @@ tests:
           path: spec.containers[0].env
           content:
             name: CANARY_SERVICE_ADDRESS
-            value: http://loki-canary.logging.svc.cluster.local:3500/metrics
+            value: http://loki-canary.logging.svc.cluster.local.:3500/metrics
         template: tests/test-canary.yaml
 
   - it: should follow fullnameOverride and clusterDomain in the canary address
