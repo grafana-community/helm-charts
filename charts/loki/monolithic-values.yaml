@@ -61,10 +61,6 @@ singleBinary:
     - name: GOMEMLIMIT
       value: 3750MiB
 
-chunksCache:
-  # default is 500MB, with limited memory keep this smaller
-  writebackSizeLimit: 10MB
-
 # Zero out replica counts of other deployment modes
 backend:
   replicas: 0

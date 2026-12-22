@@ -376,6 +376,8 @@ tests:
 
   - it: should render initContainers and extraContainers for cache components
     set:
+      resultsCache.enabled: true
+      chunksCache.enabled: true
       resultsCache.initContainers:
         - name: init-results-cache
           image: busybox:1.36

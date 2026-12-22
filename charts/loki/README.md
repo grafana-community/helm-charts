@@ -158,6 +158,27 @@ distributor:
       log_level: debug
 ```
 
+### Memcached caches (`chunksCache` and `resultsCache`)
+
+`chunksCache` and `resultsCache` are disabled by default (`enabled: false`) and only configure the memcached workloads. When enabled, wire Loki's cache clients directly in `config` (`chunk_store_config.chunk_cache_config` and `query_range.results_cache`):
+
+```yaml
+chunksCache:
+  enabled: true
+resultsCache:
+  enabled: true
+config:
+  chunk_store_config:
+    chunk_cache_config:
+      memcached_client:
+        addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" . "component" "chunks-cache") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
+  query_range:
+    results_cache:
+      cache:
+        memcached_client:
+          addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" . "component" "results-cache") }}.{{ include "loki.namespace" . }}.svc.{{ .Values.global.clusterDomain }}'
+```
+
 ### External configuration
 
 Set global `existingConfig` or per-role `<component>.existingConfig` (`kind`, `name`, `key`) to mount a separately managed ConfigMap or Secret instead of generating one. A `null` component `existingConfig` inherits the global reference. External roles use fixed standard ports (`3100`, `9095`, `7946`), project only `key` to `/etc/loki/config/config.yaml`, emit no synthetic `checksum/config`, and cannot set a non-empty `<component>.config`.

@@ -2169,10 +2169,6 @@
         "chunksCache": {
             "type": "object",
             "properties": {
-                "addresses": {
-                    "description": "Comma separated addresses list in DNS Service Discovery format",
-                    "type": "string"
-                },
                 "affinity": {
                     "description": "Affinity for chunks-cache pods",
                     "type": [
@@ -2196,17 +2192,9 @@
                         "type": "string"
                     }
                 },
-                "batchSize": {
-                    "description": "Batchsize for sending and receiving chunks from chunks cache",
-                    "type": "integer"
-                },
                 "connectionLimit": {
                     "description": "Maximum number of connections allowed",
                     "type": "integer"
-                },
-                "defaultValidity": {
-                    "description": "Specify how long cached chunks should be stored in the chunks-cache before being expired",
-                    "type": "string"
                 },
                 "dnsConfig": {
                     "description": "DNSConfig for chunks-cache",
@@ -2255,10 +2243,6 @@
                     "description": "l2 memcache configuration",
                     "type": "object",
                     "properties": {
-                        "addresses": {
-                            "description": "Comma separated addresses list in DNS Service Discovery format",
-                            "type": "string"
-                        },
                         "affinity": {
                             "description": "Affinity for chunks-cache-l2 pods",
                             "type": "object",
@@ -2279,17 +2263,9 @@
                                 "type": "string"
                             }
                         },
-                        "batchSize": {
-                            "description": "Batchsize for sending and receiving chunks from chunks cache",
-                            "type": "integer"
-                        },
                         "connectionLimit": {
                             "description": "Maximum number of connections allowed",
                             "type": "integer"
-                        },
-                        "defaultValidity": {
-                            "description": "Specify how long cached chunks should be stored in the chunks-cache-l2 before being expired",
-                            "type": "string"
                         },
                         "dnsConfig": {
                             "description": "DNSConfig for chunks-cache-l2",
@@ -2334,10 +2310,6 @@
                             "description": "Extra init containers for chunks-cache-l2 pods",
                             "type": "array"
                         },
-                        "l2ChunkCacheHandoff": {
-                            "description": "The age of chunks should be transferred from l1 cache to l2 4 days",
-                            "type": "string"
-                        },
                         "maxItemMemory": {
                             "description": "Maximum item memory for chunks-cache-l2 (in MB).",
                             "type": "integer"
@@ -2355,10 +2327,6 @@
                             "description": "Node selector for chunks-cach-l2 pods",
                             "type": "object",
                             "additionalProperties": true
-                        },
-                        "parallelism": {
-                            "description": "Parallel threads for sending and receiving chunks from chunks cache",
-                            "type": "integer"
                         },
                         "persistence": {
                             "description": "Persistence settings for the chunks-cache-l2",
@@ -2494,10 +2462,6 @@
                             "description": "Grace period to allow the chunks-cache-l2 to shutdown before it is killed",
                             "type": "integer"
                         },
-                        "timeout": {
-                            "description": "Memcached operation timeout",
-                            "type": "string"
-                        },
                         "tolerations": {
                             "description": "Tolerations for chunks-cache-l2 pods",
                             "type": "array"
@@ -2508,18 +2472,6 @@
                             "items": {
                                 "type": "object"
                             }
-                        },
-                        "writebackBuffer": {
-                            "description": "Max number of objects to use for cache write back",
-                            "type": "integer"
-                        },
-                        "writebackParallelism": {
-                            "description": "Number of parallel threads for cache write back",
-                            "type": "integer"
-                        },
-                        "writebackSizeLimit": {
-                            "description": "Max memory to use for cache write back",
-                            "type": "string"
                         }
                     }
                 },
@@ -2540,10 +2492,6 @@
                     "description": "Node selector for chunks-cache pods",
                     "type": "object",
                     "additionalProperties": true
-                },
-                "parallelism": {
-                    "description": "Parallel threads for sending and receiving chunks from chunks cache",
-                    "type": "integer"
                 },
                 "persistence": {
                     "description": "Persistence settings for the chunks-cache",
@@ -2702,10 +2650,6 @@
                     "description": "Grace period to allow the chunks-cache to shutdown before it is killed",
                     "type": "integer"
                 },
-                "timeout": {
-                    "description": "Memcached operation timeout",
-                    "type": "string"
-                },
                 "tolerations": {
                     "description": "Tolerations for chunks-cache pods",
                     "type": "array"
@@ -2716,18 +2660,6 @@
                     "items": {
                         "type": "object"
                     }
-                },
-                "writebackBuffer": {
-                    "description": "Max number of objects to use for cache write back",
-                    "type": "integer"
-                },
-                "writebackParallelism": {
-                    "description": "Number of parallel threads for cache write back",
-                    "type": "integer"
-                },
-                "writebackSizeLimit": {
-                    "description": "Max memory to use for cache write back",
-                    "type": "string"
                 }
             }
         },
@@ -13508,10 +13440,6 @@
         "resultsCache": {
             "type": "object",
             "properties": {
-                "addresses": {
-                    "description": "Comma separated addresses list in DNS Service Discovery format",
-                    "type": "string"
-                },
                 "affinity": {
                     "description": "Affinity for results-cache pods",
                     "type": [
@@ -13538,10 +13466,6 @@
                 "connectionLimit": {
                     "description": "Maximum number of connections allowed",
                     "type": "integer"
-                },
-                "defaultValidity": {
-                    "description": "Specify how long cached results should be stored in the results-cache before being expired",
-                    "type": "string"
                 },
                 "dnsConfig": {
                     "description": "DNSConfig for results-cache",
@@ -13758,10 +13682,6 @@
                     "description": "Grace period to allow the results-cache to shutdown before it is killed",
                     "type": "integer"
                 },
-                "timeout": {
-                    "description": "Memcached operation timeout",
-                    "type": "string"
-                },
                 "tolerations": {
                     "description": "Tolerations for results-cache pods",
                     "type": "array"
@@ -13772,18 +13692,6 @@
                     "items": {
                         "type": "object"
                     }
-                },
-                "writebackBuffer": {
-                    "description": "Max number of objects to use for cache write back",
-                    "type": "integer"
-                },
-                "writebackParallelism": {
-                    "description": "Number of parallel threads for cache write back",
-                    "type": "integer"
-                },
-                "writebackSizeLimit": {
-                    "description": "Max memory to use for cache write back",
-                    "type": "string"
                 }
             }
         },

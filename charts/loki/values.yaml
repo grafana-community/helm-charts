@@ -8458,13 +8458,7 @@ memcachedExporter:
 
 resultsCache:
   # -- Specifies whether memcached based results-cache should be enabled
-  enabled: true
-  # -- Comma separated addresses list in DNS Service Discovery format
-  addresses: dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" $ "component" "results-cache") }}.{{ include "loki.namespace" $ }}.svc.{{ .Values.global.clusterDomain }}
-  # -- Specify how long cached results should be stored in the results-cache before being expired
-  defaultValidity: 12h
-  # -- Memcached operation timeout
-  timeout: 500ms
+  enabled: false
   # -- Total number of results-cache replicas
   replicas: 1
   # -- Port of the results-cache service
@@ -8477,12 +8471,6 @@ resultsCache:
   maxItemMemory: 5
   # -- Maximum number of connections allowed
   connectionLimit: 16384
-  # -- Max memory to use for cache write back
-  writebackSizeLimit: 500MB
-  # -- Max number of objects to use for cache write back
-  writebackBuffer: 500000
-  # -- Number of parallel threads for cache write back
-  writebackParallelism: 1
   # -- Extra init containers for results-cache pods
   initContainers: []
   # @schema additionalProperties:{"type":"string"}
@@ -8616,17 +8604,7 @@ chunksCache:
   # -- Append to the name of the resources to make names different for l1 and l2
   suffix: ""
   # -- Specifies whether memcached based chunks-cache should be enabled
-  enabled: true
-  # -- Comma separated addresses list in DNS Service Discovery format
-  addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" $ "component" "chunks-cache" "suffix" $.Values.chunksCache.suffix ) }}.{{ include "loki.namespace" $ }}.svc.{{ .Values.global.clusterDomain }}'
-  # -- Batchsize for sending and receiving chunks from chunks cache
-  batchSize: 4
-  # -- Parallel threads for sending and receiving chunks from chunks cache
-  parallelism: 5
-  # -- Memcached operation timeout
-  timeout: 2000ms
-  # -- Specify how long cached chunks should be stored in the chunks-cache before being expired
-  defaultValidity: 0s
+  enabled: false
   # -- Total number of chunks-cache replicas
   replicas: 1
   # -- Port of the chunks-cache service
@@ -8639,12 +8617,6 @@ chunksCache:
   maxItemMemory: 5
   # -- Maximum number of connections allowed
   connectionLimit: 16384
-  # -- Max memory to use for cache write back
-  writebackSizeLimit: 500MB
-  # -- Max number of objects to use for cache write back
-  writebackBuffer: 500000
-  # -- Number of parallel threads for cache write back
-  writebackParallelism: 1
   # -- Extra init containers for chunks-cache pods
   initContainers: []
   # @schema additionalProperties:{"type":"string"}
@@ -8777,21 +8749,8 @@ chunksCache:
   l2:
     # -- Append to the name of the resources to make names different for l1 and l2
     suffix: "l2"
-    # -- The age of chunks should be transferred from l1 cache to l2
-    # 4 days
-    l2ChunkCacheHandoff: 345600s
     # -- Specifies whether memcached based chunks-cache-l2 should be enabled
     enabled: false
-    # -- Comma separated addresses list in DNS Service Discovery format
-    addresses: 'dnssrvnoa+_memcached-client._tcp.{{ include "loki.resourceName" (dict "ctx" $ "component" "chunks-cache" "suffix" $.Values.chunksCache.l2.suffix ) }}.{{ include "loki.namespace" $ }}.svc.{{ .Values.global.clusterDomain }}'
-    # -- Batchsize for sending and receiving chunks from chunks cache
-    batchSize: 4
-    # -- Parallel threads for sending and receiving chunks from chunks cache
-    parallelism: 5
-    # -- Memcached operation timeout
-    timeout: 2000ms
-    # -- Specify how long cached chunks should be stored in the chunks-cache-l2 before being expired
-    defaultValidity: 0s
     # -- Total number of chunks-cache-l2 replicas
     replicas: 1
     # -- Port of the chunks-cache-l2 service
@@ -8804,12 +8763,6 @@ chunksCache:
     maxItemMemory: 5
     # -- Maximum number of connections allowed
     connectionLimit: 16384
-    # -- Max memory to use for cache write back
-    writebackSizeLimit: 500MB
-    # -- Max number of objects to use for cache write back
-    writebackBuffer: 500000
-    # -- Number of parallel threads for cache write back
-    writebackParallelism: 1
     # -- Extra init containers for chunks-cache-l2 pods
     initContainers: []
     # @schema additionalProperties:{"type":"string"}

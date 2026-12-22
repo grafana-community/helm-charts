@@ -3,6 +3,7 @@ suite: ruler dedicated query path
 templates:
   - config.yaml
   - validate.yaml
+  - ruler/workload.yaml
   - ruler-querier/hpa.yaml
   - ruler-querier/pdb.yaml
   - ruler-querier/service.yaml
@@ -106,14 +107,18 @@ tests:
           pattern: '(?ms)^ruler:\n.*?^  evaluation:\n.*?^    max_jitter: 10s\n    mode: remote\n    query_frontend:\n      address: dns:///RELEASE-NAME-loki-ruler-query-frontend-headless\.NAMESPACE\.svc\.cluster\.local:9095$'
         template: config.yaml
 
-  - it: renders dedicated workloads even when native ruler.evaluation is omitted
+  - it: wires ruler workload with remote evaluation CLI flags when remoteEvaluationDedicatedQueryPath is enabled
     set:
       ruler.remoteEvaluationDedicatedQueryPath: true
     asserts:
-      - notMatchRegex:
-          path: data["config.yaml"]
-          pattern: '(?m)^\s+evaluation:$'
-        template: config.yaml
+      - template: ruler/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -ruler.evaluation.mode=remote
+      - template: ruler/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -ruler.evaluation.query-frontend.address=dns:///RELEASE-NAME-loki-ruler-query-frontend-headless.NAMESPACE.svc.cluster.local:9095
       - hasDocuments:
           count: 1
         template: ruler-querier/workload.yaml
