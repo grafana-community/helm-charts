@@ -3,6 +3,7 @@ suite: ruler dedicated query path
 templates:
   - config.yaml
   - validate.yaml
+  - ruler/workload.yaml
   - ruler-querier/hpa.yaml
   - ruler-querier/pdb.yaml
   - ruler-querier/service.yaml
@@ -19,11 +20,10 @@ templates:
   - ruler-query-scheduler/service.yaml
   - ruler-query-scheduler/serviceaccount.yaml
   - ruler-query-scheduler/workload.yaml
+values:
+  - ../../ci/fixtures/native-s3.yaml
 set:
   deploymentMode: Distributed
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should not render dedicated query path resources or remote evaluation config by default
@@ -93,22 +93,46 @@ tests:
           count: 0
         template: ruler-query-scheduler/service.yaml
 
-  - it: should configure remote evaluation in config.yaml and allow user overrides via loki.rulerConfig
+  - it: does not inject ruler.evaluation automatically and renders explicit operator-owned native ruler.evaluation
     set:
       ruler.remoteEvaluationDedicatedQueryPath: true
-      loki.rulerConfig:
-        evaluation:
-          max_jitter: 10s
+      config.ruler.evaluation:
+        mode: remote
+        max_jitter: 10s
+        query_frontend:
+          address: 'dns:///{{ include "loki.rulerQueryFrontendAddress" . }}'
     asserts:
       - matchRegex:
           path: data["config.yaml"]
           pattern: '(?ms)^ruler:\n.*?^  evaluation:\n.*?^    max_jitter: 10s\n    mode: remote\n    query_frontend:\n      address: dns:///RELEASE-NAME-loki-ruler-query-frontend-headless\.NAMESPACE\.svc\.cluster\.local:9095$'
         template: config.yaml
 
+  - it: wires ruler workload with remote evaluation CLI flags when remoteEvaluationDedicatedQueryPath is enabled
+    set:
+      ruler.remoteEvaluationDedicatedQueryPath: true
+    asserts:
+      - template: ruler/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -ruler.evaluation.mode=remote
+      - template: ruler/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -ruler.evaluation.query-frontend.address=dns:///RELEASE-NAME-loki-ruler-query-frontend-headless.NAMESPACE.svc.cluster.local:9095
+      - hasDocuments:
+          count: 1
+        template: ruler-querier/workload.yaml
+      - hasDocuments:
+          count: 1
+        template: ruler-query-frontend/workload.yaml
+      - hasDocuments:
+          count: 1
+        template: ruler-query-scheduler/workload.yaml
+
   - it: should render ruler-query-frontend, ruler-querier, and ruler-query-scheduler workloads with expected flags
     set:
       ruler.remoteEvaluationDedicatedQueryPath: true
-      loki.ui.enabled: true
+      config.ui.enabled: true
     asserts:
       - hasDocuments:
           count: 1

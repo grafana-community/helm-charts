@@ -1,0 +1,26 @@
+# Externally managed configuration example.
+# External roles use fixed standard ports (HTTP 3100, gRPC 9095, memberlist 7946)
+# and project only the selected key to /etc/loki/config/config.yaml.
+# The external owner is responsible for creating the referenced objects,
+# keeping them compliant with the chart's port/path/UI contract, and restarting
+# pods after in-place content updates (no checksum/config annotation is emitted).
+deploymentMode: Distributed
+
+# Global external reference inherited by all active roles unless overridden per component.
+existingConfig:
+  kind: Secret
+  name: loki-external-shared-config
+  key: loki.yaml
+
+distributor:
+  replicas: 2
+  # Override global external reference with a role-specific external ConfigMap.
+  existingConfig:
+    kind: ConfigMap
+    name: loki-external-distributor-config
+    key: distributor.yaml
+
+querier:
+  replicas: 2
+  # Null inherits the global existingConfig above.
+  existingConfig: null

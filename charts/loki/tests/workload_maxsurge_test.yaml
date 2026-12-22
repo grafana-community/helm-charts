@@ -6,9 +6,6 @@ templates:
   - config.yaml
   - validate.yaml
 set:
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   deploymentMode: Distributed
 tests:
   - it: should accept a percentage string for distributor.maxSurge

@@ -4,19 +4,26 @@ Pod helper
 
 {{- define "loki.podTemplate" -}}
 {{- $target := .target -}}
-{{- $lokiTarget := .lokiTarget | default (replace "single-binary" "all" $target) -}}
 {{- $ctx := .ctx -}}
 {{- $component := .component -}}
 {{- $args := .args -}}
 {{- $rolloutZoneName := .rolloutZoneName | default "" -}}
 {{- $memberlist := hasKey . "memberlist" | ternary .memberlist true -}}
 {{- with $ctx -}}
+{{- $renderedCfg := dict -}}
+{{- if ne $target "canary" -}}
+  {{- $renderedCfg = include "loki.config.render" (dict "ctx" . "roleId" $target) | fromYaml -}}
+{{- end -}}
 metadata:
   annotations:
+    {{- $podAnnotations := mergeOverwrite (dict) .Values.loki.podAnnotations .Values.defaults.podAnnotations ($component.podAnnotations | default (dict)) }}
     {{- if ne $target "canary" }}
-    {{- include "loki.config.checksum" . | nindent 4 }}
+      {{- $podAnnotations = unset $podAnnotations "checksum/config" }}
+      {{- if eq $renderedCfg.source "generated" }}
+        {{- $_ := set $podAnnotations "checksum/config" $renderedCfg.checksum }}
+      {{- end }}
     {{- end }}
-    {{- with (mergeOverwrite (dict) .Values.loki.podAnnotations .Values.defaults.podAnnotations ($component.podAnnotations | default (dict))) }}
+    {{- with $podAnnotations }}
     {{- toYaml . | nindent 4 }}
     {{- end }}
     kubectl.kubernetes.io/default-container: "{{ replace "single-binary" "loki" $target }}"
@@ -35,6 +42,9 @@ metadata:
     {{- /* labels referenced by the workload selectors (and, for zone-aware ingesters, the
     per-zone headless Services and grafana/rollout-operator) are chart-owned and must win */}}
     {{- $reserved := list "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component" }}
+    {{- if $memberlist }}
+    {{- $reserved = append $reserved "app.kubernetes.io/part-of" }}
+    {{- end }}
     {{- if $rolloutZoneName }}
     {{- $reserved = concat $reserved (list "name" "rollout-group") }}
     {{- end }}
@@ -140,7 +150,19 @@ spec:
       emptyDir: {}
     {{- if ne $target "canary" }}
     - name: config
-      {{- include "loki.configVolume" . | nindent 6 }}
+      {{- if eq $renderedCfg.reference.kind "Secret" }}
+      secret:
+        secretName: {{ $renderedCfg.reference.name | quote }}
+        items:
+          - key: {{ $renderedCfg.reference.key | quote }}
+            path: "config.yaml"
+      {{- else }}
+      configMap:
+        name: {{ $renderedCfg.reference.name | quote }}
+        items:
+          - key: {{ $renderedCfg.reference.key | quote }}
+            path: "config.yaml"
+      {{- end }}
     - name: runtime-config
       configMap:
         name: {{ template "loki.runtime.name" . }}
@@ -224,7 +246,7 @@ spec:
         - -config.file=/etc/loki/config/config.yaml
         - -config.expand-env=true
         - -memberlist.advertise-addr=$(POD_IP)
-        - -target={{ $lokiTarget }}{{- if and .Values.loki.ui.enabled (has $target (list "single-binary" "read" "query-frontend" "querier")) }},ui{{- end }}
+        - -target={{ include "loki.components.executableTarget" (dict "ctx" . "roleId" $target "rendered" $renderedCfg) }}
         {{- end }}
         {{- with $args }}
         {{- toYaml . | nindent 8 }}
@@ -239,13 +261,13 @@ spec:
           protocol: TCP
         {{- else }}
         - name: http-metrics
-          containerPort: {{ .Values.loki.server.http_listen_port }}
+          containerPort: {{ dig "server" "http_listen_port" 3100 .Values.config }}
           protocol: TCP
         - name: grpc
-          containerPort: {{ .Values.loki.server.grpc_listen_port }}
+          containerPort: {{ dig "server" "grpc_listen_port" 9095 .Values.config }}
           protocol: TCP
         - name: http-memberlist
-          containerPort: 7946
+          containerPort: {{ dig "memberlist" "bind_port" 7946 .Values.config }}
           protocol: TCP
         {{- end }}
       {{- include "loki.componentEnv" (dict "extraEnv" (concat .Values.global.extraEnv .Values.defaults.extraEnv $component.extraEnv) "resources" $component.resources "factor" .Values.defaults.goSettings.goMemLimitFactor "gogc" .Values.defaults.goSettings.gogc) | nindent 6 }}

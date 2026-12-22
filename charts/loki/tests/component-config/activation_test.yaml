@@ -1,0 +1,169 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Component configuration role activation parity
+values:
+  - ../../ci/fixtures/native-s3.yaml
+templates:
+  - config.yaml
+  - monolithic/workload.yaml
+  - read/workload.yaml
+  - write/workload.yaml
+  - backend/workload.yaml
+  - distributor/workload.yaml
+  - ingester/workload.yaml
+  - bloom-builder/workload.yaml
+  - bloom-builder/service.yaml
+  - bloom-builder/serviceaccount.yaml
+  - bloom-gateway/workload.yaml
+  - bloom-gateway/service.yaml
+  - bloom-gateway/serviceaccount.yaml
+  - bloom-planner/workload.yaml
+  - bloom-planner/service.yaml
+  - bloom-planner/serviceaccount.yaml
+  - table-manager/deployment.yaml
+  - ruler/workload.yaml
+  - ruler/service.yaml
+  - ruler/serviceaccount.yaml
+  - validate.yaml
+
+tests:
+  - it: emits Bloom workload, config, Service, and ServiceAccount at zero replicas and when bloomPlanner is disabled
+    set:
+      deploymentMode: Distributed
+      bloomBuilder.enabled: true
+      bloomBuilder.replicas: 0
+      bloomBuilder.serviceAccount.create: true
+      bloomBuilder.config.server.log_level: debug
+      bloomPlanner.enabled: false
+      bloomPlanner.replicas: 0
+      bloomGateway.enabled: true
+      bloomGateway.replicas: 0
+      bloomGateway.serviceAccount.create: true
+    asserts:
+      - template: bloom-builder/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: bloom-builder/workload.yaml
+        equal:
+          path: spec.replicas
+          value: 0
+      - template: bloom-builder/service.yaml
+        hasDocuments:
+          count: 2
+      - template: bloom-builder/serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: bloom-gateway/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: bloom-gateway/service.yaml
+        hasDocuments:
+          count: 2
+      - template: bloom-gateway/serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: bloom-planner/workload.yaml
+        hasDocuments:
+          count: 0
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-bloom-builder
+        isKind:
+          of: ConfigMap
+
+  - it: treats null enabled on default-true components as active and explicit false as inactive
+    set:
+      deploymentMode: SimpleScalable
+      read.enabled: null
+      write.enabled: false
+      write.config.server.log_level: debug
+    asserts:
+      - template: read/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: write/workload.yaml
+        hasDocuments:
+          count: 0
+      - template: config.yaml
+        hasDocuments:
+          count: 1
+      - template: config.yaml
+        equal:
+          path: metadata.name
+          value: loki
+
+  - it: activates both modes during Monolithic<->SimpleScalable transition
+    set:
+      deploymentMode: Monolithic<->SimpleScalable
+      singleBinary.config.server.log_level: debug
+      read.config.server.log_level: warn
+    asserts:
+      - template: monolithic/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: read/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-single-binary
+        isKind:
+          of: ConfigMap
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-read
+        isKind:
+          of: ConfigMap
+
+  - it: activates table-manager in any deploymentMode when enabled is true
+    set:
+      deploymentMode: Monolithic
+      tableManager.enabled: true
+      tableManager.config.table_manager.retention_deletes_enabled: true
+    asserts:
+      - template: table-manager/deployment.yaml
+        hasDocuments:
+          count: 1
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-table-manager
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "retention_deletes_enabled: true"
+
+  - it: reuses one role config identity across zone-aware ingester StatefulSets
+    set:
+      deploymentMode: Distributed
+      ingester.zoneAwareReplication.enabled: true
+      ingester.config.ingester.chunk_idle_period: 30m
+    asserts:
+      - template: ingester/workload.yaml
+        hasDocuments:
+          count: 3
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-ingester
+        hasDocuments:
+          count: 1
+          filterAware: true
+
+  - it: renders ruler workload, Service, and ServiceAccount when ruler.enabled is null
+    set:
+      deploymentMode: Distributed
+      ruler.enabled: null
+      ruler.serviceAccount.create: true
+      ruler.remoteEvaluationDedicatedQueryPath: true
+    asserts:
+      - template: ruler/workload.yaml
+        hasDocuments:
+          count: 1
+      - template: ruler/service.yaml
+        hasDocuments:
+          count: 2
+      - template: ruler/serviceaccount.yaml
+        hasDocuments:
+          count: 1

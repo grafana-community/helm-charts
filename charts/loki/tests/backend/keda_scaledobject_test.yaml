@@ -6,8 +6,6 @@ tests:
   - it: should not render ScaledObject when kedaAutoscaling is disabled
     set:
       deploymentMode: SimpleScalable
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       backend.kedaAutoscaling.enabled: false
     asserts:
       - hasDocuments:
@@ -16,8 +14,6 @@ tests:
   - it: should not render ScaledObject in non-scalable mode
     set:
       deploymentMode: Distributed
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       backend.kedaAutoscaling.enabled: true
       backend.kedaAutoscaling.triggers:
         - type: prometheus
@@ -32,8 +28,6 @@ tests:
   - it: should render ScaledObject when kedaAutoscaling is enabled in simple-scalable mode
     set:
       deploymentMode: SimpleScalable
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       backend.kedaAutoscaling.enabled: true
       backend.kedaAutoscaling.minReplicas: 3
       backend.kedaAutoscaling.maxReplicas: 6

@@ -44,28 +44,30 @@ priorityClassName: {{ $pcn }}
 {{- $target := .target -}}
 {{- $namespace := include "loki.namespace" $ctx -}}
 {{- $schema := $ctx.Values.gateway.nginxConfig.schema -}}
-{{- $port := $ctx.Values.loki.server.http_listen_port | toString -}}
 {{- $host := include "loki.resourceName" (dict "ctx" $ctx "component" $target) -}}
-{{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- if eq (include "loki.deployment.isMonolithic" $ctx) "true" -}}
   {{- $host = include "loki.fullname" $ctx -}}
-  {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
   {{- if eq $target "distributor" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "write") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+  {{- else if has $target (list "query-frontend" "querier") -}}
+    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
+  {{- else -}}
+    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
+  {{- end -}}
+{{- end -}}
+{{- $port := dig "server" "http_listen_port" 3100 $ctx.Values.config | toString -}}
+{{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+{{- if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
+  {{- if eq $target "distributor" -}}
     {{- with $ctx.Values.gateway.nginxConfig.customWriteUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else if has $target (list "query-frontend" "querier") -}}
-    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customReadUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else -}}
-    {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customBackendUrl -}}
       {{- $url = . -}}
     {{- end -}}
@@ -634,7 +636,7 @@ static_resources:
                               disabled: true
                         {{- end }}
                         {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
-                        {{- if and .Values.loki.ui.gateway.enabled (or (empty .Values.loki.tenants) $adminUsername) }}
+                        {{- if and .Values.gateway.ui.enabled (or (empty .Values.loki.tenants) $adminUsername) }}
                         - match:
                             prefix: /ui/
                           route:

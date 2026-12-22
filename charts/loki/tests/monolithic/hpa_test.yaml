@@ -1,14 +1,20 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: monolithic hpa
+values:
+  - ../../ci/fixtures/native-filesystem.yaml
 templates:
   - templates/monolithic/hpa.yaml
+  - templates/monolithic/so.yaml
+  - templates/monolithic/workload.yaml
+  - templates/validate.yaml
 set:
   deploymentMode: Monolithic
   singleBinary:
     autoscaling:
       enabled: true
+
 tests:
-  - it: should create a monolithic HPA when deploymentMode is Monolithic and autoscaling enabled
+  - it: should create a monolithic HPA and omit workload spec.replicas without storage inference
     set:
       singleBinary:
         autoscaling:
@@ -16,37 +22,75 @@ tests:
           maxReplicas: 3
           targetCPUUtilizationPercentage: 50
     asserts:
-      - isKind:
+      - template: templates/monolithic/hpa.yaml
+        isKind:
           of: HorizontalPodAutoscaler
-      - matchRegex:
+      - template: templates/monolithic/hpa.yaml
+        matchRegex:
           path: metadata.name
           pattern: ".*-single-binary"
-      - equal:
+      - template: templates/monolithic/hpa.yaml
+        equal:
           path: spec.minReplicas
           value: 1
-      - equal:
+      - template: templates/monolithic/hpa.yaml
+        equal:
           path: spec.maxReplicas
           value: 3
-      - equal:
+      - template: templates/monolithic/hpa.yaml
+        equal:
           path: spec.scaleTargetRef.kind
           value: StatefulSet
-      - equal:
-          path: spec.metrics[0].resource.name
-          value: cpu
-
-  - it: should target the single binary StatefulSet name
-    asserts:
-      - equal:
+      - template: templates/monolithic/hpa.yaml
+        equal:
           path: spec.scaleTargetRef.name
           value: RELEASE-NAME-loki
+      - template: templates/monolithic/workload.yaml
+        notExists:
+          path: spec.replicas
 
-  - it: should not render monolithic HPA when object storage is not used
+  - it: should create a monolithic KEDA ScaledObject and omit workload spec.replicas
     set:
-      loki:
-        storage:
-          type: filesystem
+      singleBinary:
+        autoscaling:
+          enabled: false
+        kedaAutoscaling:
+          enabled: true
+          minReplicaCount: 1
+          maxReplicaCount: 4
     asserts:
-      - hasDocuments:
+      - template: templates/monolithic/hpa.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/monolithic/so.yaml
+        isKind:
+          of: ScaledObject
+      - template: templates/monolithic/workload.yaml
+        notExists:
+          path: spec.replicas
+
+  - it: should reject enabling both HPA and KEDA simultaneously
+    template: templates/validate.yaml
+    set:
+      singleBinary:
+        autoscaling:
+          enabled: true
+        kedaAutoscaling:
+          enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "single-binary"
+
+  - it: should not render monolithic HPA when singleBinary.enabled is false
+    set:
+      singleBinary:
+        enabled: false
+    asserts:
+      - template: templates/monolithic/hpa.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/monolithic/workload.yaml
+        hasDocuments:
           count: 0
 
   - it: should render behavior when behavior is provided
@@ -58,9 +102,11 @@ tests:
             scaleDown:
               stabilizationWindowSeconds: 300
     asserts:
-      - hasDocuments:
+      - template: templates/monolithic/hpa.yaml
+        hasDocuments:
           count: 1
-      - equal:
+      - template: templates/monolithic/hpa.yaml
+        equal:
           path: spec.behavior.scaleDown.stabilizationWindowSeconds
           value: 300
 
@@ -70,5 +116,6 @@ tests:
         autoscaling:
           enabled: false
     asserts:
-      - hasDocuments:
+      - template: templates/monolithic/hpa.yaml
+        hasDocuments:
           count: 0

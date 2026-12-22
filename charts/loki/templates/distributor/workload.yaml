@@ -1,5 +1,4 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "distributor")) "true" }}
 {{- $args := list }}
 {{- if .Values.ingester.zoneAwareReplication.enabled }}
   {{- if and (.Values.ingester.zoneAwareReplication.migration.enabled) (not .Values.ingester.zoneAwareReplication.migration.writePath) }}

@@ -1,0 +1,182 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Shared wiring defaults and runtime config isolation
+values:
+  - ../../ci/fixtures/native-filesystem.yaml
+templates:
+  - config.yaml
+  - runtime-configmap.yaml
+  - monolithic/workload.yaml
+  - extra-manifests.yaml
+set:
+  deploymentMode: Monolithic
+
+tests:
+  - it: populates only the approved visible wiring defaults without injecting optional blocks
+    template: config.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "http_listen_port: 3100"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "grpc_listen_port: 9095"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "bind_port: 7946"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "RELEASE-NAME-loki-memberlist\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "path_prefix: /var/loki"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "compactor_grpc_address: RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local:9095"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "(?m)^\\s+compactor_address:"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "file: /etc/loki/runtime-config/runtime-config\\.yaml"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_store_config:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "bloom_build:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "bloom_gateway:"
+
+  - it: keeps loki.runtimeConfig separate and preserves exact main checksum/config when runtimeConfig changes
+    templates:
+      - config.yaml
+      - runtime-configmap.yaml
+      - monolithic/workload.yaml
+      - extra-manifests.yaml
+    set:
+      loki.runtimeConfig:
+        overrides:
+          tenant1:
+            ingestion_rate_mb: 32
+      extraObjects:
+        - |
+          {{- $withoutRuntime := deepCopy .Values -}}
+          {{- $_ := set (index $withoutRuntime "loki") "runtimeConfig" (dict) -}}
+          {{- $ctxNoRt := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $withoutRuntime -}}
+          {{- $c1 := (include "loki.config.render" (dict "ctx" . "roleId" "single-binary") | fromYaml).checksum -}}
+          {{- $c2 := (include "loki.config.render" (dict "ctx" $ctxNoRt "roleId" "single-binary") | fromYaml).checksum -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: runtime-isolation-probe
+          data:
+            checksum_unchanged: {{ eq $c1 $c2 | quote }}
+    asserts:
+      - template: runtime-configmap.yaml
+        matchRegex:
+          path: data["runtime-config.yaml"]
+          pattern: "ingestion_rate_mb: 32"
+      - template: config.yaml
+        notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "ingestion_rate_mb: 32"
+      - template: extra-manifests.yaml
+        equal:
+          path: data.checksum_unchanged
+          value: "true"
+
+  - it: includes tuned defaults and local ruler storage pointing at sidecar.rules.folder
+    template: config.yaml
+    set:
+      sidecar.rules.folder: /custom-rules
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "graceful_shutdown_timeout: 5s"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "grpc_server_max_recv_msg_size: 104857600"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "http_server_read_timeout: 10m0s"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "query_timeout: 300s"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "volume_enabled: true"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "abort_if_cluster_join_fails: true"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "type: local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "directory: /custom-rules"
+
+  - it: populates in-cluster discovery addresses in Distributed mode
+    template: config.yaml
+    set:
+      deploymentMode: Distributed
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "scheduler_address: RELEASE-NAME-loki-query-scheduler-headless\\.NAMESPACE\\.svc\\.cluster\\.local:9095"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "tail_proxy_url: http://RELEASE-NAME-loki-querier\\.NAMESPACE\\.svc\\.cluster\\.local:3100"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "server_address: dns\\+RELEASE-NAME-loki-index-gateway-headless\\.NAMESPACE\\.svc\\.cluster\\.local:9095"
+
+  - it: wires memcached_client.addresses when caches are enabled and lets config override them
+    template: config.yaml
+    set:
+      chunksCache.enabled: true
+      chunksCache.l2.enabled: true
+      resultsCache.enabled: true
+      config:
+        query_range:
+          results_cache:
+            cache:
+              memcached_client:
+                addresses: dnssrvnoa+_memcached-client._tcp.custom-results.svc.cluster.local
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.RELEASE-NAME-loki-chunks-cache\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.RELEASE-NAME-loki-chunks-cache-l2\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.custom-results\\.svc\\.cluster\\.local"
+
+  - it: does not inject L2 cache address when chunksCache is disabled and omits boltdb_shipper
+    template: config.yaml
+    set:
+      chunksCache.enabled: false
+      chunksCache.l2.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_cache_config_l2:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "boltdb_shipper:"
+
+  - it: does not inject cache addresses when memcached is disabled
+    template: config.yaml
+    set:
+      memcached.enabled: false
+      chunksCache.enabled: true
+      resultsCache.enabled: true
+    asserts:
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "chunk_store_config:"
+      - notMatchRegex:
+          path: data["config.yaml"]
+          pattern: "results_cache:"

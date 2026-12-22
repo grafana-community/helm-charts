@@ -73,7 +73,11 @@ spec:
             - -addr={{- default (include "loki.host" $) .Values.lokiCanary.lokiurl }}
             - -labelname={{ .Values.lokiCanary.labelname }}
             - -labelvalue=$(POD_NAME)
-            {{- if $.Values.loki.auth_enabled }}
+            {{- $authEnabled := true }}
+            {{- if and (kindIs "map" $.Values.config) (hasKey $.Values.config "auth_enabled") }}
+              {{- $authEnabled = $.Values.config.auth_enabled }}
+            {{- end }}
+            {{- if $authEnabled }}
             - -tenant-id={{ dig "selfMonitoring" "tenant" "name" $.Values.lokiCanary.tenant.name $.Values.monitoring }}
             {{- if not $bearerToken.enabled }}
             - -user={{ dig "selfMonitoring" "tenant" "name" $.Values.lokiCanary.tenant.name $.Values.monitoring }}

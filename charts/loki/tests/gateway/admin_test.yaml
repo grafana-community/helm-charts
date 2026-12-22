@@ -7,9 +7,6 @@ templates:
 
 set:
   gateway.enabled: true
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: does not route operational endpoints through the nginx gateway
@@ -458,9 +455,9 @@ tests:
           errorPattern: gateway.admin.passwordHash must not contain whitespace or ':'
         template: gateway/secret.yaml
 
-  - it: does not route /ui for the admin when loki.ui.gateway.enabled is false
+  - it: does not route /ui for the admin when gateway.ui.enabled is false
     set:
-      loki.ui.gateway.enabled: false
+      gateway.ui.enabled: false
       gateway.basicAuth.enabled: true
       gateway.admin.enabled: true
       gateway.admin.username: ops

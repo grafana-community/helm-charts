@@ -7,8 +7,6 @@ tests:
   - it: should create a backend HPA with correct names in simple-scalable mode
     set:
       deploymentMode: SimpleScalable
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       backend.autoscaling.enabled: true
       backend.autoscaling.minReplicas: 3
       backend.autoscaling.maxReplicas: 6
@@ -37,8 +35,6 @@ tests:
   - it: should not render backend HPA when autoscaling is disabled
     set:
       deploymentMode: SimpleScalable
-      loki.commonConfig.replication_factor: 1
-      loki.useTestSchema: true
       backend.autoscaling.enabled: false
     asserts:
       - hasDocuments:

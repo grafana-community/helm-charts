@@ -1,0 +1,76 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Port and UI target wiring from native config
+values:
+  - ../../ci/fixtures/native-s3.yaml
+templates:
+  - config.yaml
+  - distributor/workload.yaml
+  - distributor/service.yaml
+  - querier/workload.yaml
+  - gateway/configmap.yaml
+set:
+  deploymentMode: Distributed
+
+tests:
+  - it: reads shared custom ports directly from config across pods, Services, and gateway
+    set:
+      config.server.http_listen_port: 3200
+      config.server.grpc_listen_port: 9195
+      config.memberlist.bind_port: 7956
+    asserts:
+      - template: distributor/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: http-metrics
+            containerPort: 3200
+            protocol: TCP
+      - template: distributor/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: http-memberlist
+            containerPort: 7956
+            protocol: TCP
+      - template: distributor/service.yaml
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-loki-distributor
+        contains:
+          path: spec.ports
+          content:
+            name: http-metrics
+            port: 3200
+            targetPort: http-metrics
+            protocol: TCP
+      - template: gateway/configmap.yaml
+        matchRegex:
+          path: data["nginx.conf"]
+          pattern: "RELEASE-NAME-loki-distributor\\.NAMESPACE\\.svc\\.cluster\\.local:3200"
+
+  - it: derives ,ui target directly from config.ui.enabled on eligible roles
+    set:
+      config.ui.enabled: true
+    asserts:
+      - template: querier/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -target=querier,ui
+      - template: distributor/workload.yaml
+        contains:
+          path: spec.template.spec.containers[0].args
+          content: -target=distributor
+
+  - it: allows raw Loki server TLS and http_path_prefix without chart rejection
+    set:
+      config.server.http_path_prefix: /loki
+      config.server.http_tls_config.cert_file: /etc/tls/tls.crt
+    asserts:
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "http_path_prefix: /loki"
+      - template: config.yaml
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "cert_file: /etc/tls/tls\\.crt"

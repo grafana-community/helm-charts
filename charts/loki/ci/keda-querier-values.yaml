@@ -1,8 +1,18 @@
 deploymentMode: Distributed
-loki:
-  commonConfig:
+config:
+  common:
     replication_factor: 1
-  schemaConfig:
+    storage:
+      s3:
+        bucketnames: chunks
+        endpoint: rustfs:9000
+        access_key_id: rustfsadmin
+        secret_access_key: rustfsadmin
+        s3forcepathstyle: true
+        insecure: true
+  storage_config:
+    use_thanos_objstore: false
+  schema_config:
     configs:
       - from: "2024-04-01"
         store: tsdb
@@ -11,18 +21,7 @@ loki:
         index:
           prefix: index_
           period: 24h
-  storage:
-    bucketNames:
-      chunks: chunks
-      ruler: ruler
-      admin: admin
-    type: s3
-    s3:
-      endpoint: rustfs:9000
-      accessKeyId: rustfsadmin
-      secretAccessKey: rustfsadmin
-      s3ForcePathStyle: true
-      insecure: true
+loki:
   kedaAutoscaling:
     prometheusAddress: http://prometheus:9090
     customHeaders: X-Scope-OrgID=tenant1
@@ -132,7 +131,6 @@ extraObjects:
                     - mkdir
                     - -p
                     - /data/chunks/
-                    - /data/ruler/
                     - /data/admin/
                 initialDelaySeconds: 1
                 periodSeconds: 1
