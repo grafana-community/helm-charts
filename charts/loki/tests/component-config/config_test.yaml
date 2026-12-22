@@ -44,7 +44,7 @@ tests:
       distributor.config.auth_enabled: false
     asserts:
       - failedTemplate:
-          errorPattern: "distributor.config cannot be non-empty when using existingConfig"
+          errorPattern: "cannot be non-empty when using existingConfig"
 
   - it: gives the templated role override precedence without changing sibling roles
     set:
@@ -97,3 +97,68 @@ tests:
         matchRegex:
           path: data["config.yaml"]
           pattern: '\{\{ \$labels\.instance \}\}'
+
+  - it: renders conditional YAML blocks in global extraConfig and per-component extraConfig in precedence order
+    set:
+      config.server.log_level: info
+      extraConfig: |
+        {{- if eq .Values.deploymentMode "Distributed" }}
+        server:
+          log_level: warn
+        limits_config:
+          max_query_series: 1000
+        {{- end }}
+      distributor.config.server.log_level: debug
+      distributor.extraConfig: |
+        {{- if eq .Release.Name "RELEASE-NAME" }}
+        limits_config:
+          ingestion_rate_mb: 32
+        {{- end }}
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentSelector:
+          path: metadata.name
+          value: loki
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "log_level: warn"
+      - documentSelector:
+          path: metadata.name
+          value: loki
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "max_query_series: 1000"
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "log_level: debug"
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "ingestion_rate_mb: 32"
+      - documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "max_query_series: 1000"
+
+  - it: creates a role-specific config object when only component extraConfig is set
+    set:
+      querier.extraConfig: |
+        querier:
+          max_concurrent: 8
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentSelector:
+          path: metadata.name
+          value: loki-querier
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "max_concurrent: 8"

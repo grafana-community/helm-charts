@@ -114,6 +114,10 @@
                     "description": "Additional CLI args for the backend",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the backend pods",
                     "type": [
@@ -706,6 +710,10 @@
                     "description": "Additional CLI args for the bloom-builder",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the bloom-builder pods",
                     "type": [
@@ -1235,6 +1243,10 @@
                     "description": "Additional CLI args for the bloom-gateway",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the bloom-gateway pods",
                     "type": [
@@ -1736,6 +1748,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the bloom-planner",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the bloom-planner pods",
@@ -2811,6 +2827,10 @@
                     "description": "Additional CLI args for the compactor",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the compactor pods",
                     "type": [
@@ -3333,6 +3353,10 @@
                     "description": "Additional CLI args for the dataobj builder",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the dataobj builder pods",
                     "type": [
@@ -3827,6 +3851,10 @@
                     "description": "Additional CLI args for the dataobj compaction planner",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the dataobj compaction planner pods",
                     "type": [
@@ -4225,6 +4253,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the dataobj compaction worker",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the dataobj compaction worker pods",
@@ -4953,6 +4985,10 @@
                     "description": "Additional CLI args for the distributor",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the distributor pods",
                     "type": [
@@ -5391,6 +5427,10 @@
                     "additionalProperties": false
                 }
             ]
+        },
+        "extraConfig": {
+            "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of `config`. Useful for conditional YAML blocks or loops that cannot be expressed inside map values.",
+            "type": "string"
         },
         "extraObjects": {
             "type": [
@@ -6562,6 +6602,10 @@
                     "description": "Additional CLI args for the index-gateway",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the index-gateway pods",
                     "type": [
@@ -7113,6 +7157,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the ingester",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the ingester pods",
@@ -8040,6 +8088,10 @@
                     "description": "Additional CLI args for the logline compactor",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the logline compactor pods",
                     "type": [
@@ -8441,6 +8493,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the logline index builder",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the logline index builder pods",
@@ -8919,6 +8975,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the logline scheduler",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the logline scheduler pods",
@@ -10527,6 +10587,10 @@
                     "description": "Additional CLI args for the overrides-exporter",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the overrides-exporter pods",
                     "type": [
@@ -10943,6 +11007,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the pattern ingester",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the pattern ingester pods",
@@ -11504,6 +11572,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the querier",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the querier pods",
@@ -12093,6 +12165,10 @@
                     "description": "Additional CLI args for the query-frontend",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the query-frontend pods",
                     "type": [
@@ -12571,6 +12647,10 @@
                     "description": "Additional CLI args for the query-scheduler",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the query-scheduler pods",
                     "type": [
@@ -13036,6 +13116,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the read",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the read pods",
@@ -13891,6 +13975,10 @@
                     "description": "Additional CLI args for the ruler",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the ruler pods",
                     "type": [
@@ -14397,6 +14485,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler-querier",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the ruler-querier pods",
@@ -14973,6 +15065,10 @@
                     "description": "Additional CLI args for the ruler-query-frontend",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the ruler-query-frontend pods",
                     "type": [
@@ -15447,6 +15543,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the ruler-query-scheduler",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the ruler-query-scheduler pods",
@@ -16093,6 +16193,10 @@
                     "description": "Labels for single binary service",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Extra containers to add to the single binary loki pod",
                     "type": [
@@ -16569,6 +16673,10 @@
                     "description": "Additional CLI args for the table-manager",
                     "type": "array"
                 },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
+                },
                 "extraContainers": {
                     "description": "Containers to add to the table-manager pods",
                     "type": [
@@ -16967,6 +17075,10 @@
                 "extraArgs": {
                     "description": "Additional CLI args for the write",
                     "type": "array"
+                },
+                "extraConfig": {
+                    "description": "Optional raw YAML string rendered with `tpl`, parsed, and merged on top of this role's `config`.",
+                    "type": "string"
                 },
                 "extraContainers": {
                     "description": "Containers to add to the write pods",
