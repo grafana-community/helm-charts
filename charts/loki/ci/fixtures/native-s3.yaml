@@ -11,6 +11,8 @@ config:
         secret_access_key: rustfsadmin
         s3forcepathstyle: true
         insecure: true
+  storage_config:
+    use_thanos_objstore: false
   schema_config:
     configs:
       - from: "2024-04-01"
