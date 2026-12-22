@@ -97,3 +97,26 @@ tests:
       - matchRegex:
           path: data["config.yaml"]
           pattern: "directory: /custom-rules"
+
+  - it: wires memcached_client.addresses when caches are enabled and lets config override them
+    template: config.yaml
+    set:
+      chunksCache.enabled: true
+      chunksCache.l2.enabled: true
+      resultsCache.enabled: true
+      config:
+        query_range:
+          results_cache:
+            cache:
+              memcached_client:
+                addresses: dnssrvnoa+_memcached-client._tcp.custom-results.svc.cluster.local
+    asserts:
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.RELEASE-NAME-loki-chunks-cache\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.RELEASE-NAME-loki-chunks-cache-l2\\.NAMESPACE\\.svc\\.cluster\\.local"
+      - matchRegex:
+          path: data["config.yaml"]
+          pattern: "addresses: dnssrvnoa\\+_memcached-client\\._tcp\\.custom-results\\.svc\\.cluster\\.local"
