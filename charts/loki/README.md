@@ -177,6 +177,15 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 ## Upgrading
 
+### From 22.6.0 to 22.6.1 ([#1117](https://github.com/grafana-community/helm-charts/pull/1117))
+
+The leftover `CiliumNetworkPolicy` template has been removed. Cilium support was dropped in 15.0.0 (see [From 14.x to 15.0.0](#from-14x-to-1500-413)), but the schema does not reject the old `networkPolicy` keys, so the template could still be reached:
+
+- With `networkPolicy.flavor: cilium` alone, rendering failed with a nil pointer error. It now renders Kubernetes `NetworkPolicy` resources only.
+- With `networkPolicy.flavor: cilium` and the removed `networkPolicy.egressWorld.enabled` and `networkPolicy.egressKubeApiserver.enabled` values still set, `CiliumNetworkPolicy` resources were rendered. They are deleted on upgrade.
+
+In both cases, remove these values as described in the 15.0.0 notes, and manage any Cilium rules outside this chart.
+
 ### From 22.1.x to 22.2.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
 
 The RBAC for the rules sidecar now matches what the sidecar reads. Previously, unless `rbac.namespaced` was set, the chart always created a ClusterRole with `get/watch/list` on all ConfigMaps and Secrets in the cluster, and bound it to the ServiceAccount shared by the Loki components. That happened even though the sidecar only reads its own namespace unless `sidecar.rules.searchNamespace` is set, and even when no pod ran the sidecar.
