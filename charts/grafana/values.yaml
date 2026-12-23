@@ -1124,6 +1124,10 @@ smtp:
 ## Sidecars that collect the configmaps with specified label and stores the included files them into the respective folders
 ## Requires at least Grafana 5 to work and can't be used together with parameters dashboardProviders, datasources and dashboards
 sidecar:
+  # -- Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars.
+  # Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom
+  # or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.
+  useUniqueHealthPorts: false
   image:
     # -- The Docker registry
     registry: quay.io
