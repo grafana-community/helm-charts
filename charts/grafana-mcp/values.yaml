@@ -1,15 +1,12 @@
 # $schema: ./values.schema.json
 # helm-schema-args: --schema-root.additional-properties=false
 
-# @schema type:[string, null]
 # -- Override the chart name
 nameOverride: ""
 
-# @schema type:[string, null]
 # -- Override the full name of the resources
 fullnameOverride: ""
 
-# @schema type:[string, null]
 # -- Override the namespace of the resources (defaults to the release namespace)
 namespaceOverride: ""
 
@@ -17,11 +14,9 @@ namespaceOverride: ""
 # -- Extra labels added to all resources
 extraLabels: {}
 
-# @schema type:[integer, null]
 # -- Number of replicas for the MCP server. Ignored when `hpa.enabled` is true.
 replicas: 1
 
-# @schema type:[integer, null]
 # -- Number of old ReplicaSets to retain for rollbacks
 revisionHistoryLimit: 10
 
@@ -73,7 +68,6 @@ grafana:
 # No token is generated if `env.GRAFANA_FORWARD_HEADERS` contains `Authorization`, because mcp-grafana
 # refuses to start when the Authorization header is both forwarded and used for caller authentication.
 serverAuth:
-  # @schema type:[string, null]
   # -- Bearer token (if not using a secret). Leave empty to generate one (unless the Authorization header is forwarded), set to `null` to disable.
   token: ""
   # -- Secret containing the bearer token
@@ -83,7 +77,7 @@ serverAuth:
     # -- Key within the secret that contains the bearer token
     key: ""
 
-# @schema type:[object, null];skipProperties:true;additionalProperties:true
+# @schema skipProperties:true;additionalProperties:true
 # -- Tool selection file (mcp-grafana v2.4.0+), rendered into a ConfigMap and passed as `--config`. Unknown keys,
 # categories or tool names stop the server from starting. Tool flags such as `disableWrite` and `disabledCategories`
 # override the matching setting in the file. See
@@ -138,7 +132,7 @@ envValueFrom: {}
 # -- Environment variables from ConfigMaps or Secrets
 envFrom: []
 
-# @schema type:[object, null];skipProperties:true;additionalProperties:true
+# @schema skipProperties:true;additionalProperties:true
 # -- MCP server Readiness probe configuration, set to `null` to remove it. A TCP check on the MCP port: an HTTP probe would be
 # rejected with 403, because kubelet sends the pod IP as the Host header.
 readinessProbe:
@@ -146,7 +140,7 @@ readinessProbe:
     port: mcp-http
   periodSeconds: 10
 
-# @schema type:[object, null];skipProperties:true;additionalProperties:true
+# @schema skipProperties:true;additionalProperties:true
 # -- MCP server Liveness probe configuration, set to `null` to remove it. `/healthz` always answers 200 while the server runs; the
 # Host header matches the loopback address mcp-grafana accepts by default.
 livenessProbe:
@@ -401,7 +395,7 @@ runtimeClassName: ""
 # -- Scheduler name
 schedulerName: ""
 
-# @schema type:[integer, string, null]
+# @schema type:[integer, string]
 # -- Termination grace period in seconds (defaults to Kubernetes' default of 30s when unset)
 terminationGracePeriodSeconds: ""
 
@@ -452,7 +446,7 @@ extraContainers: []
 metrics:
   # -- Enable Prometheus metrics endpoint (adds --metrics flag)
   enabled: false
-  # @schema type:[integer, string, null]
+  # @schema type:[integer, string]
   # -- Serve metrics on a separate port (adds `--metrics-address=:<port>`). The port is exposed on the
   # container and the Service as `metrics` and scraped by the ServiceMonitor. Unlike the MCP port, the
   # separate listener does not enforce Host/Origin validation. Leave empty to serve metrics on the MCP port.
@@ -491,7 +485,6 @@ hpa:
   minReplicas: 1
   # -- Maximum number of replicas
   maxReplicas: 10
-  # @schema type:[integer, null]
   # -- Target CPU utilization percentage
   targetCPUUtilizationPercentage: 80
   # @schema type:[integer, null]
