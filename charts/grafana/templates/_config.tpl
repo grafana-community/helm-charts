@@ -72,7 +72,8 @@ grafana.ini: |
 
 {{- if .Values.dashboards  }}
 download_dashboards.sh: |
-  #!/usr/bin/env sh
+  {{- /* Split so that linters do not detect this template as a shell script. */}}
+  {{ print "#!" "/usr/bin/env sh" }}
   set -{{ $.Values.defaultShellOptions }}
   mkdir -p /var/lib/grafana/dashboards/default
   {{- if .Values.dashboardProviders }}
