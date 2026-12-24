@@ -1075,7 +1075,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1185,7 +1190,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1245,7 +1255,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1329,7 +1344,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1386,7 +1406,12 @@
                             "type": "string"
                         },
                         "resource": {
-                            "type": "string"
+                            "type": "string",
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both"
+                            ]
                         },
                         "resourceName": {
                             "type": "string"
@@ -1497,6 +1522,10 @@
                 "securityContext": {
                     "type": "object",
                     "additionalProperties": true
+                },
+                "useUniqueHealthPorts": {
+                    "description": "Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars. Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.",
+                    "type": "boolean"
                 }
             }
         },

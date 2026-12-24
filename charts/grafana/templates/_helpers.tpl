@@ -150,7 +150,10 @@ new password and use it.
 {{- if $secret }}
 {{- index $secret "data" "admin-password" }}
 {{- else }}
-{{- (randAlphaNum 40) | b64enc | quote }}
+{{- if not (hasKey .Values "__generatedAdminPassword") }}
+{{- $_ := set .Values "__generatedAdminPassword" ((randAlphaNum 40) | b64enc) }}
+{{- end }}
+{{- .Values.__generatedAdminPassword }}
 {{- end }}
 {{- end }}
 
@@ -319,6 +322,64 @@ sensitiveKeys:
 {{- $healthPort | quote -}}
 {{- end -}}
 
+{{- define "grafana.sidecar.uniqueHealthPorts" -}}
+{{- $sidecars := .Values.sidecar -}}
+{{- $ports := dict -}}
+{{- if and $sidecars.useUniqueHealthPorts (not (or $sidecars.readinessProbe $sidecars.livenessProbe)) -}}
+  {{- $initFlags := dict "alerts" "initAlerts" "datasources" "initDatasources" "notifiers" "initNotifiers" "dashboards" "initDashboards" "plugins" "initPlugins" -}}
+  {{- $preferredPorts := dict "alerts" "8081" "datasources" "8082" "notifiers" "8083" "dashboards" "8084" -}}
+  {{- $reserved := dict "8080" true -}}
+  {{- $allocate := list -}}
+  {{- $unresolved := list -}}
+  {{- if $sidecars.repositories.enabled -}}
+    {{- $_ := set $reserved (toString $sidecars.repositories.healthPort | atoi | toString) true -}}
+  {{- end -}}
+  {{- range $type := list "alerts" "datasources" "notifiers" "dashboards" "plugins" -}}
+    {{- $sidecar := index $sidecars $type -}}
+    {{- $init := index $sidecar (index $initFlags $type) -}}
+    {{- $native := and $init (eq ($sidecar.restartPolicy | default "") "Always") -}}
+    {{- if and $sidecar.enabled (or $native (not $init) (eq $type "plugins")) -}}
+      {{- $port := "8080" -}}
+      {{- $env := $sidecar.env | default dict -}}
+      {{- if $native -}}
+        {{- $port = include (printf "grafana.sidecar.%s.healthPort" $type) $ | trimAll "\"" -}}
+      {{- else if and (has $type (list "alerts" "dashboards" "datasources")) (hasKey ($sidecar.envValueFrom | default dict) "HEALTH_PORT") -}}
+        {{- $unresolved = append $unresolved (printf "sidecar.%s.envValueFrom.HEALTH_PORT" $type) -}}
+        {{- continue -}}
+      {{- else if hasKey $env "HEALTH_PORT" -}}
+        {{- $port = toString $env.HEALTH_PORT -}}
+      {{- else if hasKey $preferredPorts $type -}}
+        {{- $allocate = append $allocate $type -}}
+        {{- continue -}}
+      {{- end -}}
+      {{- $port = trim $port -}}
+      {{- if regexMatch "^[+]?[0-9](_?[0-9])*$" $port -}}
+        {{- $_ := set $reserved (replace "_" "" $port | atoi | toString) true -}}
+      {{- else -}}
+        {{- $unresolved = append $unresolved (printf "sidecar.%s" $type) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and $allocate $unresolved -}}
+    {{- fail (printf "sidecar.useUniqueHealthPorts cannot allocate ports alongside unresolved ports (%s). Set distinct HEALTH_PORT values explicitly for %s or disable sidecar.useUniqueHealthPorts." (join ", " $unresolved) (join ", " $allocate)) -}}
+  {{- end -}}
+  {{- range $type := $allocate -}}
+    {{- $port := index $preferredPorts $type -}}
+    {{- if hasKey $reserved $port -}}
+      {{- range $candidate := untilStep 8086 8096 1 -}}
+        {{- if not (hasKey $reserved (toString $candidate)) -}}
+          {{- $port = toString $candidate -}}
+          {{- break -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $_ := set $ports $type $port -}}
+    {{- $_ := set $reserved $port true -}}
+  {{- end -}}
+{{- end -}}
+{{- toJson $ports -}}
+{{- end -}}
+
 {{- define "grafana.sidecar.plugins.healthPort" -}}
 {{- $healthPort := .Values.sidecar.plugins.env.HEALTH_PORT | default 8080 -}}
 {{- with .Values.sidecar.plugins.startupProbe -}}
@@ -382,6 +443,27 @@ grafana.ini, where Grafana can expand it at runtime, which Helm cannot resolve.
 {{- end -}}
 {{- $port -}}
 {{- end }}
+
+{{/*
+Core API resources ("configmaps", "secrets") read by the enabled sidecars, derived from each
+sidecar's `resource` setting (configmap, secret or both). Returned as a comma-separated list,
+empty when no sidecar is enabled.
+*/}}
+{{- define "grafana.sidecarResources" -}}
+{{- $resources := list -}}
+{{- range $name := list "dashboards" "datasources" "plugins" "alerts" "notifiers" "repositories" -}}
+{{- $sidecar := index $.Values.sidecar $name | default dict -}}
+{{- if $sidecar.enabled -}}
+{{- if has $sidecar.resource (list "configmap" "both") -}}
+{{- $resources = append $resources "configmaps" -}}
+{{- end -}}
+{{- if has $sidecar.resource (list "secret" "both") -}}
+{{- $resources = append $resources "secrets" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $resources | uniq | sortAlpha | join "," -}}
+{{- end -}}
 
 {{/*
 Whether any sidecar reloads Grafana through files/sidecar-reload.py.
