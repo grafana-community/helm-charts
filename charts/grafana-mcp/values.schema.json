@@ -3,113 +3,12 @@
     "$id": "https://github.com/grafana-community/helm-charts",
     "type": "object",
     "properties": {
-        "affinity": {
-            "description": "Affinity",
-            "type": "object"
-        },
-        "allowedHosts": {
-            "description": "Host header values the MCP server accepts, passed as `--allowed-hosts`. Since v0.17.1 mcp-grafana answers 403 to any other Host header, and without the flag it accepts only loopback addresses, which rejects in-cluster clients, Ingress and HTTPRoute traffic. The loopback addresses (`localhost`, `127.0.0.1`, `[::1]` with the Service port) are always included, so the liveness probe and `kubectl port-forward` keep working. An `--allowed-hosts` in `extraArgs` takes precedence.",
-            "type": "object",
-            "properties": {
-                "extra": {
-                    "description": "Additional Host header values, matched exactly and including the port when the client sends one. `*` disables Host validation; only use it behind a proxy that validates the Host header.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "ingress": {
-                    "description": "Allow the hosts of the Ingress and the hostnames of enabled routes",
-                    "type": "boolean"
-                },
-                "service": {
-                    "description": "Allow the Service's names: `\u003cname\u003e`, `\u003cname\u003e.\u003cnamespace\u003e`, `\u003cname\u003e.\u003cnamespace\u003e.svc` and `\u003cname\u003e.\u003cnamespace\u003e.svc.\u003cclusterDomain\u003e`, with the Service port",
-                    "type": "boolean"
-                }
-            }
-        },
-        "annotations": {
-            "description": "Deployment annotations",
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
-        },
-        "automountServiceAccountToken": {
-            "description": "Automount the service account token into the pod. This takes precedence over `serviceAccount.automountServiceAccountToken`, so it must also be false for the token to stay unmounted. grafana-mcp only talks to the Grafana HTTP API and never calls the Kubernetes API, so it does not need a token.",
-            "type": "boolean"
-        },
-        "clusterDomain": {
-            "description": "Cluster DNS domain, used for the fully qualified Service name in `allowedHosts`",
-            "type": "string"
-        },
-        "command": {
-            "description": "Override the container entrypoint command",
-            "type": "array"
-        },
-        "containerSecurityContext": {
-            "description": "Container security context",
-            "type": "object",
-            "additionalProperties": true
-        },
-        "debug": {
-            "description": "Enable debug mode",
-            "type": "boolean"
-        },
-        "deploymentStrategy": {
-            "description": "Deployment strategy",
-            "type": "object",
-            "additionalProperties": true
-        },
-        "disableWrite": {
-            "description": "Disable write operations to Grafana",
-            "type": "boolean"
-        },
-        "disabledCategories": {
-            "description": "Categories to disable (e.g., oncall, incident, sift)",
-            "type": "array",
-            "items": {
-                "type": "string"
-            }
-        },
-        "dnsConfig": {
-            "description": "DNS config",
-            "type": "object"
-        },
-        "dnsPolicy": {
-            "description": "DNS policy",
-            "type": "string"
-        },
-        "env": {
-            "description": "Environment variables",
-            "type": "object"
-        },
-        "envFrom": {
-            "description": "Environment variables from ConfigMaps or Secrets",
-            "type": "array"
-        },
-        "envValueFrom": {
-            "description": "Environment variables from other sources",
-            "type": "object"
-        },
-        "extraArgs": {
-            "description": "Additional command line arguments",
-            "type": "array"
-        },
-        "extraContainers": {
-            "description": "Extra containers",
-            "type": "array"
-        },
-        "extraInitContainers": {
-            "description": "Extra init containers",
-            "type": "array"
-        },
-        "extraLabels": {
-            "description": "Extra labels added to all resources",
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
+        "nameOverride": {
+            "description": "Override the chart name",
+            "type": [
+                "string",
+                "null"
+            ]
         },
         "fullnameOverride": {
             "description": "Override the full name of the resources",
@@ -118,148 +17,519 @@
                 "null"
             ]
         },
-        "global": {
-            "description": "Global values shared between all subcharts",
-            "$comment": "Added automatically by 'helm schema' to allow this chart to be used as a Helm dependency, as this schema would otherwise not allow Helm's special 'global' values key.",
+        "namespaceOverride": {
+            "description": "Override the namespace of the resources (defaults to the release namespace)",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "extraLabels": {
+            "description": "Extra labels added to all resources",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "replicas": {
+            "description": "Number of replicas for the MCP server. Ignored when `hpa.enabled` is true.",
+            "type": [
+                "integer",
+                "null"
+            ]
+        },
+        "revisionHistoryLimit": {
+            "description": "Number of old ReplicaSets to retain for rollbacks",
+            "type": [
+                "integer",
+                "null"
+            ]
+        },
+        "deploymentStrategy": {
+            "description": "Deployment strategy",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "podDisruptionBudget": {
+            "description": "PodDisruptionBudget for the MCP server. Set `minAvailable` or `maxUnavailable` to enable it.",
             "type": [
                 "object",
                 "null"
             ]
         },
-        "grafana": {
-            "description": "Grafana connection configuration",
-            "type": "object",
-            "properties": {
-                "apiKey": {
-                    "description": "Grafana ApiKey (if not using a secret)",
-                    "type": "string"
-                },
-                "apiKeySecret": {
-                    "description": "Secret containing the Grafana API key",
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "description": "Key within the secret that contains the API key",
-                            "type": "string"
-                        },
-                        "name": {
-                            "description": "Name of the secret containing the API key",
-                            "type": "string"
-                        }
-                    }
-                },
-                "url": {
-                    "description": "Grafana URL (should point to the main Grafana service)",
-                    "type": "string"
-                }
-            }
-        },
-        "hostAliases": {
-            "description": "Host aliases",
-            "type": "array"
-        },
-        "hpa": {
-            "description": "Horizontal Pod Autoscaler configuration",
-            "type": "object",
-            "properties": {
-                "annotations": {
-                    "description": "Annotations",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "behavior": {
-                    "description": "Behavior configuration",
-                    "type": "object"
-                },
-                "enabled": {
-                    "description": "Enable HPA",
-                    "type": "boolean"
-                },
-                "labels": {
-                    "description": "Labels",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "maxReplicas": {
-                    "description": "Maximum number of replicas",
-                    "type": "integer"
-                },
-                "metrics": {
-                    "description": "Additional metrics",
-                    "type": "array"
-                },
-                "minReplicas": {
-                    "description": "Minimum number of replicas",
-                    "type": "integer"
-                },
-                "targetCPUUtilizationPercentage": {
-                    "description": "Target CPU utilization percentage",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "targetMemoryUtilizationPercentage": {
-                    "description": "Target memory utilization percentage",
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                }
-            }
-        },
         "image": {
             "description": "Image configuration",
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
-                "pullPolicy": {
-                    "description": "Image pull policy",
-                    "type": "string"
-                },
                 "registry": {
                     "description": "The Docker registry",
-                    "type": "string"
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "repository": {
                     "description": "The Docker repository",
-                    "type": "string"
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 },
                 "tag": {
                     "description": "Image tag",
-                    "type": "string"
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pullPolicy": {
+                    "description": "Image pull policy",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
                 }
             }
         },
         "imagePullSecrets": {
             "description": "Image pull secrets",
-            "type": "array"
+            "type": [
+                "array",
+                "null"
+            ]
         },
-        "ingress": {
-            "description": "Ingress configuration",
-            "type": "object",
+        "grafana": {
+            "description": "Grafana connection configuration",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
+                "url": {
+                    "description": "Grafana URL (should point to the main Grafana service)",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "apiKey": {
+                    "description": "Grafana ApiKey (if not using a secret)",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "apiKeySecret": {
+                    "description": "Secret containing the Grafana API key",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "name": {
+                            "description": "Name of the secret containing the API key",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "key": {
+                            "description": "Key within the secret that contains the API key",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "serverAuth": {
+            "description": "Caller authentication for the MCP HTTP endpoint (sets `MCP_GRAFANA_SERVER_TOKEN`). Clients must send `Authorization: Bearer <token>`. If neither `token` nor `tokenSecret.name` is set, a random token is generated and reused on upgrade. Set `token: null` to disable authentication. `tokenSecret.name` takes precedence over `token`. No token is generated if `env.GRAFANA_FORWARD_HEADERS` contains `Authorization`, because mcp-grafana refuses to start when the Authorization header is both forwarded and used for caller authentication.",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "token": {
+                    "description": "Bearer token (if not using a secret). Leave empty to generate one (unless the Authorization header is forwarded), set to `null` to disable.",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "tokenSecret": {
+                    "description": "Secret containing the bearer token",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "name": {
+                            "description": "Name of the secret containing the bearer token",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "key": {
+                            "description": "Key within the secret that contains the bearer token",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "toolsConfig": {
+            "description": "Tool selection file (mcp-grafana v2.4.0+), rendered into a ConfigMap and passed as `--config`. Unknown keys, categories or tool names stop the server from starting. Tool flags such as `disableWrite` and `disabledCategories` override the matching setting in the file. See https://github.com/grafana/mcp-grafana/blob/main/docs/sources/configure/enable-and-disable-tools.md",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "debug": {
+            "description": "Enable debug mode",
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "disabledCategories": {
+            "description": "Categories to disable (e.g., oncall, incident, sift)",
+            "type": [
+                "array",
+                "null"
+            ],
+            "items": {
+                "type": "string"
+            }
+        },
+        "disableWrite": {
+            "description": "Disable write operations to Grafana",
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "allowedHosts": {
+            "description": "Host header values the MCP server accepts, passed as `--allowed-hosts`. Since v0.17.1 mcp-grafana answers 403 to any other Host header, and without the flag it accepts only loopback addresses, which rejects in-cluster clients, Ingress and HTTPRoute traffic. The loopback addresses (`localhost`, `127.0.0.1`, `[::1]` with the Service port) are always included, so the liveness probe and `kubectl port-forward` keep working. An `--allowed-hosts` in `extraArgs` takes precedence.",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "service": {
+                    "description": "Allow the Service's names: `<name>`, `<name>.<namespace>`, `<name>.<namespace>.svc` and `<name>.<namespace>.svc.<clusterDomain>`, with the Service port",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "ingress": {
+                    "description": "Allow the hosts of the Ingress and the hostnames of enabled routes",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "extra": {
+                    "description": "Additional Host header values, matched exactly and including the port when the client sends one. `*` disables Host validation; only use it behind a proxy that validates the Host header.",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "clusterDomain": {
+            "description": "Cluster DNS domain, used for the fully qualified Service name in `allowedHosts`",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "extraArgs": {
+            "description": "Additional command line arguments",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "command": {
+            "description": "Override the container entrypoint command",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "env": {
+            "description": "Environment variables",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "envValueFrom": {
+            "description": "Environment variables from other sources",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "envFrom": {
+            "description": "Environment variables from ConfigMaps or Secrets",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "readinessProbe": {
+            "description": "MCP server Readiness probe configuration, set to `null` to remove it. A TCP check on the MCP port: an HTTP probe would be rejected with 403, because kubelet sends the pod IP as the Host header.",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "livenessProbe": {
+            "description": "MCP server Liveness probe configuration, set to `null` to remove it. `/healthz` always answers 200 while the server runs; the Host header matches the loopback address mcp-grafana accepts by default.",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "startupProbe": {
+            "description": "MCP server Startup probe configuration",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "serviceAccount": {
+            "description": "Service account Configuration",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "create": {
+                    "description": "Enable service account",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "name": {
+                    "description": "Name of the service account",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "annotations": {
-                    "description": "Ingress annotations",
-                    "type": "object",
+                    "description": "Annotations for the service account",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "additionalProperties": {
                         "type": "string"
                     }
                 },
-                "className": {
-                    "description": "Ingress class name",
-                    "type": "string"
+                "labels": {
+                    "description": "Labels for the service account",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 },
+                "automountServiceAccountToken": {
+                    "description": "Automount service account token",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "service": {
+            "description": "Service configuration",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Enable service",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "type": {
+                    "description": "Service type",
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "enum": [
+                        "ClusterIP",
+                        "NodePort",
+                        "LoadBalancer",
+                        "ExternalName",
+                        null
+                    ]
+                },
+                "port": {
+                    "description": "Service port",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "annotations": {
+                    "description": "Service annotations",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "labels": {
+                    "description": "Service labels",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "clusterIP": {
+                    "description": "Cluster IP (if type is ClusterIP)",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "externalIPs": {
+                    "description": "External IPs",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "loadBalancerIP": {
+                    "description": "Load balancer IP",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "loadBalancerSourceRanges": {
+                    "description": "Load balancer source ranges",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "externalName": {
+                    "description": "External name (if type is ExternalName)",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "nodePort": {
+                    "description": "Node port (if type is NodePort or LoadBalancer)",
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                },
+                "extraPorts": {
+                    "description": "Extra ports",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "sessionAffinity": {
+                    "description": "Session affinity",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "sessionAffinityConfig": {
+                    "description": "Session affinity config",
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "ingress": {
+            "description": "Ingress configuration",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
                 "enabled": {
                     "description": "Enable ingress",
-                    "type": "boolean"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "className": {
+                    "description": "Ingress class name",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "annotations": {
+                    "description": "Ingress annotations",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 },
                 "hosts": {
                     "description": "Ingress hosts",
-                    "type": "array",
+                    "type": [
+                        "array",
+                        "null"
+                    ],
                     "items": {
                         "type": "object",
                         "properties": {
@@ -283,247 +553,107 @@
                         }
                     }
                 },
+                "tls": {
+                    "description": "Ingress TLS configuration",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
                 "labels": {
                     "description": "Ingress labels",
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "additionalProperties": {
                         "type": "string"
                     }
-                },
-                "tls": {
-                    "description": "Ingress TLS configuration",
-                    "type": "array"
                 }
             }
-        },
-        "initContainers": {
-            "description": "Init containers",
-            "type": "array"
-        },
-        "labels": {
-            "description": "Deployment labels",
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
-        },
-        "lifecycle": {
-            "description": "Lifecycle hooks",
-            "type": "object"
-        },
-        "livenessProbe": {
-            "description": "MCP server Liveness probe configuration, set to `null` to remove it. `/healthz` always answers 200 while the server runs; the Host header matches the loopback address mcp-grafana accepts by default.",
-            "type": [
-                "object",
-                "null"
-            ],
-            "additionalProperties": true
-        },
-        "metrics": {
-            "description": "Metrics configuration",
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "description": "Enable Prometheus metrics endpoint (adds --metrics flag)",
-                    "type": "boolean"
-                },
-                "port": {
-                    "description": "Serve metrics on a separate port (adds `--metrics-address=:\u003cport\u003e`). The port is exposed on the container and the Service as `metrics` and scraped by the ServiceMonitor. Unlike the MCP port, the separate listener does not enforce Host/Origin validation. Leave empty to serve metrics on the MCP port.",
-                    "type": [
-                        "integer",
-                        "string",
-                        "null"
-                    ]
-                }
-            }
-        },
-        "nameOverride": {
-            "description": "Override the chart name",
-            "type": [
-                "string",
-                "null"
-            ]
-        },
-        "namespaceOverride": {
-            "description": "Override the namespace of the resources (defaults to the release namespace)",
-            "type": [
-                "string",
-                "null"
-            ]
-        },
-        "networkPolicy": {
-            "description": "NetworkPolicy for the MCP server. Only enforced by network plugins that support NetworkPolicy (on EKS, enable network policy in the Amazon VPC CNI).",
-            "type": "object",
-            "properties": {
-                "egress": {
-                    "type": "object",
-                    "properties": {
-                        "allowDNS": {
-                            "description": "Allow DNS (port 53) to any destination. `to` does not apply to this rule",
-                            "type": "boolean"
-                        },
-                        "enabled": {
-                            "description": "Restrict egress to DNS (port 53) and the Grafana ports. Destinations are not restricted unless `to` is set",
-                            "type": "boolean"
-                        },
-                        "ports": {
-                            "description": "Allowed ports. Defaults to the `grafana.url` port and 3000, Grafana's pod port.",
-                            "type": "array"
-                        },
-                        "to": {
-                            "description": "Allowed destinations (NetworkPolicyPeers) for the Grafana ports, e.g. Grafana's namespace. Defaults to any destination.",
-                            "type": "array"
-                        }
-                    },
-                    "additionalProperties": false
-                },
-                "enabled": {
-                    "description": "Create a NetworkPolicy",
-                    "type": "boolean"
-                },
-                "ingress": {
-                    "type": "object",
-                    "properties": {
-                        "allowExternal": {
-                            "description": "Accept connections from any source. When false, only pods labelled `\u003cfullname\u003e-client: \"true\"` (the install notes show the exact label) and the sources below can connect. Must be false when `namespaceSelector`, `ipBlocks` or `from` are set; the chart fails otherwise.",
-                            "type": "boolean"
-                        },
-                        "extraPorts": {
-                            "description": "Additional ports to accept connections on, e.g. 15008 for Istio ambient mode",
-                            "type": "array"
-                        },
-                        "from": {
-                            "description": "Additional NetworkPolicyPeers that can connect, e.g. a proxy's pods, or Prometheus when `serviceMonitor.enabled` is true",
-                            "type": "array"
-                        },
-                        "ipBlocks": {
-                            "description": "CIDR blocks that can connect, e.g. the VPC CIDR for a load balancer in IP mode",
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
-                        },
-                        "namespaceSelector": {
-                            "description": "Namespaces that can connect (LabelSelector)",
-                            "type": "object"
-                        }
-                    },
-                    "additionalProperties": false
-                }
-            },
-            "additionalProperties": false
-        },
-        "nodeSelector": {
-            "description": "Node selector",
-            "type": "object"
-        },
-        "podAnnotations": {
-            "description": "Pod annotations",
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
-        },
-        "podDisruptionBudget": {
-            "description": "PodDisruptionBudget for the MCP server. Set `minAvailable` or `maxUnavailable` to enable it.",
-            "type": "object"
-        },
-        "podLabels": {
-            "description": "Pod labels",
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
-        },
-        "priorityClassName": {
-            "description": "Priority class name",
-            "type": "string"
-        },
-        "readinessProbe": {
-            "description": "MCP server Readiness probe configuration, set to `null` to remove it. A TCP check on the MCP port: an HTTP probe would be rejected with 403, because kubelet sends the pod IP as the Host header.",
-            "type": [
-                "object",
-                "null"
-            ],
-            "additionalProperties": true
-        },
-        "replicas": {
-            "description": "Number of replicas for the MCP server. Ignored when `hpa.enabled` is true.",
-            "type": [
-                "integer",
-                "null"
-            ]
-        },
-        "resources": {
-            "description": "Resource requests and limits",
-            "type": "object"
-        },
-        "revisionHistoryLimit": {
-            "description": "Number of old ReplicaSets to retain for rollbacks",
-            "type": [
-                "integer",
-                "null"
-            ]
         },
         "route": {
             "description": "Configure the gateway routes for the chart here. More routes can be added by adding a dictionary key like the 'main' route. [[ref]](https://gateway-api.sigs.k8s.io/references/spec/#gateway.networking.k8s.io%2fv1)",
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
                 "main": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
-                        "additionalRules": {
-                            "description": "Additional custom rules that can be added to the route",
-                            "type": "array"
-                        },
-                        "annotations": {
-                            "description": "Route annotations",
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                        "enabled": {
+                            "description": "Enables or disables the route",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "apiVersion": {
                             "description": "Set the route apiVersion, e.g. gateway.networking.k8s.io/v1 or gateway.networking.k8s.io/v1beta1 If not set, the latest available version will be auto-detected",
-                            "type": "string"
-                        },
-                        "enabled": {
-                            "description": "Enables or disables the route",
-                            "type": "boolean"
-                        },
-                        "filters": {
-                            "description": "Filters define the filters that are applied to requests that match this rule.",
-                            "type": "array"
-                        },
-                        "hostnames": {
-                            "description": "Hostnames for the route",
-                            "type": "array"
-                        },
-                        "httpsRedirect": {
-                            "description": "httpsRedirect adds a filter for redirecting to https (HTTP 301 Moved Permanently). To redirect HTTP traffic to HTTPS, you need to have a Gateway with both HTTP and HTTPS listeners. Matches and filters do not take effect if enabled. Ref. https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/",
-                            "type": "boolean"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "kind": {
                             "description": "Set the route kind Valid options are GRPCRoute, HTTPRoute, TCPRoute, TLSRoute, UDPRoute",
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "enum": [
                                 "GRPCRoute",
                                 "HTTPRoute",
                                 "TCPRoute",
                                 "TLSRoute",
-                                "UDPRoute"
+                                "UDPRoute",
+                                null
                             ]
                         },
-                        "labels": {
-                            "description": "Route labels",
-                            "type": "object",
+                        "annotations": {
+                            "description": "Route annotations",
+                            "type": [
+                                "object",
+                                "null"
+                            ],
                             "additionalProperties": {
                                 "type": "string"
                             }
                         },
+                        "labels": {
+                            "description": "Route labels",
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "hostnames": {
+                            "description": "Hostnames for the route",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "parentRefs": {
+                            "description": "Parent references (gateway to attach to)",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
                         "matches": {
                             "description": "Matches define conditions for matching incoming requests",
-                            "type": "array",
+                            "type": [
+                                "array",
+                                "null"
+                            ],
                             "items": {
                                 "type": "object",
                                 "properties": {
@@ -541,257 +671,186 @@
                                 }
                             }
                         },
-                        "parentRefs": {
-                            "description": "Parent references (gateway to attach to)",
-                            "type": "array"
-                        },
                         "timeouts": {
                             "description": "Timeouts define the timeouts that can be configured for an HTTP request. Ref. https://gateway-api.sigs.k8s.io/api-types/httproute/#timeouts-optional",
-                            "type": "object"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "filters": {
+                            "description": "Filters define the filters that are applied to requests that match this rule.",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "additionalRules": {
+                            "description": "Additional custom rules that can be added to the route",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "httpsRedirect": {
+                            "description": "httpsRedirect adds a filter for redirecting to https (HTTP 301 Moved Permanently). To redirect HTTP traffic to HTTPS, you need to have a Gateway with both HTTP and HTTPS listeners. Matches and filters do not take effect if enabled. Ref. https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         }
                     }
                 }
             }
         },
-        "runtimeClassName": {
-            "description": "Runtime class name",
-            "type": "string"
-        },
-        "schedulerName": {
-            "description": "Scheduler name",
-            "type": "string"
-        },
-        "securityContext": {
-            "description": "Pod security context",
-            "type": "object",
-            "additionalProperties": true
-        },
-        "serverAuth": {
-            "description": "Caller authentication for the MCP HTTP endpoint (sets `MCP_GRAFANA_SERVER_TOKEN`). Clients must send `Authorization: Bearer \u003ctoken\u003e`. If neither `token` nor `tokenSecret.name` is set, a random token is generated and reused on upgrade. Set `token: null` to disable authentication. `tokenSecret.name` takes precedence over `token`. No token is generated if `env.GRAFANA_FORWARD_HEADERS` contains `Authorization`, because mcp-grafana refuses to start when the Authorization header is both forwarded and used for caller authentication.",
-            "type": "object",
+        "networkPolicy": {
+            "description": "NetworkPolicy for the MCP server. Only enforced by network plugins that support NetworkPolicy (on EKS, enable network policy in the Amazon VPC CNI).",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
-                "token": {
-                    "description": "Bearer token (if not using a secret). Leave empty to generate one (unless the Authorization header is forwarded), set to `null` to disable.",
+                "enabled": {
+                    "description": "Create a NetworkPolicy",
                     "type": [
-                        "string",
+                        "boolean",
                         "null"
                     ]
                 },
-                "tokenSecret": {
-                    "description": "Secret containing the bearer token",
-                    "type": "object",
-                    "properties": {
-                        "key": {
-                            "description": "Key within the secret that contains the bearer token",
-                            "type": "string"
-                        },
-                        "name": {
-                            "description": "Name of the secret containing the bearer token",
-                            "type": "string"
-                        }
-                    }
-                }
-            }
-        },
-        "service": {
-            "description": "Service configuration",
-            "type": "object",
-            "properties": {
-                "annotations": {
-                    "description": "Service annotations",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "clusterIP": {
-                    "description": "Cluster IP (if type is ClusterIP)",
-                    "type": "string"
-                },
-                "enabled": {
-                    "description": "Enable service",
-                    "type": "boolean"
-                },
-                "externalIPs": {
-                    "description": "External IPs",
-                    "type": "array"
-                },
-                "externalName": {
-                    "description": "External name (if type is ExternalName)",
-                    "type": "string"
-                },
-                "extraPorts": {
-                    "description": "Extra ports",
-                    "type": "array"
-                },
-                "labels": {
-                    "description": "Service labels",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "loadBalancerIP": {
-                    "description": "Load balancer IP",
-                    "type": "string"
-                },
-                "loadBalancerSourceRanges": {
-                    "description": "Load balancer source ranges",
-                    "type": "array"
-                },
-                "nodePort": {
-                    "description": "Node port (if type is NodePort or LoadBalancer)",
+                "ingress": {
                     "type": [
-                        "integer",
-                        "string"
-                    ]
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "allowExternal": {
+                            "description": "Accept connections from any source. When false, only pods labelled `<fullname>-client: \"true\"` (the install notes show the exact label) and the sources below can connect. Must be false when `namespaceSelector`, `ipBlocks` or `from` are set; the chart fails otherwise.",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "namespaceSelector": {
+                            "description": "Namespaces that can connect (LabelSelector)",
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "ipBlocks": {
+                            "description": "CIDR blocks that can connect, e.g. the VPC CIDR for a load balancer in IP mode",
+                            "type": [
+                                "array",
+                                "null"
+                            ],
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "from": {
+                            "description": "Additional NetworkPolicyPeers that can connect, e.g. a proxy's pods, or Prometheus when `serviceMonitor.enabled` is true",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "extraPorts": {
+                            "description": "Additional ports to accept connections on, e.g. 15008 for Istio ambient mode",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
                 },
-                "port": {
-                    "description": "Service port",
-                    "type": "integer"
-                },
-                "sessionAffinity": {
-                    "description": "Session affinity",
-                    "type": "string"
-                },
-                "sessionAffinityConfig": {
-                    "description": "Session affinity config",
-                    "type": "object"
-                },
-                "type": {
-                    "description": "Service type",
-                    "type": "string",
-                    "enum": [
-                        "ClusterIP",
-                        "NodePort",
-                        "LoadBalancer",
-                        "ExternalName"
-                    ]
+                "egress": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "description": "Restrict egress to DNS (port 53) and the Grafana ports. Destinations are not restricted unless `to` is set",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "allowDNS": {
+                            "description": "Allow DNS (port 53) to any destination. `to` does not apply to this rule",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "ports": {
+                            "description": "Allowed ports. Defaults to the `grafana.url` port and 3000, Grafana's pod port.",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "to": {
+                            "description": "Allowed destinations (NetworkPolicyPeers) for the Grafana ports, e.g. Grafana's namespace. Defaults to any destination.",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    },
+                    "additionalProperties": false
                 }
-            }
-        },
-        "serviceAccount": {
-            "description": "Service account Configuration",
-            "type": "object",
-            "properties": {
-                "annotations": {
-                    "description": "Annotations for the service account",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "automountServiceAccountToken": {
-                    "description": "Automount service account token",
-                    "type": "boolean"
-                },
-                "create": {
-                    "description": "Enable service account",
-                    "type": "boolean"
-                },
-                "labels": {
-                    "description": "Labels for the service account",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "name": {
-                    "description": "Name of the service account",
-                    "type": "string"
-                }
-            }
-        },
-        "serviceMonitor": {
-            "description": "ServiceMonitor configuration for Prometheus Operator",
-            "type": "object",
-            "properties": {
-                "annotations": {
-                    "description": "ServiceMonitor annotations",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "enabled": {
-                    "description": "Enable ServiceMonitor",
-                    "type": "boolean"
-                },
-                "interval": {
-                    "description": "Scrape interval",
-                    "type": "string"
-                },
-                "labels": {
-                    "description": "ServiceMonitor labels",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "metricRelabelings": {
-                    "description": "Additional metric relabelings",
-                    "type": "array"
-                },
-                "namespaceSelector": {
-                    "description": "Namespace selector",
-                    "type": "object"
-                },
-                "path": {
-                    "description": "Metrics path",
-                    "type": "string"
-                },
-                "port": {
-                    "description": "Service port name to scrape. Defaults to `metrics` when `metrics.port` is set, otherwise `mcp-http`",
-                    "type": "string"
-                },
-                "relabelings": {
-                    "description": "Additional relabelings",
-                    "type": "array"
-                },
-                "scrapeTimeout": {
-                    "description": "Scrape timeout",
-                    "type": "string"
-                }
-            }
-        },
-        "startupProbe": {
-            "description": "MCP server Startup probe configuration",
-            "type": "object"
-        },
-        "terminationGracePeriodSeconds": {
-            "description": "Termination grace period in seconds (defaults to Kubernetes' default of 30s when unset)",
-            "type": [
-                "integer",
-                "string",
-                "null"
-            ]
+            },
+            "additionalProperties": false
         },
         "tests": {
             "description": "`helm test` integration tests",
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
                 "integration": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
                         "enabled": {
                             "description": "Create test pods that call an MCP tool against Grafana and, when `networkPolicy.ingress.allowExternal` is false, check that pods without the client label cannot connect. Needs a Grafana at `grafana.url`",
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "image": {
                             "description": "Test image",
-                            "type": "object",
+                            "type": [
+                                "object",
+                                "null"
+                            ],
                             "properties": {
                                 "registry": {
                                     "description": "The Docker registry",
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "repository": {
                                     "description": "The Docker repository",
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "tag": {
                                     "description": "Image tag",
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 }
                             },
                             "additionalProperties": false
@@ -802,29 +861,390 @@
             },
             "additionalProperties": false
         },
-        "tolerations": {
-            "description": "Tolerations",
-            "type": "array"
+        "resources": {
+            "description": "Resource requests and limits",
+            "type": [
+                "object",
+                "null"
+            ]
         },
-        "toolsConfig": {
-            "description": "Tool selection file (mcp-grafana v2.4.0+), rendered into a ConfigMap and passed as `--config`. Unknown keys, categories or tool names stop the server from starting. Tool flags such as `disableWrite` and `disabledCategories` override the matching setting in the file. See https://github.com/grafana/mcp-grafana/blob/main/docs/sources/configure/enable-and-disable-tools.md",
+        "containerSecurityContext": {
+            "description": "Container security context",
             "type": [
                 "object",
                 "null"
             ],
             "additionalProperties": true
         },
+        "securityContext": {
+            "description": "Pod security context",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "automountServiceAccountToken": {
+            "description": "Automount the service account token into the pod. This takes precedence over `serviceAccount.automountServiceAccountToken`, so it must also be false for the token to stay unmounted. grafana-mcp only talks to the Grafana HTTP API and never calls the Kubernetes API, so it does not need a token.",
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "nodeSelector": {
+            "description": "Node selector",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "tolerations": {
+            "description": "Tolerations",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "affinity": {
+            "description": "Affinity",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
         "topologySpreadConstraints": {
             "description": "Topology spread constraints",
-            "type": "array"
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "priorityClassName": {
+            "description": "Priority class name",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "runtimeClassName": {
+            "description": "Runtime class name",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "schedulerName": {
+            "description": "Scheduler name",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "terminationGracePeriodSeconds": {
+            "description": "Termination grace period in seconds (defaults to Kubernetes' default of 30s when unset)",
+            "type": [
+                "integer",
+                "string",
+                "null"
+            ]
+        },
+        "hostAliases": {
+            "description": "Host aliases",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "dnsPolicy": {
+            "description": "DNS policy",
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "dnsConfig": {
+            "description": "DNS config",
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "podAnnotations": {
+            "description": "Pod annotations",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "podLabels": {
+            "description": "Pod labels",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "annotations": {
+            "description": "Deployment annotations",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "labels": {
+            "description": "Deployment labels",
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "lifecycle": {
+            "description": "Lifecycle hooks",
+            "type": [
+                "object",
+                "null"
+            ]
         },
         "volumeMounts": {
             "description": "Volume mounts",
-            "type": "array"
+            "type": [
+                "array",
+                "null"
+            ]
         },
         "volumes": {
             "description": "Volumes",
-            "type": "array"
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "initContainers": {
+            "description": "Init containers",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraInitContainers": {
+            "description": "Extra init containers",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraContainers": {
+            "description": "Extra containers",
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "metrics": {
+            "description": "Metrics configuration",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Enable Prometheus metrics endpoint (adds --metrics flag)",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "port": {
+                    "description": "Serve metrics on a separate port (adds `--metrics-address=:<port>`). The port is exposed on the container and the Service as `metrics` and scraped by the ServiceMonitor. Unlike the MCP port, the separate listener does not enforce Host/Origin validation. Leave empty to serve metrics on the MCP port.",
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "serviceMonitor": {
+            "description": "ServiceMonitor configuration for Prometheus Operator",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Enable ServiceMonitor",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "labels": {
+                    "description": "ServiceMonitor labels",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "annotations": {
+                    "description": "ServiceMonitor annotations",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "interval": {
+                    "description": "Scrape interval",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "scrapeTimeout": {
+                    "description": "Scrape timeout",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "path": {
+                    "description": "Metrics path",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "port": {
+                    "description": "Service port name to scrape. Defaults to `metrics` when `metrics.port` is set, otherwise `mcp-http`",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "relabelings": {
+                    "description": "Additional relabelings",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "metricRelabelings": {
+                    "description": "Additional metric relabelings",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "namespaceSelector": {
+                    "description": "Namespace selector",
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "hpa": {
+            "description": "Horizontal Pod Autoscaler configuration",
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Enable HPA",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "minReplicas": {
+                    "description": "Minimum number of replicas",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "maxReplicas": {
+                    "description": "Maximum number of replicas",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "targetCPUUtilizationPercentage": {
+                    "description": "Target CPU utilization percentage",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "targetMemoryUtilizationPercentage": {
+                    "description": "Target memory utilization percentage",
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "metrics": {
+                    "description": "Additional metrics",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "behavior": {
+                    "description": "Behavior configuration",
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "annotations": {
+                    "description": "Annotations",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "labels": {
+                    "description": "Labels",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "global": {
+            "description": "Global values shared between all subcharts",
+            "$comment": "Added automatically by 'helm schema' to allow this chart to be used as a Helm dependency, as this schema would otherwise not allow Helm's special 'global' values key.",
+            "type": [
+                "object",
+                "null"
+            ]
         }
     },
     "additionalProperties": false
