@@ -522,23 +522,29 @@ data:
 [Git Sync](https://grafana.com/docs/grafana/latest/as-code/observability-as-code/git-sync/) repositories can't be
 provisioned from files. They only exist as `provisioning.grafana.app/v0alpha1` `Repository` objects in the Grafana API.
 
-If the parameter `sidecar.repositories.enabled` is set, a sidecar container is deployed in the grafana pod. It watches
-secrets (or configmaps, see `sidecar.repositories.resource`) with the label defined in `sidecar.repositories.label`
-(default is `grafana_repository`) and applies every `Repository` manifest in them through the Grafana API, using the
-admin credentials. Each key may contain one or more YAML or JSON documents.
+Set `sidecar.repositories.enabled` to `true` to deploy a sidecar in the Grafana pod. It watches Secrets (or ConfigMaps,
+see `sidecar.repositories.resource`) with the label defined in `sidecar.repositories.label` (default `grafana_repository`).
+Each key can contain one or more YAML or JSON documents. Use a Secret for manifests that contain credentials.
 
-- Repositories are created when they don't exist and updated when their manifest changes.
-- Values under `secure` (e.g. `secure.token.create`) are only sent when they change, so Grafana keeps the stored token otherwise.
-- Repositories created by the sidecar get the label `app.kubernetes.io/managed-by: grafana-repository-sidecar` and are
-  deleted when their manifest disappears. Grafana then removes the resources synced from that repository.
-  Repositories without that label, e.g. created in the UI, are never deleted, but a manifest with the same name takes them over.
-- Without persistence, the repositories are re-created whenever the pod starts.
+- The sidecar applies `Connection` manifests before `Repository` manifests through the Grafana API. It sends values
+  under `secure` only when they change.
+- The sidecar labels both kinds of resources with `app.kubernetes.io/managed-by: grafana-repository-sidecar`.
+  It takes over existing resources with the same kind and name, including those created in the UI.
+- When manifests disappear, the sidecar deletes managed repositories first. Grafana then removes the resources
+  synced from those repositories. The sidecar deletes a managed connection only if its manifest is gone and
+  no repository references it, including repositories created in the UI.
+- Without persistence, the sidecar recreates both connections and repositories whenever the pod starts.
 
 The admin credentials are taken from `admin.existingSecret` or the chart generated secret. If the admin user is set via
 `env`, pass `GRAFANA_API_USERNAME` and `GRAFANA_API_PASSWORD` with `sidecar.repositories.envValueFrom`.
-Repositories of other organizations can be provisioned by setting `sidecar.repositories.apiNamespace` to `org-<id>`.
+To provision both kinds of resources in another organization, set `sidecar.repositories.apiNamespace` to `org-<id>`.
 
-Example values:
+The sidecar lists connections to clean up resources after you remove their manifests. If your manifests define or
+reference a connection, the Grafana credentials must allow listing connections. Otherwise, a 403 on the initial
+list request logs a warning and skips connection cleanup for that sync. Repository-only setups using personal
+access tokens can continue to sync without this permission.
+
+Choose one of the authentication examples below and enable the sidecar in your Helm values.
 
 ```yaml
 sidecar:
@@ -546,7 +552,10 @@ sidecar:
     enabled: true
 ```
 
-Example secret:
+The sidecar logs every change. The applied repositories and their sync status can be checked at
+`/apis/provisioning.grafana.app/v0alpha1/namespaces/default/repositories`.
+
+### GitHub personal access token
 
 ```yaml
 apiVersion: v1
@@ -579,8 +588,61 @@ stringData:
         create: github_pat_xxx
 ```
 
-The sidecar logs every change. The applied repositories and their sync status can be checked at
-`/apis/provisioning.grafana.app/v0alpha1/namespaces/default/repositories`.
+### GitHub App
+
+You can put the `Connection` and `Repository` in the same Secret. Set `spec.connection.name` on the repository to the
+connection's `metadata.name`. Replace the example IDs and repository settings with your own. For
+`secure.privateKey.create`, use the base64-encoded contents of the GitHub App's PEM file on a single line.
+
+This example disables webhooks on both resources so Grafana polls GitHub every 60 seconds.
+
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-git-sync
+  labels:
+    grafana_repository: "1"
+stringData:
+  git-sync.yaml: |
+    apiVersion: provisioning.grafana.app/v0alpha1
+    kind: Connection
+    metadata:
+      name: github-app
+    spec:
+      title: GitHub App
+      type: github
+      url: https://github.com
+      github:
+        appID: "123456"
+        installationID: "7890123"
+      webhook:
+        disabled: true
+    secure:
+      privateKey:
+        create: "<base64-encoded PEM>"
+    ---
+    apiVersion: provisioning.grafana.app/v0alpha1
+    kind: Repository
+    metadata:
+      name: dashboards
+    spec:
+      title: Dashboards
+      type: github
+      connection:
+        name: github-app
+      github:
+        url: https://github.com/example/grafana-dashboards
+        branch: main
+        path: grafana/
+      webhook:
+        disabled: true
+      sync:
+        enabled: true
+        target: folder
+        intervalSeconds: 60
+      workflows: []
+```
 
 ## Statically provision alerting resources
 
