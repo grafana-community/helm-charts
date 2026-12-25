@@ -3,832 +3,117 @@
     "$id": "https://github.com/grafana-community/helm-charts",
     "type": "object",
     "properties": {
-        "admin": {
-            "type": "object",
-            "properties": {
-                "existingSecret": {
-                    "type": "string"
-                },
-                "passwordKey": {
-                    "type": "string"
-                },
-                "userKey": {
-                    "type": "string"
-                }
-            }
-        },
-        "adminUser": {
-            "type": "string"
-        },
-        "affinity": {
-            "type": "object"
-        },
-        "alerting": {
-            "type": "object"
-        },
-        "assertNoLeakedSecrets": {
-            "type": "boolean"
-        },
-        "automountServiceAccountToken": {
-            "type": "boolean"
-        },
-        "autoscaling": {
-            "type": "object",
-            "properties": {
-                "behavior": {
-                    "type": "object"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "maxReplicas": {
-                    "type": "integer"
-                },
-                "minReplicas": {
-                    "type": "integer"
-                },
-                "targetCPU": {
-                    "type": [
-                        "string",
-                        "integer",
-                        "null"
-                    ]
-                },
-                "targetMemory": {
-                    "type": [
-                        "string",
-                        "integer",
-                        "null"
-                    ]
-                }
-            }
-        },
-        "containerSecurityContext": {
-            "type": "object",
-            "additionalProperties": true
-        },
-        "createConfigmap": {
-            "type": "boolean"
-        },
-        "dashboardProviders": {
-            "type": "object"
-        },
-        "dashboards": {
-            "type": "object"
-        },
-        "dashboardsConfigMaps": {
-            "type": "object"
-        },
-        "datasources": {
-            "type": "object"
-        },
-        "defaultCurlOptions": {
-            "type": "string"
-        },
-        "defaultShellOptions": {
-            "type": "string"
-        },
-        "deploymentStrategy": {
-            "type": "object",
-            "additionalProperties": true
-        },
-        "dnsConfig": {
-            "type": "object"
-        },
-        "dnsPolicy": {
-            "type": [
-                "string",
-                "null"
-            ]
-        },
-        "downloadDashboards": {
-            "type": "object",
-            "properties": {
-                "env": {
-                    "type": "object"
-                },
-                "envFromSecret": {
-                    "type": "string"
-                },
-                "envValueFrom": {
-                    "type": "object"
-                },
-                "resources": {
-                    "type": "object"
-                },
-                "securityContext": {
-                    "type": "object",
-                    "additionalProperties": true
-                }
-            }
-        },
-        "downloadDashboardsImage": {
-            "type": "object",
-            "properties": {
-                "pullPolicy": {
-                    "type": "string"
-                },
-                "registry": {
-                    "description": "The Docker registry",
-                    "type": "string"
-                },
-                "repository": {
-                    "type": "string"
-                },
-                "sha": {
-                    "type": "string"
-                },
-                "tag": {
-                    "type": "string"
-                }
-            }
-        },
-        "enableKubeBackwardCompatibility": {
-            "type": "boolean"
-        },
-        "enableServiceLinks": {
-            "type": "boolean"
-        },
-        "env": {
-            "type": "object"
-        },
-        "envFromConfigMaps": {
-            "type": "array"
-        },
-        "envFromSecret": {
-            "type": "string"
-        },
-        "envFromSecrets": {
-            "type": "array"
-        },
-        "envRenderSecret": {
-            "type": "object"
-        },
-        "envValueFrom": {
-            "type": "object"
-        },
-        "extraConfigmapMounts": {
-            "type": "array"
-        },
-        "extraContainerVolumes": {
-            "type": "array"
-        },
-        "extraContainers": {
-            "type": [
-                "string",
-                "array",
-                "null"
-            ]
-        },
-        "extraEmptyDirMounts": {
-            "type": "array"
-        },
-        "extraExposePorts": {
-            "type": "array"
-        },
-        "extraInitContainers": {
-            "type": "array"
-        },
-        "extraLabels": {
-            "type": "object",
-            "additionalProperties": {
-                "type": "string"
-            }
-        },
-        "extraObjects": {
-            "type": "array"
-        },
-        "extraSecretMounts": {
-            "type": "array"
-        },
-        "extraVolumeMounts": {
-            "type": "array"
-        },
-        "extraVolumes": {
-            "type": "array"
-        },
         "global": {
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
-                "imagePullSecrets": {
-                    "type": "array"
-                },
                 "imageRegistry": {
                     "description": "Overrides the Docker registry globally for all images",
                     "type": [
                         "string",
                         "null"
                     ]
-                }
-            }
-        },
-        "goMemLimit": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "description": "Enable automatic GOMEMLIMIT injection.",
-                    "type": "boolean"
                 },
-                "factor": {
-                    "description": "Fraction of resources.limits.memory to use as GOMEMLIMIT (e.g. 0.9 = 90 %).",
-                    "type": "number"
-                }
-            }
-        },
-        "gossipPortName": {
-            "type": "string"
-        },
-        "grafana.ini": {
-            "type": "object",
-            "additionalProperties": true
-        },
-        "headlessService": {
-            "type": "boolean"
-        },
-        "hostAliases": {
-            "type": "array"
-        },
-        "hostUsers": {
-            "type": [
-                "boolean",
-                "null"
-            ]
-        },
-        "image": {
-            "type": "object",
-            "properties": {
-                "pullPolicy": {
-                    "type": "string"
-                },
-                "pullSecrets": {
-                    "type": "array"
-                },
-                "registry": {
-                    "description": "The Docker registry",
-                    "type": "string"
-                },
-                "repository": {
-                    "description": "Docker image repository",
-                    "type": "string"
-                },
-                "sha": {
-                    "type": "string"
-                },
-                "tag": {
-                    "type": "string"
-                }
-            }
-        },
-        "imageRenderer": {
-            "type": "object",
-            "properties": {
-                "affinity": {
-                    "type": "object"
-                },
-                "automountServiceAccountToken": {
-                    "type": "boolean"
-                },
-                "autoscaling": {
-                    "type": "object",
-                    "properties": {
-                        "behavior": {
-                            "type": "object"
-                        },
-                        "enabled": {
-                            "type": "boolean"
-                        },
-                        "maxReplicas": {
-                            "type": "integer"
-                        },
-                        "minReplicas": {
-                            "type": "integer"
-                        },
-                        "targetCPU": {
-                            "type": [
-                                "string",
-                                "integer",
-                                "null"
-                            ]
-                        },
-                        "targetMemory": {
-                            "type": [
-                                "string",
-                                "integer",
-                                "null"
-                            ]
-                        }
-                    }
-                },
-                "containerSecurityContext": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "deploymentStrategy": {
-                    "type": "object"
-                },
-                "dnsConfig": {
-                    "type": "object"
-                },
-                "dnsPolicy": {
+                "imagePullSecrets": {
                     "type": [
-                        "string",
+                        "array",
                         "null"
                     ]
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "env": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "envValueFrom": {
-                    "type": "object"
-                },
-                "existingSecret": {
-                    "type": "string"
-                },
-                "extraConfigmapMounts": {
-                    "type": "array"
-                },
-                "extraSecretMounts": {
-                    "type": "array"
-                },
-                "extraVolumeMounts": {
-                    "type": "array"
-                },
-                "extraVolumes": {
-                    "type": "array"
-                },
-                "grafanaProtocol": {
-                    "type": "string"
-                },
-                "grafanaSubPath": {
-                    "type": "string"
-                },
-                "healthcheckPath": {
-                    "type": "string"
-                },
-                "hostAliases": {
-                    "type": "array"
-                },
-                "hostUsers": {
+                }
+            }
+        },
+        "rbac": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "create": {
                     "type": [
                         "boolean",
                         "null"
                     ]
                 },
-                "image": {
-                    "type": "object",
-                    "properties": {
-                        "pullPolicy": {
-                            "type": "string"
-                        },
-                        "pullSecrets": {
-                            "type": "array"
-                        },
-                        "registry": {
-                            "description": "The Docker registry",
-                            "type": "string"
-                        },
-                        "repository": {
-                            "type": "string"
-                        },
-                        "sha": {
-                            "type": "string"
-                        },
-                        "tag": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "networkPolicy": {
-                    "type": "object",
-                    "properties": {
-                        "extraIngressSelectors": {
-                            "type": "array"
-                        },
-                        "limitEgress": {
-                            "type": "boolean"
-                        },
-                        "limitIngress": {
-                            "type": "boolean"
-                        }
-                    }
-                },
-                "nodeSelector": {
-                    "type": "object"
-                },
-                "podAnnotations": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "podPortName": {
-                    "type": "string"
-                },
-                "priorityClassName": {
-                    "type": "string"
-                },
-                "progressDeadlineSeconds": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "readinessProbe": {
-                    "type": "object"
-                },
-                "renderingCallbackURL": {
-                    "type": "string"
-                },
-                "replicas": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "resources": {
-                    "type": "object"
-                },
-                "revisionHistoryLimit": {
-                    "type": [
-                        "integer",
-                        "null"
-                    ]
-                },
-                "securityContext": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
-                "serverURL": {
-                    "type": "string"
-                },
-                "service": {
-                    "type": "object",
-                    "properties": {
-                        "appProtocol": {
-                            "type": "string"
-                        },
-                        "enabled": {
-                            "type": "boolean"
-                        },
-                        "port": {
-                            "type": "integer"
-                        },
-                        "portName": {
-                            "type": "string"
-                        },
-                        "targetPort": {
-                            "type": "integer"
-                        }
-                    }
-                },
-                "serviceAccountName": {
-                    "type": "string"
-                },
-                "serviceMonitor": {
-                    "type": "object",
-                    "properties": {
-                        "enabled": {
-                            "type": "boolean"
-                        },
-                        "labels": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        },
-                        "path": {
-                            "type": "string"
-                        },
-                        "relabelings": {
-                            "type": "array"
-                        },
-                        "scheme": {
-                            "type": "string"
-                        },
-                        "targetLabels": {
-                            "type": "array"
-                        },
-                        "tlsConfig": {
-                            "type": "object"
-                        }
-                    }
-                },
-                "token": {
-                    "type": "string"
-                },
-                "tolerations": {
-                    "type": "array"
-                }
-            }
-        },
-        "ingress": {
-            "type": "object",
-            "properties": {
-                "annotations": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "extraPaths": {
-                    "type": "array"
-                },
-                "hosts": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "labels": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "path": {
-                    "type": "string"
-                },
-                "pathType": {
-                    "type": "string"
-                },
-                "tls": {
-                    "type": "array"
-                }
-            }
-        },
-        "initChownData": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "type": "boolean"
-                },
-                "image": {
-                    "type": "object",
-                    "properties": {
-                        "pullPolicy": {
-                            "type": "string"
-                        },
-                        "registry": {
-                            "description": "The Docker registry",
-                            "type": "string"
-                        },
-                        "repository": {
-                            "type": "string"
-                        },
-                        "sha": {
-                            "type": "string"
-                        },
-                        "tag": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "resources": {
-                    "type": "object"
-                },
-                "securityContext": {
-                    "type": "object",
-                    "additionalProperties": true
-                }
-            }
-        },
-        "ldap": {
-            "type": "object",
-            "properties": {
-                "config": {
-                    "type": "string"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "existingSecret": {
-                    "type": "string"
-                }
-            }
-        },
-        "lifecycleHooks": {
-            "type": "object"
-        },
-        "listenerSet": {
-            "description": "Configure Gateway API ListenerSet resources for the chart. ListenerSet allows attaching additional listeners to an existing Gateway. More listener sets can be added by adding a dictionary key like the 'main' entry. The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support. The parent Gateway must permit attachment through allowedListeners. See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).",
-            "type": "object",
-            "properties": {
-                "main": {
-                    "type": "object",
-                    "properties": {
-                        "annotations": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        },
-                        "apiVersion": {
-                            "description": "Set the ListenerSet apiVersion, e.g. gateway.networking.k8s.io/v1",
-                            "type": "string"
-                        },
-                        "enabled": {
-                            "description": "Enables or disables the listener set",
-                            "type": "boolean"
-                        },
-                        "labels": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        },
-                        "listeners": {
-                            "description": "List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.",
-                            "type": "array"
-                        },
-                        "parentRef": {
-                            "description": "Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.",
-                            "type": "object"
-                        }
-                    }
-                }
-            }
-        },
-        "livenessProbe": {
-            "type": "object",
-            "additionalProperties": true
-        },
-        "namespaceOverride": {
-            "type": "string"
-        },
-        "networkPolicy": {
-            "type": "object",
-            "properties": {
-                "allowExternal": {
-                    "description": "Don't require client label for connections. The Policy model to apply. When set to false, only pods with the correct client label will have network access to grafana port defined. When true, grafana will accept connections from any source (with the correct destination port).",
-                    "type": "boolean"
-                },
-                "egress": {
-                    "type": "object",
-                    "properties": {
-                        "blockDNSResolution": {
-                            "description": "When enabled, DNS resolution will be blocked for all pods in the grafana namespace.",
-                            "type": "boolean"
-                        },
-                        "enabled": {
-                            "description": "When enabled, an egress network policy will be created allowing grafana to connect to external data sources from kubernetes cluster.",
-                            "type": "boolean"
-                        },
-                        "ports": {
-                            "description": "Add individual ports to be allowed by the egress",
-                            "type": "array"
-                        },
-                        "to": {
-                            "description": "Allow egress traffic to specific destinations",
-                            "type": "array"
-                        }
-                    }
-                },
-                "enabled": {
-                    "description": "Enable creation of NetworkPolicy resources. Only Ingress traffic is filtered for now.",
-                    "type": "boolean"
-                },
-                "explicitIpBlocks": {
-                    "description": "List of CIDR blocks allowed as ingress sources. Each entry must be a valid CIDR notation string (e.g. 10.0.0.0/8). When defined, the specified CIDR ranges are added to the ingress `from` rules using `ipBlock` entries and complement the other configured ingress sources. \u003c/br\u003e  Example:  ``` explicitIpBlocks: - 35.191.0.0/16 - 130.211.0.0/22 ``` ",
-                    "type": "array"
-                },
-                "explicitNamespacesSelector": {
-                    "description": "A Kubernetes LabelSelector to explicitly select namespaces from which traffic could be allowed If explicitNamespacesSelector is missing or set to {}, only client Pods that are in the networkPolicy's namespace and that match other criteria, the ones that have the good label, can reach the grafana. But sometimes, we want the grafana to be accessible to clients from other namespaces, in this case, we can use this LabelSelector to select these namespaces, note that the networkPolicy's namespace should also be explicitly added. \u003c/br\u003e  Example:  ``` explicitNamespacesSelector: matchLabels: role: frontend matchExpressions: - {key: role, operator: In, values: [frontend]} ```",
-                    "type": "object"
-                },
-                "ingress": {
-                    "description": "When true enables the creation of an ingress network policy",
-                    "type": "boolean"
-                },
-                "natsCluster": {
-                    "type": "object",
-                    "properties": {
-                        "enabled": {
-                            "description": "Allow the embedded NATS cluster traffic between the Grafana pods of this release. Grafana 13.4+ runs an embedded NATS server in each pod when `[nats] enabled = true` is set in `grafana.ini`. The pods discover each other through the shared database and connect to each other's pod IP on the cluster port, so this is only useful with more than one replica and an external MySQL or PostgreSQL database. When true, an ingress rule (and an egress rule if `networkPolicy.egress.enabled` is true) allows the Grafana pods to reach each other on the NATS cluster port. Without NATS nothing listens there.",
-                            "type": "boolean"
-                        },
-                        "port": {
-                            "description": "NATS cluster port. Set it to `[nats] cluster_port` from `grafana.ini` when that is changed.",
-                            "type": "integer"
-                        }
-                    }
-                }
-            }
-        },
-        "nodeSelector": {
-            "type": "object"
-        },
-        "notifiers": {
-            "type": "object"
-        },
-        "persistence": {
-            "type": "object",
-            "properties": {
-                "accessModes": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "disableWarning": {
-                    "type": "boolean"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "extraPvcLabels": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "finalizers": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "inMemory": {
-                    "type": "object",
-                    "properties": {
-                        "enabled": {
-                            "type": "boolean"
-                        }
-                    }
-                },
-                "lookupVolumeName": {
-                    "type": "boolean"
-                },
-                "persistentVolumeClaimRetentionPolicy": {
-                    "type": "object"
-                },
-                "size": {
-                    "type": [
-                        "string",
-                        "integer"
-                    ]
-                },
-                "type": {
-                    "type": "string"
-                },
-                "volumeName": {
-                    "type": "string"
-                }
-            }
-        },
-        "plugins": {
-            "type": "array"
-        },
-        "podDisruptionBudget": {
-            "type": "object"
-        },
-        "podManagementPolicy": {
-            "type": "string"
-        },
-        "podPortName": {
-            "type": "string"
-        },
-        "progressDeadlineSeconds": {
-            "type": [
-                "integer",
-                "null"
-            ]
-        },
-        "rbac": {
-            "type": "object",
-            "properties": {
-                "create": {
-                    "type": "boolean"
-                },
-                "extraClusterRoleRules": {
-                    "type": "array"
-                },
-                "extraRoleRules": {
-                    "type": "array"
-                },
-                "namespaced": {
-                    "type": "boolean"
-                },
-                "namespaces": {
-                    "type": "array"
-                },
                 "pspEnabled": {
-                    "type": "boolean"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
                 },
                 "pspUseAppArmor": {
-                    "type": "boolean"
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "namespaced": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "namespaces": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "extraRoleRules": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "extraClusterRoleRules": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
                 }
             }
         },
-        "readinessProbe": {
-            "type": "object",
-            "additionalProperties": true
+        "serviceAccount": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "create": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "nameTest": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "labels": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "automountServiceAccountToken": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                }
+            }
         },
         "replicas": {
             "type": [
@@ -836,60 +121,686 @@
                 "null"
             ]
         },
-        "resources": {
-            "type": "object"
+        "headlessService": {
+            "type": [
+                "boolean",
+                "null"
+            ]
         },
-        "revisionHistoryLimit": {
+        "automountServiceAccountToken": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "autoscaling": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "minReplicas": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "maxReplicas": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "targetCPU": {
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                },
+                "targetMemory": {
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                },
+                "behavior": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "podDisruptionBudget": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "deploymentStrategy": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "progressDeadlineSeconds": {
             "type": [
                 "integer",
                 "null"
             ]
         },
+        "startupProbe": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "readinessProbe": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "livenessProbe": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "image": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "registry": {
+                    "description": "The Docker registry",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "repository": {
+                    "description": "Docker image repository",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "tag": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "sha": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pullPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pullSecrets": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "testFramework": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "image": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "registry": {
+                            "description": "The Docker registry",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "repository": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "tag": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "imagePullPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "securityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "containerSecurityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "resources": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "dnsPolicy": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "dnsConfig": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "hostUsers": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "securityContext": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "containerSecurityContext": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "createConfigmap": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "extraConfigmapMounts": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraEmptyDirMounts": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "shadowBundledPlugins": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "extraLabels": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "downloadDashboardsImage": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "registry": {
+                    "description": "The Docker registry",
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "repository": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "tag": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "sha": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pullPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "downloadDashboards": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "env": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "envFromSecret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "resources": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "securityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "envValueFrom": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "podPortName": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "gossipPortName": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "service": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "type": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "ipFamilyPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "ipFamilies": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "loadBalancerIP": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "loadBalancerClass": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "loadBalancerSourceRanges": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "port": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "targetPort": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "annotations": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "labels": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "portName": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "appProtocol": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "sessionAffinity": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "trafficDistribution": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "serviceMonitor": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "path": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "labels": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "scheme": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "tlsConfig": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "relabelings": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "metricRelabelings": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "basicAuth": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "targetLabels": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "extraExposePorts": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "hostAliases": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "ingress": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "annotations": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "labels": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "path": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pathType": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "hosts": {
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "extraPaths": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "tls": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                }
+            }
+        },
         "route": {
             "description": "BETA: Configure the gateway routes for the chart here. More routes can be added by adding a dictionary key like the 'main' route. Be aware that this is an early beta of this feature, kube-prometheus-stack does not guarantee this works and is subject to change. Being BETA this can/will change in the future without notice, do not use unless you want to take that risk [[ref]](https://gateway-api.sigs.k8s.io/references/spec/#gateway.networking.k8s.io%2fv1alpha2)",
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
                 "main": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
-                        "additionalRules": {
-                            "type": "array"
-                        },
-                        "annotations": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
+                        "enabled": {
+                            "description": "Enables or disables the route",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "apiVersion": {
                             "description": "Set the route apiVersion, e.g. gateway.networking.k8s.io/v1 or gateway.networking.k8s.io/v1alpha2",
-                            "type": "string"
-                        },
-                        "enabled": {
-                            "description": "Enables or disables the route",
-                            "type": "boolean"
-                        },
-                        "filters": {
-                            "type": "array"
-                        },
-                        "hostnames": {
-                            "type": "array"
-                        },
-                        "httpsRedirect": {
-                            "type": "boolean"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "kind": {
                             "description": "Set the route kind Valid options are GRPCRoute, HTTPRoute, TCPRoute, TLSRoute, UDPRoute",
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
-                        "labels": {
-                            "type": "object",
+                        "annotations": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
                             "additionalProperties": {
                                 "type": "string"
                             }
                         },
+                        "labels": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "hostnames": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "parentRefs": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
                         "matches": {
-                            "type": "array",
+                            "type": [
+                                "array",
+                                "null"
+                            ],
                             "items": {
                                 "type": "object",
                                 "properties": {
@@ -907,185 +818,663 @@
                                 }
                             }
                         },
-                        "parentRefs": {
-                            "type": "array"
+                        "timeouts": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
                         "sessionPersistence": {
-                            "type": "object"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
-                        "timeouts": {
-                            "type": "object"
+                        "filters": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "additionalRules": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "httpsRedirect": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         }
                     }
                 }
             }
         },
-        "securityContext": {
-            "type": "object",
-            "additionalProperties": true
-        },
-        "service": {
-            "type": "object",
+        "listenerSet": {
+            "description": "Configure Gateway API ListenerSet resources for the chart. ListenerSet allows attaching additional listeners to an existing Gateway. More listener sets can be added by adding a dictionary key like the 'main' entry. The default apiVersion requires Gateway API v1.5.0 or later with ListenerSet support. The parent Gateway must permit attachment through allowedListeners. See the [Gateway API ListenerSet documentation](https://gateway-api.sigs.k8s.io/reference/api-types/listenerset/).",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
-                "annotations": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "appProtocol": {
-                    "type": "string"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "ipFamilies": {
-                    "type": "array"
-                },
-                "ipFamilyPolicy": {
-                    "type": "string"
-                },
-                "labels": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "loadBalancerClass": {
-                    "type": "string"
-                },
-                "loadBalancerIP": {
-                    "type": "string"
-                },
-                "loadBalancerSourceRanges": {
-                    "type": "array"
-                },
-                "port": {
-                    "type": "integer"
-                },
-                "portName": {
-                    "type": "string"
-                },
-                "sessionAffinity": {
-                    "type": "string"
-                },
-                "targetPort": {
-                    "type": "integer"
-                },
-                "trafficDistribution": {
-                    "type": "string"
-                },
-                "type": {
-                    "type": "string"
-                }
-            }
-        },
-        "serviceAccount": {
-            "type": "object",
-            "properties": {
-                "automountServiceAccountToken": {
-                    "type": "boolean"
-                },
-                "create": {
-                    "type": "boolean"
-                },
-                "labels": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "name": {
-                    "type": "string"
-                },
-                "nameTest": {
-                    "type": "string"
-                }
-            }
-        },
-        "serviceMonitor": {
-            "type": "object",
-            "properties": {
-                "basicAuth": {
-                    "type": "object"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "labels": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "metricRelabelings": {
-                    "type": "array"
-                },
-                "path": {
-                    "type": "string"
-                },
-                "relabelings": {
-                    "type": "array"
-                },
-                "scheme": {
-                    "type": "string"
-                },
-                "targetLabels": {
-                    "type": "array"
-                },
-                "tlsConfig": {
-                    "type": "object"
-                }
-            }
-        },
-        "shadowBundledPlugins": {
-            "type": "boolean"
-        },
-        "shareProcessNamespace": {
-            "type": "boolean"
-        },
-        "sidecar": {
-            "type": "object",
-            "properties": {
-                "alerts": {
-                    "type": "object",
+                "main": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
                         "enabled": {
-                            "type": "boolean"
-                        },
-                        "env": {
-                            "type": "object"
-                        },
-                        "envValueFrom": {
-                            "type": "object"
-                        },
-                        "extraMounts": {
-                            "type": "array"
-                        },
-                        "initAlerts": {
-                            "type": "boolean"
-                        },
-                        "label": {
-                            "type": "string"
-                        },
-                        "labelValue": {
-                            "type": "string"
-                        },
-                        "reloadURL": {
-                            "type": "string"
-                        },
-                        "resource": {
-                            "type": "string",
-                            "enum": [
-                                "configmap",
-                                "secret",
-                                "both"
+                            "description": "Enables or disables the listener set",
+                            "type": [
+                                "boolean",
+                                "null"
                             ]
                         },
-                        "resourceName": {
-                            "type": "string"
+                        "apiVersion": {
+                            "description": "Set the ListenerSet apiVersion, e.g. gateway.networking.k8s.io/v1",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
-                        "script": {
+                        "annotations": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "labels": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "parentRef": {
+                            "description": "Reference to the parent Gateway this ListenerSet attaches to. String values can use Helm templates.",
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "listeners": {
+                            "description": "List of listeners to attach to the parent Gateway. String values such as hostname can use Helm templates.",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "resources": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "goMemLimit": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Enable automatic GOMEMLIMIT injection.",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "factor": {
+                    "description": "Fraction of resources.limits.memory to use as GOMEMLIMIT (e.g. 0.9 = 90 %).",
+                    "type": [
+                        "number",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "nodeSelector": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "tolerations": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "affinity": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "topologySpreadConstraints": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraInitContainers": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraContainers": {
+            "type": [
+                "array",
+                "string",
+                "null"
+            ]
+        },
+        "extraContainerVolumes": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "persistence": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "type": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "volumeName": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "accessModes": {
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "size": {
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                },
+                "finalizers": {
+                    "type": [
+                        "array",
+                        "null"
+                    ],
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "extraPvcLabels": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "disableWarning": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "persistentVolumeClaimRetentionPolicy": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "inMemory": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "lookupVolumeName": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "initChownData": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "image": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "registry": {
+                            "description": "The Docker registry",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "repository": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "tag": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "sha": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "pullPolicy": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "resources": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "securityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                }
+            }
+        },
+        "adminUser": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "admin": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "existingSecret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "userKey": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "passwordKey": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "env": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "envValueFrom": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "envFromSecret": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "envRenderSecret": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "envFromSecrets": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "envFromConfigMaps": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "enableServiceLinks": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "extraSecretMounts": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraVolumeMounts": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "extraVolumes": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "lifecycleHooks": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "plugins": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "datasources": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "alerting": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "notifiers": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "dashboardProviders": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "defaultCurlOptions": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "defaultShellOptions": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "dashboards": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "dashboardsConfigMaps": {
+            "type": [
+                "object",
+                "null"
+            ]
+        },
+        "grafana.ini": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "additionalProperties": true
+        },
+        "ldap": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "existingSecret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "config": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "shareProcessNamespace": {
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "smtp": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "existingSecret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "userKey": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "passwordKey": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "sidecar": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "useUniqueHealthPorts": {
+                    "description": "Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars. Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "image": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "registry": {
+                            "description": "The Docker registry",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "repository": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "tag": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "sha": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "imagePullPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "resources": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "securityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "enableUniqueFilenames": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "readinessProbe": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "livenessProbe": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "alerts": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "env": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "envValueFrom": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "label": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "labelValue": {
                             "type": [
                                 "string",
                                 "null"
@@ -1093,30 +1482,121 @@
                         },
                         "searchNamespace": {
                             "type": [
+                                "array",
                                 "string",
+                                "null"
+                            ]
+                        },
+                        "watchMethod": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "resource": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both",
+                                null
+                            ]
+                        },
+                        "resourceName": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "reloadURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "script": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "skipReload": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "initAlerts": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "extraMounts": {
+                            "type": [
                                 "array",
                                 "null"
                             ]
                         },
                         "sizeLimit": {
                             "type": [
+                                "integer",
                                 "string",
-                                "integer"
+                                "null"
                             ]
-                        },
-                        "skipReload": {
-                            "type": "boolean"
-                        },
-                        "watchMethod": {
-                            "type": "string"
                         }
                     }
                 },
                 "dashboards": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "env": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "envValueFrom": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
                         "SCProvider": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "label": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "labelValue": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "folder": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "defaultFolderName": {
                             "type": [
@@ -1124,20 +1604,30 @@
                                 "null"
                             ]
                         },
-                        "enabled": {
-                            "type": "boolean"
+                        "searchNamespace": {
+                            "type": [
+                                "array",
+                                "string",
+                                "null"
+                            ]
                         },
-                        "env": {
-                            "type": "object"
+                        "watchMethod": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
-                        "envValueFrom": {
-                            "type": "object"
-                        },
-                        "extraMounts": {
-                            "type": "array"
-                        },
-                        "folder": {
-                            "type": "string"
+                        "resource": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both",
+                                null
+                            ]
                         },
                         "folderAnnotation": {
                             "type": [
@@ -1145,60 +1635,17 @@
                                 "null"
                             ]
                         },
-                        "initDashboards": {
-                            "type": "boolean"
-                        },
-                        "label": {
-                            "type": "string"
-                        },
-                        "labelValue": {
-                            "type": "string"
-                        },
-                        "provider": {
-                            "type": "object",
-                            "properties": {
-                                "allowUiUpdates": {
-                                    "type": "boolean"
-                                },
-                                "disableDelete": {
-                                    "type": "boolean"
-                                },
-                                "folder": {
-                                    "type": "string"
-                                },
-                                "folderUid": {
-                                    "type": "string"
-                                },
-                                "foldersFromFilesStructure": {
-                                    "type": "boolean"
-                                },
-                                "name": {
-                                    "type": "string"
-                                },
-                                "orgid": {
-                                    "type": [
-                                        "string",
-                                        "integer"
-                                    ]
-                                },
-                                "type": {
-                                    "type": "string"
-                                }
-                            }
-                        },
-                        "reloadURL": {
-                            "type": "string"
-                        },
-                        "resource": {
-                            "type": "string",
-                            "enum": [
-                                "configmap",
-                                "secret",
-                                "both"
+                        "resourceName": {
+                            "type": [
+                                "string",
+                                "null"
                             ]
                         },
-                        "resourceName": {
-                            "type": "string"
+                        "reloadURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "script": {
                             "type": [
@@ -1206,215 +1653,262 @@
                                 "null"
                             ]
                         },
-                        "searchNamespace": {
+                        "skipReload": {
                             "type": [
-                                "string",
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "initDashboards": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "provider": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "properties": {
+                                "name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "orgid": {
+                                    "type": [
+                                        "integer",
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "folder": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "folderUid": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "type": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "disableDelete": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "allowUiUpdates": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "foldersFromFilesStructure": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                }
+                            }
+                        },
+                        "extraMounts": {
+                            "type": [
                                 "array",
                                 "null"
                             ]
                         },
                         "sizeLimit": {
                             "type": [
+                                "integer",
                                 "string",
-                                "integer"
+                                "null"
                             ]
-                        },
-                        "skipReload": {
-                            "type": "boolean"
-                        },
-                        "watchMethod": {
-                            "type": "string"
                         }
                     }
                 },
                 "datasources": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
                         "enabled": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "env": {
-                            "type": "object"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
                         "envValueFrom": {
-                            "type": "object"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
-                        "extraMounts": {
-                            "type": "array"
+                        "label": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "labelValue": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "searchNamespace": {
+                            "type": [
+                                "array",
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "watchMethod": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "resource": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both",
+                                null
+                            ]
+                        },
+                        "resourceName": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "reloadURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "script": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "skipReload": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "initDatasources": {
-                            "type": "boolean"
-                        },
-                        "label": {
-                            "type": "string"
-                        },
-                        "labelValue": {
-                            "type": "string"
-                        },
-                        "reloadURL": {
-                            "type": "string"
-                        },
-                        "resource": {
-                            "type": "string",
-                            "enum": [
-                                "configmap",
-                                "secret",
-                                "both"
-                            ]
-                        },
-                        "resourceName": {
-                            "type": "string"
-                        },
-                        "script": {
                             "type": [
-                                "string",
+                                "boolean",
                                 "null"
                             ]
-                        },
-                        "searchNamespace": {
-                            "type": [
-                                "string",
-                                "array",
-                                "null"
-                            ]
-                        },
-                        "sizeLimit": {
-                            "type": [
-                                "string",
-                                "integer"
-                            ]
-                        },
-                        "skipReload": {
-                            "type": "boolean"
-                        },
-                        "watchMethod": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "enableUniqueFilenames": {
-                    "type": "boolean"
-                },
-                "image": {
-                    "type": "object",
-                    "properties": {
-                        "registry": {
-                            "description": "The Docker registry",
-                            "type": "string"
-                        },
-                        "repository": {
-                            "type": "string"
-                        },
-                        "sha": {
-                            "type": "string"
-                        },
-                        "tag": {
-                            "type": "string"
-                        }
-                    }
-                },
-                "imagePullPolicy": {
-                    "type": "string"
-                },
-                "livenessProbe": {
-                    "type": "object"
-                },
-                "notifiers": {
-                    "type": "object",
-                    "properties": {
-                        "enabled": {
-                            "type": "boolean"
-                        },
-                        "env": {
-                            "type": "object"
                         },
                         "extraMounts": {
-                            "type": "array"
-                        },
-                        "initNotifiers": {
-                            "type": "boolean"
-                        },
-                        "label": {
-                            "type": "string"
-                        },
-                        "labelValue": {
-                            "type": "string"
-                        },
-                        "reloadURL": {
-                            "type": "string"
-                        },
-                        "resource": {
-                            "type": "string",
-                            "enum": [
-                                "configmap",
-                                "secret",
-                                "both"
-                            ]
-                        },
-                        "resourceName": {
-                            "type": "string"
-                        },
-                        "script": {
                             "type": [
-                                "string",
-                                "null"
-                            ]
-                        },
-                        "searchNamespace": {
-                            "type": [
-                                "string",
                                 "array",
                                 "null"
                             ]
                         },
                         "sizeLimit": {
                             "type": [
+                                "integer",
                                 "string",
-                                "integer"
+                                "null"
                             ]
-                        },
-                        "skipReload": {
-                            "type": "boolean"
-                        },
-                        "watchMethod": {
-                            "type": "string"
                         }
                     }
                 },
                 "plugins": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
                         "enabled": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "env": {
-                            "type": "object"
-                        },
-                        "extraMounts": {
-                            "type": "array"
-                        },
-                        "initPlugins": {
-                            "type": "boolean"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
                         "label": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "labelValue": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
-                        "reloadURL": {
-                            "type": "string"
+                        "searchNamespace": {
+                            "type": [
+                                "array",
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "watchMethod": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "resource": {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "enum": [
                                 "configmap",
                                 "secret",
-                                "both"
+                                "both",
+                                null
                             ]
                         },
                         "resourceName": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "reloadURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "script": {
                             "type": [
@@ -1422,213 +1916,883 @@
                                 "null"
                             ]
                         },
-                        "searchNamespace": {
+                        "skipReload": {
                             "type": [
-                                "string",
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "initPlugins": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "extraMounts": {
+                            "type": [
                                 "array",
                                 "null"
                             ]
                         },
                         "sizeLimit": {
                             "type": [
+                                "integer",
                                 "string",
-                                "integer"
+                                "null"
                             ]
-                        },
-                        "skipReload": {
-                            "type": "boolean"
-                        },
-                        "watchMethod": {
-                            "type": "string"
                         }
                     }
                 },
-                "readinessProbe": {
-                    "type": "object"
-                },
-                "repositories": {
-                    "type": "object",
+                "notifiers": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
-                        "apiNamespace": {
-                            "type": "string"
-                        },
-                        "apiSkipTlsVerify": {
-                            "type": "boolean"
-                        },
-                        "apiTimeout": {
-                            "type": "integer",
-                            "minimum": 1
-                        },
-                        "apiURL": {
-                            "type": "string"
-                        },
                         "enabled": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "env": {
-                            "type": "object"
-                        },
-                        "envValueFrom": {
-                            "type": "object"
-                        },
-                        "extraMounts": {
-                            "type": "array"
-                        },
-                        "healthPort": {
-                            "type": "integer"
+                            "type": [
+                                "object",
+                                "null"
+                            ]
                         },
                         "label": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "labelValue": {
-                            "type": "string"
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "searchNamespace": {
+                            "type": [
+                                "array",
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "watchMethod": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
                         },
                         "resource": {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "enum": [
                                 "configmap",
                                 "secret",
-                                "both"
+                                "both",
+                                null
                             ]
                         },
                         "resourceName": {
-                            "type": "string"
-                        },
-                        "searchNamespace": {
                             "type": [
                                 "string",
+                                "null"
+                            ]
+                        },
+                        "reloadURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "script": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "skipReload": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "initNotifiers": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "extraMounts": {
+                            "type": [
                                 "array",
                                 "null"
                             ]
                         },
                         "sizeLimit": {
                             "type": [
+                                "integer",
                                 "string",
-                                "integer"
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "repositories": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "env": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "envValueFrom": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "label": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "labelValue": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "searchNamespace": {
+                            "type": [
+                                "array",
+                                "string",
+                                "null"
                             ]
                         },
                         "watchMethod": {
-                            "type": "string",
+                            "type": [
+                                "string",
+                                "null"
+                            ],
                             "enum": [
                                 "WATCH",
-                                "SLEEP"
+                                "SLEEP",
+                                null
+                            ]
+                        },
+                        "resource": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "configmap",
+                                "secret",
+                                "both",
+                                null
+                            ]
+                        },
+                        "resourceName": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "apiURL": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "apiSkipTlsVerify": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "apiNamespace": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "apiTimeout": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        },
+                        "healthPort": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "extraMounts": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "sizeLimit": {
+                            "type": [
+                                "integer",
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "namespaceOverride": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "revisionHistoryLimit": {
+            "type": [
+                "integer",
+                "null"
+            ]
+        },
+        "imageRenderer": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "deploymentStrategy": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "progressDeadlineSeconds": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "replicas": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "autoscaling": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "minReplicas": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "maxReplicas": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "targetCPU": {
+                            "type": [
+                                "integer",
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "targetMemory": {
+                            "type": [
+                                "integer",
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "behavior": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "serverURL": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "renderingCallbackURL": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "token": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "existingSecret": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "image": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "registry": {
+                            "description": "The Docker registry",
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "repository": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "tag": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "sha": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "pullSecrets": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "pullPolicy": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "dnsPolicy": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "dnsConfig": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "env": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "envValueFrom": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "serviceAccountName": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "automountServiceAccountToken": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "hostUsers": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "securityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "containerSecurityContext": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": true
+                },
+                "podAnnotations": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "hostAliases": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "priorityClassName": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "healthcheckPath": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "readinessProbe": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "service": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "portName": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "port": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "targetPort": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "appProtocol": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "serviceMonitor": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "path": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "labels": {
+                            "type": [
+                                "object",
+                                "null"
+                            ],
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        },
+                        "scheme": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        },
+                        "tlsConfig": {
+                            "type": [
+                                "object",
+                                "null"
+                            ]
+                        },
+                        "relabelings": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "targetLabels": {
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    }
+                },
+                "grafanaProtocol": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "grafanaSubPath": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "podPortName": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "revisionHistoryLimit": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
+                },
+                "networkPolicy": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "limitIngress": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "limitEgress": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "extraIngressSelectors": {
+                            "type": [
+                                "array",
+                                "null"
                             ]
                         }
                     }
                 },
                 "resources": {
-                    "type": "object"
+                    "type": [
+                        "object",
+                        "null"
+                    ]
                 },
-                "securityContext": {
-                    "type": "object",
-                    "additionalProperties": true
+                "nodeSelector": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
                 },
-                "useUniqueHealthPorts": {
-                    "description": "Allocate dedicated health ports for regular alert, dashboard, datasource, and notifier sidecars. Shared readiness or liveness probes disable automatic allocation. When HEALTH_PORT uses envValueFrom or a Kubernetes environment variable reference, set distinct ports explicitly for the sidecars in the pod.",
-                    "type": "boolean"
+                "tolerations": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "affinity": {
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "extraConfigmapMounts": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "extraSecretMounts": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "extraVolumeMounts": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "extraVolumes": {
+                    "type": [
+                        "array",
+                        "null"
+                    ]
                 }
             }
         },
-        "smtp": {
-            "type": "object",
+        "networkPolicy": {
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
-                "existingSecret": {
-                    "type": "string"
-                },
-                "passwordKey": {
-                    "type": "string"
-                },
-                "userKey": {
-                    "type": "string"
-                }
-            }
-        },
-        "startupProbe": {
-            "type": "object"
-        },
-        "testFramework": {
-            "type": "object",
-            "properties": {
-                "containerSecurityContext": {
-                    "type": "object",
-                    "additionalProperties": true
-                },
                 "enabled": {
-                    "type": "boolean"
+                    "description": "Enable creation of NetworkPolicy resources. Only Ingress traffic is filtered for now.",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
                 },
-                "image": {
-                    "type": "object",
+                "ingress": {
+                    "description": "When true enables the creation of an ingress network policy",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "allowExternal": {
+                    "description": "Don't require client label for connections. The Policy model to apply. When set to false, only pods with the correct client label will have network access to grafana port defined. When true, grafana will accept connections from any source (with the correct destination port).",
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "explicitNamespacesSelector": {
+                    "description": "A Kubernetes LabelSelector to explicitly select namespaces from which traffic could be allowed If explicitNamespacesSelector is missing or set to {}, only client Pods that are in the networkPolicy's namespace and that match other criteria, the ones that have the good label, can reach the grafana. But sometimes, we want the grafana to be accessible to clients from other namespaces, in this case, we can use this LabelSelector to select these namespaces, note that the networkPolicy's namespace should also be explicitly added. </br>  Example:  ``` explicitNamespacesSelector: matchLabels: role: frontend matchExpressions: - {key: role, operator: In, values: [frontend]} ```",
+                    "type": [
+                        "object",
+                        "null"
+                    ]
+                },
+                "explicitIpBlocks": {
+                    "description": "List of CIDR blocks allowed as ingress sources. Each entry must be a valid CIDR notation string (e.g. 10.0.0.0/8). When defined, the specified CIDR ranges are added to the ingress `from` rules using `ipBlock` entries and complement the other configured ingress sources. </br>  Example:  ``` explicitIpBlocks: - 35.191.0.0/16 - 130.211.0.0/22 ``` ",
+                    "type": [
+                        "array",
+                        "null"
+                    ]
+                },
+                "natsCluster": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
-                        "registry": {
-                            "description": "The Docker registry",
-                            "type": "string"
+                        "enabled": {
+                            "description": "Allow the embedded NATS cluster traffic between the Grafana pods of this release. Grafana 13.4+ runs an embedded NATS server in each pod when `[nats] enabled = true` is set in `grafana.ini`. The pods discover each other through the shared database and connect to each other's pod IP on the cluster port, so this is only useful with more than one replica and an external MySQL or PostgreSQL database. When true, an ingress rule (and an egress rule if `networkPolicy.egress.enabled` is true) allows the Grafana pods to reach each other on the NATS cluster port. Without NATS nothing listens there.",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
-                        "repository": {
-                            "type": "string"
-                        },
-                        "tag": {
-                            "type": "string"
+                        "port": {
+                            "description": "NATS cluster port. Set it to `[nats] cluster_port` from `grafana.ini` when that is changed.",
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
                         }
                     }
                 },
-                "imagePullPolicy": {
-                    "type": "string"
-                },
-                "resources": {
-                    "type": "object"
-                },
-                "securityContext": {
-                    "type": "object",
-                    "additionalProperties": true
+                "egress": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "properties": {
+                        "enabled": {
+                            "description": "When enabled, an egress network policy will be created allowing grafana to connect to external data sources from kubernetes cluster.",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "blockDNSResolution": {
+                            "description": "When enabled, DNS resolution will be blocked for all pods in the grafana namespace.",
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "ports": {
+                            "description": "Add individual ports to be allowed by the egress",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        },
+                        "to": {
+                            "description": "Allow egress traffic to specific destinations",
+                            "type": [
+                                "array",
+                                "null"
+                            ]
+                        }
+                    }
                 }
             }
         },
-        "tolerations": {
-            "type": "array"
-        },
-        "topologySpreadConstraints": {
-            "type": "array"
+        "enableKubeBackwardCompatibility": {
+            "type": [
+                "boolean",
+                "null"
+            ]
         },
         "useStatefulSet": {
-            "type": "boolean"
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
+        "podManagementPolicy": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "extraObjects": {
+            "type": [
+                "array",
+                "null"
+            ]
+        },
+        "assertNoLeakedSecrets": {
+            "type": [
+                "boolean",
+                "null"
+            ]
         },
         "verticalPodAutoscaler": {
-            "type": "object",
+            "type": [
+                "object",
+                "null"
+            ],
             "properties": {
+                "enabled": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "updateMode": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
                 "controlledResources": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "properties": {
                         "cpu": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "memory": {
-                            "type": "boolean"
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         }
-                    }
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "maxAllowed": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": [
-                            "string",
-                            "number"
-                        ]
                     }
                 },
                 "minAllowed": {
-                    "type": "object",
+                    "type": [
+                        "object",
+                        "null"
+                    ],
                     "additionalProperties": {
                         "type": [
-                            "string",
-                            "number"
+                            "number",
+                            "string"
                         ]
                     }
                 },
-                "updateMode": {
-                    "type": "string"
+                "maxAllowed": {
+                    "type": [
+                        "object",
+                        "null"
+                    ],
+                    "additionalProperties": {
+                        "type": [
+                            "number",
+                            "string"
+                        ]
+                    }
                 }
             }
         }
