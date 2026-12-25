@@ -37,9 +37,6 @@ tests:
           labels:
             lbl: val
           volumeAttributesClassName: foo
-          selector:
-            matchLabels:
-              foo: bar
     asserts:
       - hasDocuments:
           count: 1
@@ -214,7 +211,6 @@ tests:
             - loki.internal
       compactor.hostUsers: false
       global.priorityClassName: global-priority
-      loki.priorityClassName: loki-priority
       defaults.priorityClassName: default-priority
       compactor.priorityClassName: compactor-priority
       defaults.podSecurityContext:

@@ -91,7 +91,6 @@ tests:
   - it: should render pod settings for simple scalable components
     set:
       deploymentMode: SimpleScalable
-      read.legacyReadTarget: false
       write.resources: *resources
       write.dnsConfig: *dnsConfig
       write.affinity: *affinity

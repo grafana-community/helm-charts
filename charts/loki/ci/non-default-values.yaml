@@ -138,7 +138,6 @@ distributor:
     minReplicas: 2
 memcached:
   enabled: true
-  replicas: 1
 compactor:
   replicas: 1
   persistence:

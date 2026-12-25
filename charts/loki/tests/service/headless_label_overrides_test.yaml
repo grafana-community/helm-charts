@@ -1,9 +1,11 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: headless service annotation overrides
 templates:
-  - monolithic/service.yaml
+  - distributor/service.yaml
   - config.yaml
 set:
+  deploymentMode: Distributed
+  loki.storage.type: s3
   loki.useTestSchema: true
   loki.storage.bucketNames.chunks: chunks
   loki.storage.bucketNames.ruler: ruler
@@ -16,20 +18,20 @@ tests:
         defaults.service.labels.inherit: "defaults.service"
         defaults.service.labels.merge/componentServiceLabels: "defaults.service"
         defaults.service.labels.merge/serviceLabels: "defaults.service"
-      singleBinary.serviceLabels:
-        defaults.service.labels.merge/componentServiceLabels: "singleBinary.serviceLabels"
-        component.serviceLabels.merge: "singleBinary.serviceLabels"
-        component.serviceLabels.inherit: "singleBinary.serviceLabels"
-      singleBinary.service.labels:
-        defaults.service.labels.merge/serviceLabels: "singleBinary.service.labels"
-        component.serviceLabels.merge: "singleBinary.service.labels"
-        service.primary.inherit: "singleBinary.service.labels"
+      distributor.serviceLabels:
+        defaults.service.labels.merge/componentServiceLabels: "distributor.serviceLabels"
+        component.serviceLabels.merge: "distributor.serviceLabels"
+        component.serviceLabels.inherit: "distributor.serviceLabels"
+      distributor.service.labels:
+        defaults.service.labels.merge/serviceLabels: "distributor.service.labels"
+        component.serviceLabels.merge: "distributor.service.labels"
+        service.primary.inherit: "distributor.service.labels"
 
       # Headless service merge order `defaults.service.headlessService.labels`, `$component.service.headlessService.labels`
       defaults.service.headlessService.labels:
         defaults.service.headlessService.inherit: "defaults.service.headlessService"
         defaults.service.headlessService.merge: "defaults.service.headlessService"
-      singleBinary.service.headlessService.labels:
+      distributor.service.headlessService.labels:
         defaults.service.headlessService.merge: "component.service.headlessService"
         service.headlessService.inherit: "component.service.headlessService"
     asserts:
@@ -43,80 +45,80 @@ tests:
       - equal:
           path: metadata.labels["defaults.service.labels.inherit"]
           value: "defaults.service"
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #asserts[2]
       - equal:
           path: metadata.labels["defaults.service.labels.merge/componentServiceLabels"]
-          value: "singleBinary.serviceLabels"
-        template: monolithic/service.yaml
+          value: "distributor.serviceLabels"
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #asserts[3]
       - equal:
           path: metadata.labels["defaults.service.labels.merge/serviceLabels"]
-          value: "singleBinary.service.labels"
-        template: monolithic/service.yaml
+          value: "distributor.service.labels"
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       ############################
       # $component.serviceLabels #
       ############################
       #asserts[4]
       - equal:
           path: metadata.labels["component.serviceLabels.inherit"]
-          value: "singleBinary.serviceLabels"
-        template: monolithic/service.yaml
+          value: "distributor.serviceLabels"
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #asserts[5]
       - equal:
           path: metadata.labels["component.serviceLabels.merge"]
-          value: "singleBinary.service.labels"
-        template: monolithic/service.yaml
+          value: "distributor.service.labels"
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #############################
       # $component.service.labels #
       #############################
       #asserts[6]
       - equal:
           path: metadata.labels["service.primary.inherit"]
-          value: "singleBinary.service.labels"
-        template: monolithic/service.yaml
+          value: "distributor.service.labels"
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #############################
       # Ensure no headless labels #
       #############################
       #asserts[7]
       - notExists:
           path: metadata.labels["defaults.service.headlessService.inherit"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #asserts[8]
       - notExists:
           path: metadata.labels["defaults.service.headlessService.merge"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       #asserts[9]
       - notExists:
           path: metadata.labels["service.headlessService.inherit"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki"
+          value: "RELEASE-NAME-loki-distributor"
       ####################
       # Headless Service #
       ####################
@@ -127,18 +129,18 @@ tests:
       - equal:
           path: metadata.labels["defaults.service.headlessService.inherit"]
           value: "defaults.service.headlessService"
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[11]
       - equal:
           path: metadata.labels["defaults.service.headlessService.merge"]
           value: "component.service.headlessService"
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #############################################
       # $component.service.headlessService.labels #
       #############################################
@@ -146,52 +148,52 @@ tests:
       - equal:
           path: metadata.labels["service.headlessService.inherit"]
           value: "component.service.headlessService"
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       ####################################
       # Ensure no primary service labels #
       ####################################
       #asserts[13]
       - notExists:
           path: metadata.labels["defaults.service.labels.inherit"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[14]
       - notExists:
           path: metadata.labels["defaults.service.labels.merge/componentServiceLabels"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[15]
       - notExists:
           path: metadata.labels["defaults.service.labels.merge/serviceLabels"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[16]
       - notExists:
           path: metadata.labels["component.serviceLabels.inherit"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[17]
       - notExists:
           path: metadata.labels["component.serviceLabels.merge"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
       #asserts[18]
       - notExists:
           path: metadata.labels["service.primary.inherit"]
-        template: monolithic/service.yaml
+        template: distributor/service.yaml
         documentSelector:
           path: metadata.name
-          value: "RELEASE-NAME-loki-headless"
+          value: "RELEASE-NAME-loki-distributor-headless"
