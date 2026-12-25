@@ -1,5 +1,5 @@
 # renovate: docker=quay.io/kiwigrid/k8s-sidecar
-SIDECAR_TEST_IMAGE_TAG := 2.18.1
+SIDECAR_TEST_IMAGE_TAG := 2.19.0
 
 .PHONY: sidecar-reload-tests
 sidecar-reload-tests:
