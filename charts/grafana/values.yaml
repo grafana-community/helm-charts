@@ -1015,10 +1015,19 @@ dashboards: {}
   #     url: https://example.com/repository/test-azure.json
   #     basic: ''
   #     acceptHeader: '*/*'
-  #   # token, bearerToken, basic and gitlabToken are rendered in plain text into a ConfigMap
-  #   # and passed to curl as arguments. To keep the credential out of both, mount a Secret that
-  #   # holds a complete header line (e.g. "Authorization: Bearer <token>") with extraSecretMounts
-  #   # and have curl read it with --header @<file>. See "Authenticated dashboard downloads" in the README.
+  #   # token, bearerToken, basic and gitlabToken given as a string are rendered in plain text into a
+  #   # ConfigMap and passed to curl as arguments; that form is deprecated. Reference a Secret instead:
+  #   # the download-dashboards container gets it as an environment variable that curl reads itself
+  #   # (requires curl 8.3.0 or later).
+  #   # See "Authenticated dashboard downloads" in the README.
+  #   local-dashboard-secret:
+  #     url: https://example.com/repository/test.json
+  #     token:
+  #       secretKeyRef:
+  #         name: dashboard-auth
+  #         key: token
+  #   # For any other header, mount a Secret holding a complete header
+  #   # line with extraSecretMounts and have curl read it with --header @<file>.
   #   local-dashboard-header-file:
   #     url: https://example.com/repository/test.json
   #     curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
