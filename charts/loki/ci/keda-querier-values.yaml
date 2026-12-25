@@ -23,6 +23,8 @@ loki:
       secretAccessKey: rustfsadmin
       s3ForcePathStyle: true
       insecure: true
+
+defaults:
   kedaAutoscaling:
     prometheusAddress: http://prometheus:9090
     customHeaders: X-Scope-OrgID=tenant1

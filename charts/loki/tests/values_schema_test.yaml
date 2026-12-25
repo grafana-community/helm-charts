@@ -35,3 +35,81 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: sidecar/rules/resource
+
+  - it: should reject unknown nested values
+    set:
+      loki.useTestSchema: true
+      memcached.replicas: 1
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/memcached': additional properties 'replicas' not allowed"
+
+  - it: should reject misspelled values of a component
+    set:
+      loki.useTestSchema: true
+      querier.persistance.enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/querier': additional properties 'persistance' not allowed"
+
+  - it: should reject unknown keys in additional routes
+    set:
+      loki.useTestSchema: true
+      route.push.hostname: loki.example.com
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/route/push': additional properties 'hostname' not allowed"
+
+  - it: should reject unknown keys in list items
+    set:
+      loki.useTestSchema: true
+      ingester.persistence.claims:
+        - name: data
+          storageclass: fast
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/ingester/persistence/claims/0': additional properties 'storageclass' not allowed"
+
+  - it: should accept arbitrary keys in free-form maps and Kubernetes objects
+    set:
+      loki:
+        useTestSchema: true
+        limits_config:
+          some_new_limit: 1
+        runtimeConfig:
+          overrides:
+            tenant: {}
+      global.image.tag: 1.2.3
+      memcachedExporter.extraArgs:
+        web.telemetry-path: /metrics
+      gateway:
+        deploymentStrategy:
+          rollingUpdate:
+            maxSurge: 1
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 5
+      querier:
+        topologySpreadConstraints:
+          - maxSkew: 1
+            topologyKey: kubernetes.io/hostname
+            whenUnsatisfiable: ScheduleAnyway
+            matchLabelKeys:
+              - pod-template-hash
+        kedaAutoscaling:
+          triggers:
+            - type: cpu
+              metricType: Utilization
+              metadata:
+                value: "60"
+      gateway.route.main.matches:
+        - path:
+            type: PathPrefix
+            value: /
+          headers:
+            - name: X-Scope-OrgID
+              value: tenant
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -1,5 +1,5 @@
 # $schema: ./values.schema.json
-# helm-schema-args: --schema-root.additional-properties=false
+# helm-schema-args: --schema-root.additional-properties=false --no-additional-properties
 
 # -- Overrides the version used to determine compatibility of resources with the target Kubernetes cluster.
 # This is useful when using `helm template`, because then helm will use the client version of kubectl as the Kubernetes version,
@@ -11,11 +11,13 @@ kubeVersionOverride: ""
 # without failing schema validation.
 enabled: true
 
+# @schema additionalProperties:true
 global:
   # @schema type:[string, null]
   # -- Overrides the Docker registry globally for all images (standard format).
   # This has the highest precedence and overrides every component-level image.registry value.
   imageRegistry: null
+  # @schema additionalProperties:true
   image:
     # @schema type:[string, null]
     # -- Overrides the Docker registry globally for all images (deprecated, use global.imageRegistry).
@@ -109,6 +111,9 @@ defaults:
   podSecurityContext: {}
   # -- Grace period to allow the gateway to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Resource requests and limits for loki pods without their own `resources`
+  resources: {}
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
@@ -216,6 +221,13 @@ defaults:
       repository: kubectl
       # -- Overrides the image tag. Defaults to .Capabilities.KubeVersion.Version
       tag: ''
+      # @schema type:[string, null]
+      # -- Overrides the image tag with an image digest
+      digest: null
+      # @schema type:[string, null];deprecated:true
+      # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+      # @deprecated -- This option is deprecated in favor of `digest`
+      sha: null
 
 ######################################################################################################################
 #
@@ -258,6 +270,10 @@ loki:
     # @schema type:[string, null]
     # -- Overrides the image tag whose default is the chart's appVersion
     tag: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest
     digest: null
@@ -637,6 +653,7 @@ loki:
     split_queries_by_interval: 15m
     query_timeout: 300s
     volume_enabled: true
+  # @schema additionalProperties:true
   # -- Provides a reloadable runtime configuration file for some specific configuration
   runtimeConfig: {}
   # @schema skipProperties:true;additionalProperties:true
@@ -790,6 +807,7 @@ loki:
         # Optional storage account key
         account_key: null
 
+  # @schema additionalProperties:true
   # -- Check https://grafana.com/docs/loki/latest/configuration/#schema_config for more info on how to configure schemas
   schemaConfig: {}
   # -- a real Loki install requires a proper schemaConfig defined above this, however for testing or playing around
@@ -964,6 +982,10 @@ test:
     repository: grafana/loki-helm-test
     # -- Overrides the image tag whose default is the chart's appVersion
     tag: "latest"
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest
     digest: null
@@ -1095,6 +1117,10 @@ lokiCanary:
     # @schema type:[string, null]
     # -- Overrides the image tag whose default is the chart's appVersion
     tag: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest
     digest: null
@@ -1195,6 +1221,9 @@ rbac:
   # -- Whether to install RBAC in the namespace only or cluster-wide. When true, the chart never creates a ClusterRole,
   # even if `sidecar.rules.searchNamespace` is `ALL`; the rules sidecar then only gets a Role in the release namespace.
   namespaced: false
+  # @schema type:[string, null]
+  # -- Name of an existing ClusterRole to bind instead of creating roles for the rules sidecar
+  useExistingRole: null
 
 ######################################################################################################################
 #
@@ -1209,9 +1238,11 @@ networkPolicy:
     # -- CIDRs allowed for Envoy gateway JWKS egress in the standard NetworkPolicy. Empty permits the configured JWKS port to any destination because Kubernetes NetworkPolicy cannot select the API server Service by name.
     cidrs: []
   metrics:
+    # @schema additionalProperties:true
     # -- Specifies the Pods which are allowed to access the metrics port.
     # As this is cross-namespace communication, you also need the namespaceSelector.
     podSelector: {}
+    # @schema additionalProperties:true
     # -- Specifies the namespaces which are allowed to access the metrics port
     namespaceSelector: {}
     # -- Specifies specific network CIDRs which are allowed to access the metrics port.
@@ -1219,18 +1250,22 @@ networkPolicy:
     # The metrics ports are also used for probes.
     cidrs: []
   ingress:
+    # @schema additionalProperties:true
     # -- Specifies the Pods which are allowed to access the http port.
     # As this is cross-namespace communication, you also need the namespaceSelector.
     podSelector: {}
+    # @schema additionalProperties:true
     # -- Specifies the namespaces which are allowed to access the http port
     namespaceSelector: {}
   alertmanager:
     # @schema type:[string, integer]
     # -- Specify the Alertmanager port used for alerting
     port: 9093
+    # @schema additionalProperties:true
     # -- Specifies the Alertmanager Pods.
     # As this is cross-namespace communication, you also need the namespaceSelector.
     podSelector: {}
+    # @schema additionalProperties:true
     # -- Specifies the namespace the Alertmanager is running in
     namespaceSelector: {}
   externalStorage:
@@ -1242,9 +1277,11 @@ networkPolicy:
     # @schema type:[string, integer, null]
     # -- (int) Specify the port used for discovery
     port: null
+    # @schema additionalProperties:true
     # -- Specifies the Pods labels used for discovery.
     # As this is cross-namespace communication, you also need the namespaceSelector.
     podSelector: {}
+    # @schema additionalProperties:true
     # -- Specifies the namespace the discovery Pods are running in
     namespaceSelector: {}
 ######################################################################################################################
@@ -1261,6 +1298,9 @@ networkPolicy:
 memberlist:
   service:
     publishNotReadyAddresses: false
+    # @schema type:[string, null]
+    # -- Override for the name of the memberlist Service. The value will be passed through tpl.
+    name: null
     # @schema additionalProperties:{"type":"string"}
     annotations: {}
 
@@ -1342,6 +1382,7 @@ gateway:
     # -- KEDA triggers for the gateway.
     # Ref: https://keda.sh/docs/latest/scalers/
     triggers: []
+  # @schema skipProperties:true;additionalProperties:true
   deploymentStrategy:
     type: RollingUpdate
   image:
@@ -1351,6 +1392,10 @@ gateway:
     repository: nginx/nginx-unprivileged
     # -- The NGINX gateway image tag
     tag: 1.31.11-alpine3.24
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the NGINX gateway image tag with an image digest
     digest: null
@@ -1365,6 +1410,10 @@ gateway:
       # renovate: docker=docker.io/envoyproxy/envoy
       # -- The Envoy gateway image tag. Uses the official distroless variant by default.
       tag: distroless-v1.39.1
+      # @schema type:[string, null];deprecated:true
+      # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+      # @deprecated -- This option is deprecated in favor of `digest`
+      sha: null
       # @schema type:[string, null]
       # -- Overrides the Envoy gateway image tag with an image digest
       digest: null
@@ -1388,6 +1437,7 @@ gateway:
   extraEnv: []
   # -- Environment variables from secrets or configmaps to add to the gateway pods
   extraEnvFrom: []
+  # @schema additionalProperties:true
   # -- Lifecycle for the gateway container
   lifecycle: {}
   # -- Volumes to add to the gateway pods
@@ -1471,7 +1521,7 @@ gateway:
   nodeSelector: {}
   # -- Set this toggle to false to opt out of automounting API credentials for the service account
   automountServiceAccountToken: false
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for gateway pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -1540,6 +1590,7 @@ gateway:
     # @schema additionalProperties:{"type":"string"}
     # -- Labels for the gateway ingress
     labels: {}
+    # @schema item:object;itemProperties:{"host":{"type":"string"},"paths":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"pathType":{"type":"string"}},"additionalProperties":false}}}
     # -- Hosts configuration for the gateway ingress, passed through the `tpl` function to allow templating
     hosts:
       - host: gateway.loki.example.com
@@ -1631,6 +1682,7 @@ gateway:
     # @schema type:[string, null]
     # -- The password hash of the gateway admin. Takes precedence over `password`. NGINX accepts any htpasswd hash; Envoy requires the `{SHA}` format.
     passwordHash: null
+  # @schema mergeProperties:true
   # -- Gateway API routes configuration. Mutually exclusive with gateway.ingress.
   # Use either ingress or route, but not both at once.
   # Each entry in the map creates a separate HTTPRoute resource. The key "main" produces
@@ -1676,6 +1728,7 @@ gateway:
       #       matches:
       #         - path: { type: PathPrefix, value: / }
       additionalRules: []
+      # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
       # -- Matches for the default rule. Defaults to match all paths.
       matches:
         - path:
@@ -1683,6 +1736,7 @@ gateway:
             value: /
       # -- Filters for the default rule
       filters: []
+      # @schema additionalProperties:true
       # -- Timeouts for the default rule
       timeouts: {}
   # @schema skipProperties:true;additionalProperties:true
@@ -1819,9 +1873,16 @@ gateway:
       repository: "jkroepke/access-log-exporter"
       # -- NGINX access log exporter image tag. Not used by the Envoy gateway.
       tag: "1.0.5"
+      # @schema type:[string, null]
+      # -- Overrides the image tag with an image digest
+      digest: null
+      # @schema type:[string, null];deprecated:true
+      # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+      # @deprecated -- This option is deprecated in favor of `digest`
+      sha: null
       # -- NGINX access log exporter image pull policy. Not used by the Envoy gateway.
       pullPolicy: IfNotPresent
-    # @schema additionalProperties:true
+    # @schema skipProperties:true;additionalProperties:true
     # -- Resource requests and limits for the NGINX metrics exporter. Not used by the Envoy gateway.
     resources:
       requests: {}
@@ -1958,6 +2019,7 @@ ingress:
 #       - loki.example.com
 #      secretName: loki-distributed-tls
 
+# @schema mergeProperties:true
 # -- Gateway API routes for direct routing to Loki services, bypassing the nginx gateway.
 # Use either this or the top-level ingress, but not both at once.
 # Each entry in the map creates a separate HTTPRoute resource. The key "main" produces
@@ -2050,6 +2112,7 @@ route:
       compactor:
         - /loki/api/v1/delete
 
+# @schema mergeProperties:true
 # -- BETA: Configure Gateway API ListenerSet resources for the chart here.
 # ListenerSet allows attaching additional listeners to an existing Gateway.
 # More listener sets can be added by adding a dictionary key like the 'main' entry.
@@ -2073,6 +2136,7 @@ listenerSet:
     # -- Labels for the ListenerSet
     labels: {}
 
+    # @schema additionalProperties:true
     # -- Reference to the parent Gateway this ListenerSet attaches to
     parentRef: {}
     # name: my-gateway
@@ -2206,9 +2270,36 @@ singleBinary:
     # @schema type:[string, null]
     # -- Docker image tag for the single binary image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for single binary pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for single binary pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the single binary container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for single binary pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into single binary pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # -- hostAliases for single binary pods
+  hostAliases: []
   # @schema additionalProperties:{"type":"string"}
   # -- Annotations for single binary StatefulSet
   annotations: {}
@@ -2254,6 +2345,9 @@ singleBinary:
     type: "ClusterIP"
     # -- trafficDistribution single binary Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the single binary Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for single binary Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -2307,6 +2401,9 @@ singleBinary:
   resizePolicy: []
   # -- Grace period to allow the single binary to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the single binary container
+  lifecycle: {}
   # @schema type:[boolean, null]
   # -- Use the host's user namespace in the single binary pods
   hostUsers: null
@@ -2323,7 +2420,7 @@ singleBinary:
               app.kubernetes.io/name: '{{ include "loki.name" . }}'
               app.kubernetes.io/instance: '{{ .Release.Name }}'
           topologyKey: kubernetes.io/hostname
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for single binary pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -2334,6 +2431,15 @@ singleBinary:
   nodeSelector: {}
   # -- Tolerations for single binary pods
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for single binary pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for single binary pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for single binary pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   # -- The default is to deploy all pods in parallel.
   podManagementPolicy: "Parallel"
   persistence:
@@ -2345,6 +2451,16 @@ singleBinary:
     enableStatefulSetAutoDeletePVC: false
     # -- Enable persistent disk
     enabled: true
+    # -- Use an emptyDir on a ramdisk for the data volume when it is not backed by a PVC. **Please note that all data in the single binary will be lost on pod restart**
+    inMemory: false
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
+    # @schema type:[string, null]
+    # -- Volume attributes class name to be used.
+    # If empty or set to null, no volumeAttributesClassName spec is set.
+    # Requires Kubernetes 1.31
+    volumeAttributesClassName: null
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -2357,7 +2473,7 @@ singleBinary:
     # If empty or set to null, no storageClassName spec is
     # set, choosing the default provisioner (gp2 on AWS, standard on GKE, AWS, and OpenStack).
     storageClass: null
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- Selector for persistent disk
     selector: null
     # @schema additionalProperties:{"type":"string"}
@@ -2414,6 +2530,8 @@ write:
     # @schema type:[integer, null]
     # -- Target memory utilization percentage for the write.
     targetMemoryUtilizationPercentage: null
+    # -- Allows one to define custom metrics using the HPA/v2 schema (for example, Pods, Object or External metrics)
+    customMetrics: []
     # @schema skipProperties:true;additionalProperties:true
     # -- Behavior policies while scaling.
     behavior:
@@ -2464,9 +2582,36 @@ write:
     # @schema type:[string, null]
     # -- Docker image tag for the write image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for write pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for write pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the write container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for write pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into write pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # -- hostAliases for write pods
+  hostAliases: []
   # @schema additionalProperties:{"type":"string"}
   # -- Annotations for write StatefulSet
   annotations: {}
@@ -2493,6 +2638,9 @@ write:
     type: "ClusterIP"
     # -- trafficDistribution for write Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the write Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for write Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -2521,6 +2669,7 @@ write:
   extraEnv: []
   # -- Environment variables from secrets or configmaps to add to the write pods
   extraEnvFrom: []
+  # @schema additionalProperties:true
   # -- Lifecycle for the write container
   lifecycle: {}
   # @schema type:[string, array]
@@ -2595,16 +2744,28 @@ write:
   # @schema additionalProperties:true
   # -- Node selector for write pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for write pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for write pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for write pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for write pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   # -- The default is to deploy all pods in parallel.
   podManagementPolicy: "Parallel"
   persistence:
     # -- Enable volume claims in pod spec
     volumeClaimsEnabled: true
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -2632,7 +2793,7 @@ write:
     # If empty or set to null, no volumeAttributesClassName spec is set.
     # Requires Kubernetes 1.31
     volumeAttributesClassName: null
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- Selector for persistent disk
     selector: null
     # @schema additionalProperties:{"type":"string"}
@@ -2690,6 +2851,8 @@ read:
     # @schema type:[integer, null]
     # -- Target memory utilisation percentage for the read
     targetMemoryUtilizationPercentage: null
+    # -- Allows one to define custom metrics using the HPA/v2 schema (for example, Pods, Object or External metrics)
+    customMetrics: []
     # @schema skipProperties:true;additionalProperties:true
     # -- Behavior policies while scaling.
     behavior: {}
@@ -2740,9 +2903,39 @@ read:
     # @schema type:[string, null]
     # -- Docker image tag for the read image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for read pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the read StatefulSet. Only applicable if `read.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for read pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the read container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for read pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into read pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # -- hostAliases for read pods
+  hostAliases: []
   # @schema additionalProperties:{"type":"string"}
   # -- Annotations for read deployment
   annotations: {}
@@ -2769,6 +2962,9 @@ read:
     type: ClusterIP
     # -- trafficDistribution for read Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the read Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for read Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -2803,6 +2999,7 @@ read:
   extraEnv: []
   # -- Environment variables from secrets or configmaps to add to the read pods
   extraEnvFrom: []
+  # @schema additionalProperties:true
   # -- Lifecycle for the read container
   lifecycle: {}
   # -- Volume mounts to add to the read pods
@@ -2873,11 +3070,14 @@ read:
   # @schema additionalProperties:true
   # -- Node selector for read pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for read pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for read pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
   # -- The default is to deploy all pods in parallel.
   serviceAccount:
     # -- Specifies whether a ServiceAccount should be created
@@ -2934,6 +3134,8 @@ backend:
     # @schema type:[integer, null]
     # -- Target memory utilization percentage for the backend.
     targetMemoryUtilizationPercentage: null
+    # -- Allows one to define custom metrics using the HPA/v2 schema (for example, Pods, Object or External metrics)
+    customMetrics: []
     # @schema skipProperties:true;additionalProperties:true
     # -- Behavior policies while scaling.
     behavior: {}
@@ -2984,9 +3186,33 @@ backend:
     # @schema type:[string, null]
     # -- Docker image tag for the backend image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for backend pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for backend pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the backend container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into backend pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # -- hostAliases for backend pods
+  hostAliases: []
   # @schema additionalProperties:{"type":"string"}
   # -- Annotations for backend StatefulSet
   annotations: {}
@@ -3013,6 +3239,9 @@ backend:
     type: ClusterIP
     # -- trafficDistribution for backend Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the backend Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for backend Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -3066,6 +3295,9 @@ backend:
   # this must be increased. It must be long enough so backends can be gracefully shutdown flushing/transferring
   # all data and to successfully leave the member ring on shutdown.
   terminationGracePeriodSeconds: 300
+  # @schema additionalProperties:true
+  # -- Lifecycle for the backend container
+  lifecycle: {}
   # @schema type:[boolean, null]
   # -- Use the host's user namespace in the backend pods.
   hostUsers: null
@@ -3111,16 +3343,30 @@ backend:
   # @schema additionalProperties:true
   # -- Node selector for backend pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for backend pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for backend pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for backend pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for backend pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   # -- The default is to deploy all pods in parallel.
   podManagementPolicy: "Parallel"
   persistence:
     # -- Enable volume claims in pod spec
     enabled: false
+    # -- Use an emptyDir on a ramdisk for the data volume when it is not backed by a PVC. **Please note that all data in the backend will be lost on pod restart**
+    inMemory: false
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- Enable volume claims in pod spec. Deprecated in favor of `persistence.enabled`.
     volumeClaimsEnabled: true
     # -- Set access modes on the PersistentVolumeClaim
@@ -3150,7 +3396,7 @@ backend:
     # If empty or set to null, no volumeAttributesClassName spec is set.
     # Requires Kubernetes 1.31
     volumeAttributesClassName: null
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- Selector for persistent disk
     selector: null
     # @schema additionalProperties:{"type":"string"}
@@ -3191,6 +3437,9 @@ ingester:
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the ingester workload. The value will be passed through tpl.
+  # Do not set this while `ingester.zoneAwareReplication.enabled` is true, because all zones would get the same name.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the ingester StatefulSet
   ## Only applicable if `ingester.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -3283,6 +3532,16 @@ ingester:
     # @schema type:[string, null]
     # -- Docker image tag for the ingester image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
@@ -3305,6 +3564,18 @@ ingester:
   # @schema type:[string, null]
   # -- The name of the PriorityClass for ingester pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for ingester pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the ingester container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for ingester pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into ingester pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"};deprecated:true
   # -- Labels for ingester service
   # @deprecated -- This option is deprecated in favor of `ingester.service.labels`
@@ -3328,6 +3599,9 @@ ingester:
     type: "ClusterIP"
     # -- trafficDistribution for ingester Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the ingester Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for ingester Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -3381,9 +3655,10 @@ ingester:
   # this must be increased. It must be long enough so ingesters can be gracefully shutdown flushing/transferring
   # all data and to successfully leave the member ring on shutdown.
   terminationGracePeriodSeconds: 300
+  # @schema additionalProperties:true
   # -- Lifecycle for the ingester container
   lifecycle: {}
-  # @schema item:object
+  # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
   # -- topologySpread for ingester pods.
   # @default -- Defaults to allow skew no more than 1 node
   # The value will be passed through tpl.
@@ -3457,6 +3732,15 @@ ingester:
   persistence:
     # -- Enable creating PVCs which is required when using boltdb-shipper
     enabled: false
+    # @schema type:[string, null]
+    # -- Size limit of the ramdisk if `inMemory` is true
+    size: null
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- Use emptyDir with ramdisk for storage. **Please note that all data in ingester will be lost on pod restart**
     inMemory: false
     # -- List of the ingester PVCs
@@ -3503,7 +3787,7 @@ ingester:
     labels: {}
     # -- Set this toggle to false to opt out of automounting API credentials for the service account
     automountServiceAccountToken: true
-  # @schema additionalProperties:true;deprecated:true
+  # @schema deprecated:true
   # -- Adds the appProtocol field to the ingester service. This allows ingester to work with istio protocol selection.
   # @deprecated -- This option is deprecated in favor of `ingester.service.appProtocol`
   appProtocol:
@@ -3534,6 +3818,7 @@ ingester:
       # @schema additionalProperties:true
       # -- optionally define a node selector for this zone
       nodeSelector: null
+      # @schema additionalProperties:true
       # -- optionally define extra affinity rules, by default different zones are not allowed to schedule on the same host
       # The value will be passed through tpl.
       extraAffinity: {}
@@ -3570,6 +3855,7 @@ ingester:
       # @schema additionalProperties:true
       # -- optionally define a node selector for this zone
       nodeSelector: null
+      # @schema additionalProperties:true
       # -- optionally define extra affinity rules, by default different zones are not allowed to schedule on the same host
       # The value will be passed through tpl.
       extraAffinity: {}
@@ -3604,6 +3890,7 @@ ingester:
       # @schema additionalProperties:true
       # -- optionally define a node selector for this zone
       nodeSelector: null
+      # @schema additionalProperties:true
       # -- optionally define extra affinity rules, by default different zones are not allowed to schedule on the same host
       # The value will be passed through tpl.
       extraAffinity: {}
@@ -3658,6 +3945,8 @@ distributor:
   replicas: 0
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the distributor workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # @schema skipProperties:true;additionalProperties:true
   # -- UpdateStrategy or Strategy for the distributor.
   strategy:
@@ -3741,12 +4030,37 @@ distributor:
     # @schema type:[string, null]
     # -- Docker image tag for the distributor image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for distributor pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the distributor StatefulSet. Only applicable if `distributor.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for distributor pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the distributor container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for distributor pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into distributor pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for distributor
   labels: {}
@@ -3782,6 +4096,9 @@ distributor:
     type: "ClusterIP"
     # -- trafficDistribution for distributor Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the distributor Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for distributor Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -3836,6 +4153,9 @@ distributor:
   shutdownDelay: 0s
   # -- Grace period to allow the distributor to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the distributor container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -3878,12 +4198,21 @@ distributor:
   # @schema additionalProperties:true
   # -- Node selector for distributor pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for distributor pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for distributor pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for distributor pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for distributor pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # @schema deprecated:true
   # -- Adds the appProtocol field to the distributor service. This allows distributor to work with istio protocol selection.
   # @deprecated -- This option is deprecated in favor of `distributor.service.appProtocol`
   appProtocol:
@@ -3918,6 +4247,8 @@ querier:
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the querier workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the querier. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 0
@@ -3989,6 +4320,7 @@ querier:
     # -- Behavior configuration for KEDA ScaledObject (horizontalPodAutoscalerConfig.behavior).
     # Ref: https://keda.sh/docs/latest/reference/scaledobject-spec/#advanced
     behavior: {}
+    # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
     # -- KEDA triggers for the querier. Defaults to a Prometheus trigger using inflight requests.
     # The default query tells the two schedulers apart by the `container` label, which Prometheus Operator ServiceMonitors and PodMonitors set.
     # Without that label, the ruler-query-scheduler queue also drives querier scaling when `ruler.remoteEvaluationDedicatedQueryPath` is true.
@@ -4013,12 +4345,37 @@ querier:
     # @schema type:[string, null]
     # -- Docker image tag for the querier image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for querier pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the querier StatefulSet. Only applicable if `querier.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for querier pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the querier container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for querier pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into querier pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for querier
   labels: {}
@@ -4054,6 +4411,9 @@ querier:
     type: "ClusterIP"
     # -- trafficDistribution for querier Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the querier Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for querier Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -4105,6 +4465,9 @@ querier:
   initContainers: []
   # -- Grace period to allow the querier to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the querier container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -4124,7 +4487,7 @@ querier:
     # @schema type:[string, null]
     # -- Pod Disruption Budget unhealthyPodEvictionPolicy
     unhealthyPodEvictionPolicy: null
-  # @schema item:object
+  # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
   # -- topologySpread for querier pods.
   # @default -- Defaults to allow skew no more then 1 node
   # The value will be passed through tpl.
@@ -4162,10 +4525,19 @@ querier:
   nodeSelector: {}
   # -- Tolerations for querier pods
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for querier pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for querier pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for querier pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   # @schema additionalProperties:true
   # -- DNSConfig for querier pods
   dnsConfig: {}
-  # @schema additionalProperties:true;deprecated:true
+  # @schema deprecated:true
   # -- Adds the appProtocol field to the querier service. This allows querier to work with istio protocol selection.
   # @deprecated -- This option is deprecated in favor of `querier.service.appProtocol`
   appProtocol:
@@ -4200,6 +4572,8 @@ queryFrontend:
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the query-frontend workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the query-frontend. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 0
@@ -4284,12 +4658,40 @@ queryFrontend:
     # @schema type:[string, null]
     # -- Docker image tag for the query-frontend image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for query-frontend pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the query-frontend StatefulSet. Only applicable if `queryFrontend.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for query-frontend pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the query-frontend container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for query-frontend pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into query-frontend pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # @schema additionalProperties:true
+  # -- DNSConfig for query-frontend pods
+  dnsConfig: {}
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for query-frontend
   labels: {}
@@ -4325,6 +4727,9 @@ queryFrontend:
     type: "ClusterIP"
     # -- trafficDistribution for query-frontend Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the query-frontend Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for query-frontend Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -4376,6 +4781,9 @@ queryFrontend:
   extraContainers: []
   # -- Grace period to allow the query-frontend to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the query-frontend container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -4415,12 +4823,21 @@ queryFrontend:
   # @schema additionalProperties:true
   # -- Node selector for query-frontend pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for query-frontend pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for query-frontend pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for query-frontend pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for query-frontend pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # @schema deprecated:true
   # -- Adds the appProtocol field to the queryFrontend service. This allows queryFrontend to work with istio protocol selection.
   # @deprecated -- This option is deprecated in favor of `queryFrontend.service.appProtocol`
   appProtocol:
@@ -4458,6 +4875,8 @@ queryScheduler:
   enabled: true
   # -- Kind of query-scheduler deployment. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the query-scheduler workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the query-scheduler.
   # It should be lower than `-querier.max-concurrent` to avoid generating back-pressure in queriers;
   # it's also recommended that this value evenly divides the latter
@@ -4493,9 +4912,37 @@ queryScheduler:
     # @schema type:[string, null]
     # -- Docker image tag for the query-scheduler image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for query-scheduler pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the query-scheduler StatefulSet. Only applicable if `queryScheduler.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for query-scheduler pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the query-scheduler container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for query-scheduler pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into query-scheduler pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for query-scheduler
   labels: {}
@@ -4531,6 +4978,9 @@ queryScheduler:
     type: "ClusterIP"
     # -- trafficDistribution for query-scheduler Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the query-scheduler Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for query-scheduler Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -4582,6 +5032,9 @@ queryScheduler:
   extraContainers: []
   # -- Grace period to allow the query-scheduler to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the query-scheduler container
+  lifecycle: {}
   # @schema skipProperties:true;additionalProperties:true
   # -- Affinity for query-scheduler pods.
   # @default -- Hard node anti-affinity
@@ -4621,12 +5074,21 @@ queryScheduler:
   # @schema additionalProperties:true
   # -- Node selector for query-scheduler pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for query-scheduler pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for query-scheduler pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for query-scheduler pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for query-scheduler pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `queryScheduler.service.appProtocol`
   appProtocol:
@@ -4658,6 +5120,8 @@ indexGateway:
   enabled: true
   # -- Kind of index-gateway deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the index-gateway workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the compactor StatefulSet when the compactor configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -4686,9 +5150,37 @@ indexGateway:
     # @schema type:[string, null]
     # -- Docker image tag for the index-gateway image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for index-gateway pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- Command to execute instead of defined in Docker image
+  command: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the index-gateway StatefulSet. Only applicable if `indexGateway.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for index-gateway pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the index-gateway container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for index-gateway pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into index-gateway pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for index-gateway
   labels: {}
@@ -4724,6 +5216,9 @@ indexGateway:
     type: "ClusterIP"
     # -- trafficDistribution for index-gateway Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the index-gateway Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for index-gateway Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -4794,6 +5289,7 @@ indexGateway:
     # @schema type:[string, null]
     # -- Pod Disruption Budget unhealthyPodEvictionPolicy
     unhealthyPodEvictionPolicy: null
+  # @schema additionalProperties:true
   # -- Lifecycle for the index-gateway container
   lifecycle: {}
   # @schema skipProperties:true;additionalProperties:true
@@ -4816,14 +5312,29 @@ indexGateway:
   # @schema additionalProperties:true
   # -- Node selector for index-gateway pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for index-gateway pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for index-gateway pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for index-gateway pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for index-gateway pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   persistence:
     # -- Enable creating PVCs which is required when using boltdb-shipper
     enabled: false
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
+    # @schema type:[object, null];additionalProperties:true
+    # -- Selector for persistent disk
+    selector: null
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -4855,7 +5366,7 @@ indexGateway:
     enableStatefulSetAutoDeletePVC: false
     whenDeleted: Retain
     whenScaled: Retain
-  # @schema additionalProperties:true;deprecated:true
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `indexGateway.service.appProtocol`
   appProtocol:
@@ -4895,6 +5406,8 @@ compactor:
   enabled: true
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the compactor workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the compactor StatefulSet when the compactor configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -4931,12 +5444,34 @@ compactor:
     # @schema type:[string, null]
     # -- Docker image tag for the compactor image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for compactor pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for compactor pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the compactor container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for compactor pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into compactor pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for compactor
   labels: {}
@@ -4985,6 +5520,9 @@ compactor:
     type: "ClusterIP"
     # -- trafficDistribution for compactor Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the compactor Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for compactor Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -5046,11 +5584,17 @@ compactor:
   # -- Grace period to allow the compactor to shutdown before it is killed
   terminationGracePeriodSeconds: 30
   # @schema additionalProperties:true
+  # -- Lifecycle for the compactor container
+  lifecycle: {}
+  # @schema additionalProperties:true
   # -- Node selector for compactor pods
   nodeSelector: {}
   # -- Tolerations for compactor pods
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # -- Topology Spread Constraints for compactor pods.
+  # The value will be passed through tpl.
+  topologySpreadConstraints: []
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `compactor.service.appProtocol`
   appProtocol:
@@ -5084,7 +5628,7 @@ compactor:
     # @schema additionalProperties:{"type":"string"}
     # -- Labels for the generated volumeClaimTemplate.
     labels: {}
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- Selector for the generated volumeClaimTemplate.
     selector: null
     # @schema skipProperties:true;additionalProperties:true
@@ -5130,6 +5674,9 @@ compactor:
     # If not set and create is true, a name is generated by appending
     # "-compactor" to the common ServiceAccount.
     name: null
+    # @schema additionalProperties:{"type":"string"}
+    # -- Labels for the service account
+    labels: {}
     # @schema item:object;itemProperties:{"name": {"type": "string"}}
     # -- Image pull secrets for the compactor service account
     imagePullSecrets: []
@@ -5145,6 +5692,8 @@ bloomGateway:
   enabled: false
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the bloom-gateway workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Enable creating a Job to recreate the StatefulSet when the StatefulSet configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -5177,12 +5726,34 @@ bloomGateway:
     # @schema type:[string, null]
     # -- Docker image tag for the bloom-gateway image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for bloom-gateway pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for bloom-gateway pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the bloom-gateway container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for bloom-gateway pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into bloom-gateway pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for bloom-builder
   labels: {}
@@ -5227,6 +5798,9 @@ bloomGateway:
     type: "ClusterIP"
     # -- trafficDistribution for bloom-gateway Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the bloom-gateway Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for bloom-gateway Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -5287,6 +5861,9 @@ bloomGateway:
   initContainers: []
   # -- Grace period to allow the bloom-gateway to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the bloom-gateway container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -5311,7 +5888,10 @@ bloomGateway:
   nodeSelector: {}
   # -- Tolerations for bloom-gateway pods
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # -- Topology Spread Constraints for bloom-gateway pods.
+  # The value will be passed through tpl.
+  topologySpreadConstraints: []
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `bloomGateway.service.appProtocol`
   appProtocol:
@@ -5321,6 +5901,12 @@ bloomGateway:
   persistence:
     # -- Enable creating PVCs for the bloom-gateway
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # @schema additionalProperties:{"type":"string"}
     # -- Annotations for bloom-gateway PVCs
     annotations: {}
@@ -5377,6 +5963,8 @@ bloomPlanner:
   enabled: false
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the bloom-planner workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Enable creating a Job to recreate the StatefulSet when the StatefulSet configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -5409,12 +5997,34 @@ bloomPlanner:
     # @schema type:[string, null]
     # -- Docker image tag for the bloom-planner image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for bloom-planner pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for bloom-planner pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the bloom-planner container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for bloom-planner pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into bloom-planner pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for bloom-builder
   labels: {}
@@ -5459,6 +6069,9 @@ bloomPlanner:
     type: "ClusterIP"
     # -- trafficDistribution for bloom-planner Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the bloom-planner Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for bloom-planner Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -5519,6 +6132,9 @@ bloomPlanner:
   initContainers: []
   # -- Grace period to allow the bloom-planner to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the bloom-planner container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -5543,7 +6159,10 @@ bloomPlanner:
   nodeSelector: {}
   # -- Tolerations for bloom-planner pods
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # -- Topology Spread Constraints for bloom-planner pods.
+  # The value will be passed through tpl.
+  topologySpreadConstraints: []
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `bloomPlanner.service.appProtocol`
   appProtocol:
@@ -5553,6 +6172,12 @@ bloomPlanner:
   persistence:
     # -- Enable creating PVCs for the bloom-planner
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- List of the bloom-planner PVCs
     # @notationType -- list
     claims:
@@ -5609,6 +6234,8 @@ bloomBuilder:
   enabled: false
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the bloom-builder workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Enable creating a Job to recreate the compactor StatefulSet when the compactor configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -5692,12 +6319,37 @@ bloomBuilder:
     # @schema type:[string, null]
     # -- Docker image tag for the bloom-builder image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for bloom-builder pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the bloom-builder StatefulSet. Only applicable if `bloomBuilder.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for bloom-builder pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the bloom-builder container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for bloom-builder pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into bloom-builder pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for bloom-builder
   labels: {}
@@ -5729,6 +6381,9 @@ bloomBuilder:
     type: "ClusterIP"
     # -- trafficDistribution for bloom-builder Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the bloom-builder Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for bloom-builder Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -5780,6 +6435,9 @@ bloomBuilder:
   extraContainers: []
   # -- Grace period to allow the bloom-builder to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the bloom-builder container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -5821,7 +6479,19 @@ bloomBuilder:
   nodeSelector: {}
   # -- Tolerations for bloom-builder pods
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for bloom-builder pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for bloom-builder pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for bloom-builder pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # -- Topology Spread Constraints for bloom-builder pods.
+  # The value will be passed through tpl.
+  topologySpreadConstraints: []
+  # @schema deprecated:true
   # -- Adds the appProtocol field to the queryFrontend service. This allows bloomBuilder to work with istio protocol selection.
   # @deprecated -- This option is deprecated in favor of `bloomBuilder.service.appProtocol`
   appProtocol:
@@ -5837,6 +6507,15 @@ bloomBuilder:
   persistence:
     # -- Enable generic ephemeral volume-backed storage for the bloom-builder `data` volume.
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # -- Enable StatefulSetAutoDeletePVC feature
+    enableStatefulSetAutoDeletePVC: false
+    # -- What to do with the PVCs when the StatefulSet is deleted
+    whenDeleted: Retain
+    # -- What to do with the PVCs when the StatefulSet is scaled down
+    whenScaled: Retain
     # -- Storage type for the bloom-builder. pvc and ephemeral are supported.
     type: ephemeral
     # -- Set access modes on the generated volumeClaimTemplate.
@@ -5855,7 +6534,7 @@ bloomBuilder:
     # If empty or set to null, no volumeAttributesClassName spec is set.
     # Requires Kubernetes 1.31
     volumeAttributesClassName: null
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- Selector for the generated volumeClaimTemplate.
     selector: null
     # @schema additionalProperties:{"type":"string"}
@@ -5889,6 +6568,8 @@ patternIngester:
   enabled: false
   # -- Kind of compactor deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the pattern-ingester workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the compactor StatefulSet when the compactor configuration is changed.
   ## Only applicable if `compactor.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -5922,12 +6603,37 @@ patternIngester:
     # @schema type:[string, null]
     # -- Docker image tag for the pattern ingester image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for pattern ingester pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the pattern-ingester StatefulSet. Only applicable if `patternIngester.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for pattern-ingester pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the pattern-ingester container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for pattern-ingester pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into pattern-ingester pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for pattern ingester
   labels: {}
@@ -5995,6 +6701,9 @@ patternIngester:
   initContainers: []
   # -- Grace period to allow the pattern ingester to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the pattern-ingester container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -6017,7 +6726,7 @@ patternIngester:
   # @schema additionalProperties:true
   # -- Node selector for pattern ingester pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for pattern ingester pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -6033,6 +6742,9 @@ patternIngester:
     type: "ClusterIP"
     # -- trafficDistribution for pattern ingester Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the pattern-ingester Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for pattern ingester Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -6055,7 +6767,7 @@ patternIngester:
       # @schema additionalProperties:{"type":"string"}
       # -- Additional labels for headless pattern ingester Service
       labels: {}
-  # @schema additionalProperties:true;deprecated:true
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `patternIngester.service.appProtocol`
   appProtocol:
@@ -6063,6 +6775,12 @@ patternIngester:
   persistence:
     # -- Enable creating PVCs for the pattern ingester
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- Size of persistent disk
     size: 10Gi
     # @schema type:[string, null]
@@ -6166,6 +6884,8 @@ dataobjBuilder:
   # -- Kind of dataobj builder workload. Use a StatefulSet: by default each builder derives the Kafka partition it consumes
   # from the ordinal suffix of its hostname (`dataobj.builder.partition_id`).
   kind: StatefulSet
+  # -- Override for the name of the dataobj builder workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the dataobj builder StatefulSet when its configuration is changed.
   ## Only applicable if `dataobjBuilder.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -6202,12 +6922,34 @@ dataobjBuilder:
     # @schema type:[string, null]
     # -- Docker image tag for the dataobj builder image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for dataobj builder pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for dataobj builder pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the dataobj builder container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for dataobj builder pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into dataobj builder pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for dataobj builder
   labels: {}
@@ -6271,6 +7013,9 @@ dataobjBuilder:
   initContainers: []
   # -- Grace period to allow the dataobj builder to shutdown before it is killed. The builder flushes the object it is building on shutdown.
   terminationGracePeriodSeconds: 300
+  # @schema additionalProperties:true
+  # -- Lifecycle for the dataobj builder container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -6293,7 +7038,7 @@ dataobjBuilder:
   # @schema additionalProperties:true
   # -- Node selector for dataobj builder pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for dataobj builder pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -6309,6 +7054,9 @@ dataobjBuilder:
     type: "ClusterIP"
     # -- trafficDistribution for dataobj builder Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the dataobj builder Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for dataobj builder Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -6334,6 +7082,12 @@ dataobjBuilder:
   persistence:
     # -- Enable creating PVCs for the dataobj builder. Builders keep no state besides scratch data, an emptyDir is used when disabled.
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
     # -- Size of persistent disk
     size: 10Gi
     # @schema type:[string, null]
@@ -6405,6 +7159,8 @@ dataobjCompactionPlanner:
   enabled: false
   # -- Kind of dataobj compaction planner workload. Use a StatefulSet: a rolling update then never runs two planners at the same time.
   kind: StatefulSet
+  # -- Override for the name of the dataobj compaction planner workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the dataobj compaction planner. Run a single replica: planners do not coordinate with each other.
   replicas: 0
   # @schema skipProperties:true;additionalProperties:true
@@ -6433,12 +7189,37 @@ dataobjCompactionPlanner:
     # @schema type:[string, null]
     # -- Docker image tag for the dataobj compaction planner image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for dataobj compaction planner pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the dataobj compaction planner StatefulSet. Only applicable if `dataobjCompactionPlanner.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for dataobj compaction planner pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the dataobj compaction planner container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for dataobj compaction planner pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into dataobj compaction planner pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for dataobj compaction planner
   labels: {}
@@ -6502,6 +7283,9 @@ dataobjCompactionPlanner:
   initContainers: []
   # -- Grace period to allow the dataobj compaction planner to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the dataobj compaction planner container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -6524,7 +7308,7 @@ dataobjCompactionPlanner:
   # @schema additionalProperties:true
   # -- Node selector for dataobj compaction planner pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for dataobj compaction planner pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -6541,6 +7325,9 @@ dataobjCompactionPlanner:
     type: "ClusterIP"
     # -- trafficDistribution for dataobj compaction planner Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the dataobj compaction planner Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for dataobj compaction planner Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -6593,6 +7380,8 @@ dataobjCompactionWorker:
   enabled: false
   # -- Kind of dataobj compaction worker workload. Workers keep only scratch data, so use a Deployment.
   kind: Deployment
+  # -- Override for the name of the dataobj compaction worker workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the dataobj compaction worker. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 0
@@ -6623,12 +7412,37 @@ dataobjCompactionWorker:
     # @schema type:[string, null]
     # -- Docker image tag for the dataobj compaction worker image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for dataobj compaction worker pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the dataobj compaction worker StatefulSet. Only applicable if `dataobjCompactionWorker.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for dataobj compaction worker pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the dataobj compaction worker container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for dataobj compaction worker pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into dataobj compaction worker pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for dataobj compaction worker
   labels: {}
@@ -6692,6 +7506,9 @@ dataobjCompactionWorker:
   initContainers: []
   # -- Grace period to allow the dataobj compaction worker to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the dataobj compaction worker container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -6714,7 +7531,7 @@ dataobjCompactionWorker:
   # @schema additionalProperties:true
   # -- Node selector for dataobj compaction worker pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for dataobj compaction worker pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -6731,6 +7548,9 @@ dataobjCompactionWorker:
     type: "ClusterIP"
     # -- trafficDistribution for dataobj compaction worker Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the dataobj compaction worker Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for dataobj compaction worker Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -6832,6 +7652,8 @@ loglineIndexBuilder:
   # -- Kind of logline index builder workload. Use a StatefulSet: each builder uses its hostname as the static member ID
   # of its Kafka consumer group, so a pod that restarts with the same name keeps its partitions.
   kind: StatefulSet
+  # -- Override for the name of the logline index builder workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the logline index builder StatefulSet when its configuration is changed.
   ## Only applicable if `loglineIndexBuilder.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -6868,12 +7690,34 @@ loglineIndexBuilder:
     # @schema type:[string, null]
     # -- Docker image tag for the logline index builder image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for logline index builder pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for logline index builder pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the logline index builder container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for logline index builder pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into logline index builder pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for logline index builder
   labels: {}
@@ -6938,6 +7782,9 @@ loglineIndexBuilder:
   # -- Grace period to allow the logline index builder to shutdown before it is killed. On shutdown, the builder waits up to
   # 5 minutes for a flush in progress and then flushes the index it is building, which can take another 5 minutes.
   terminationGracePeriodSeconds: 600
+  # @schema additionalProperties:true
+  # -- Lifecycle for the logline index builder container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -6960,7 +7807,7 @@ loglineIndexBuilder:
   # @schema additionalProperties:true
   # -- Node selector for logline index builder pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for logline index builder pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -6977,6 +7824,9 @@ loglineIndexBuilder:
     type: "ClusterIP"
     # -- trafficDistribution for logline index builder Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the logline index builder Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for logline index builder Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -7005,6 +7855,12 @@ loglineIndexBuilder:
     # When disabled, the scratch data is in an emptyDir on the node disk. Then set `dataVolumeParameters.emptyDir.sizeLimit`
     # and an `ephemeral-storage` request in `resources`, so that the scratch data cannot fill the node disk.
     enabled: true
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
+    # @schema type:[object, null];additionalProperties:true
+    # -- Selector for persistent disk
+    selector: null
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -7066,6 +7922,8 @@ loglineScheduler:
   # -- Kind of logline scheduler workload. Use a StatefulSet: a rolling update then never runs two schedulers at the same time,
   # and the scheduler keeps the state of its compaction jobs on a PVC.
   kind: StatefulSet
+  # -- Override for the name of the logline scheduler workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the logline scheduler StatefulSet when its configuration is changed.
   ## Only applicable if `loglineScheduler.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -7099,12 +7957,37 @@ loglineScheduler:
     # @schema type:[string, null]
     # -- Docker image tag for the logline scheduler image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for logline scheduler pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the logline scheduler StatefulSet. Only applicable if `loglineScheduler.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for logline scheduler pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the logline scheduler container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for logline scheduler pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into logline scheduler pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for logline scheduler
   labels: {}
@@ -7168,6 +8051,9 @@ loglineScheduler:
   initContainers: []
   # -- Grace period to allow the logline scheduler to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the logline scheduler container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -7190,7 +8076,7 @@ loglineScheduler:
   # @schema additionalProperties:true
   # -- Node selector for logline scheduler pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for logline scheduler pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -7207,6 +8093,9 @@ loglineScheduler:
     type: "ClusterIP"
     # -- trafficDistribution for logline scheduler Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the logline scheduler Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for logline scheduler Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -7233,6 +8122,15 @@ loglineScheduler:
     # -- Enable creating PVCs for the logline scheduler. The scheduler keeps the state of the compaction jobs in progress there.
     # The state must be durable: without it, a restart of the scheduler can merge the same indexes twice. An emptyDir is used when disabled.
     enabled: true
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
+    # @schema type:[object, null];additionalProperties:true
+    # -- Selector for persistent disk
+    selector: null
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -7289,6 +8187,8 @@ loglineCompactor:
   enabled: false
   # -- Kind of logline compactor workload. Compactors do not keep local data, so use a Deployment.
   kind: Deployment
+  # -- Override for the name of the logline compactor workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the logline compactor. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 0
@@ -7319,12 +8219,37 @@ loglineCompactor:
     # @schema type:[string, null]
     # -- Docker image tag for the logline compactor image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for logline compactor pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the logline compactor StatefulSet. Only applicable if `loglineCompactor.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for logline compactor pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the logline compactor container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for logline compactor pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into logline compactor pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for logline compactor
   labels: {}
@@ -7389,6 +8314,9 @@ loglineCompactor:
   # -- Grace period to allow the logline compactor to shutdown before it is killed. On shutdown, the compactor tells the
   # scheduler that it stops its job, and it tries that for up to 30 seconds.
   terminationGracePeriodSeconds: 60
+  # @schema additionalProperties:true
+  # -- Lifecycle for the logline compactor container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -7411,7 +8339,7 @@ loglineCompactor:
   # @schema additionalProperties:true
   # -- Node selector for logline compactor pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for logline compactor pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -7428,6 +8356,9 @@ loglineCompactor:
     type: "ClusterIP"
     # -- trafficDistribution for logline compactor Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the logline compactor Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for logline compactor Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -7480,6 +8411,8 @@ ruler:
   remoteEvaluationDedicatedQueryPath: false
   # -- Kind of ruler deployment. StatefulSet and Deployment are supported.
   kind: StatefulSet
+  # -- Override for the name of the ruler workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- EXPERIMENTAL: Enable creating a Job to recreate the ruler StatefulSet when the ruler configuration is changed.
   ## Only applicable if `ruler.kind` is StatefulSet. Useful for PVC size changes, which require recreating the StatefulSet.
   statefulSetRecreateJob:
@@ -7507,12 +8440,37 @@ ruler:
     # @schema type:[string, null]
     # -- Docker image tag for the ruler image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for ruler pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the ruler StatefulSet. Only applicable if `ruler.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for ruler pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the ruler container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for ruler pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into ruler pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for ruler
   labels: {}
@@ -7544,6 +8502,9 @@ ruler:
     type: "ClusterIP"
     # -- trafficDistribution for ruler Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the ruler Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for ruler Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -7595,6 +8556,9 @@ ruler:
   initContainers: []
   # -- Grace period to allow the ruler to shutdown before it is killed
   terminationGracePeriodSeconds: 300
+  # @schema additionalProperties:true
+  # -- Lifecycle for the ruler container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -7634,17 +8598,44 @@ ruler:
   # @schema additionalProperties:true
   # -- Node selector for ruler pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for ruler pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- UpdateStrategy or Strategy for the ruler workload.
+  strategy: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for ruler pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for ruler pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for ruler pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
   # @schema additionalProperties:true
   # -- DNSConfig for ruler pods
   dnsConfig: {}
   persistence:
     # -- Enable creating PVCs which is required when using recording rules
     enabled: false
+    # @schema skipProperties:true;additionalProperties:true
+    # -- Parameters used for the data volume when it is not backed by a PVC. Defaults to an emptyDir.
+    dataVolumeParameters: {}
+    # @schema type:string;enum:[pvc, ephemeral]
+    # -- Type of the data volume when persistence is enabled. Use `pvc` or `ephemeral`.
+    type: pvc
+    # @schema type:[object, null];additionalProperties:true
+    # -- Selector for persistent disk
+    selector: null
+    # -- Enable StatefulSetAutoDeletePVC feature
+    enableStatefulSetAutoDeletePVC: false
+    # -- What to do with the PVCs when the StatefulSet is deleted
+    whenDeleted: Retain
+    # -- What to do with the PVCs when the StatefulSet is scaled down
+    whenScaled: Retain
     # -- Set access modes on the PersistentVolumeClaim
     accessModes:
       - ReadWriteOnce
@@ -7668,11 +8659,12 @@ ruler:
     # @schema additionalProperties:{"type":"string"}
     # -- Labels for ruler PVCs
     labels: {}
-  # @schema additionalProperties:true;deprecated:true
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `ruler.service.appProtocol`
   appProtocol:
     grpc: ""
+  # @schema additionalProperties:true
   # -- Directories containing rules files. If used, you must also configure `loki.rulerConfig.storage` to use local storage.
   directories: {}
   # tenant_foo:
@@ -7763,6 +8755,8 @@ ruler:
 rulerQuerier:
   # -- Kind of ruler-querier workload. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the ruler-querier workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the ruler-querier. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 2
@@ -7824,6 +8818,7 @@ rulerQuerier:
     # -- Behavior configuration for KEDA ScaledObject (horizontalPodAutoscalerConfig.behavior).
     # Ref: https://keda.sh/docs/latest/reference/scaledobject-spec/#advanced
     behavior: {}
+    # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
     # -- KEDA triggers for the ruler-querier. Defaults to a Prometheus trigger using ruler-query-scheduler inflight requests.
     # The default query selects on the `container` label, which Prometheus Operator ServiceMonitors and PodMonitors set.
     # Without that label, the query returns no data and the ruler-querier stays at `minReplicas`.
@@ -7848,6 +8843,10 @@ rulerQuerier:
     # @schema type:[string, null]
     # -- Docker image tag for the ruler-querier image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest. Overrides `loki.image.digest`
     digest: null
@@ -7860,6 +8859,21 @@ rulerQuerier:
   # @schema type:[string, null]
   # -- The name of the PriorityClass for ruler-querier pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the ruler-querier StatefulSet. Only applicable if `rulerQuerier.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for ruler-querier pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the ruler-querier container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for ruler-querier pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into ruler-querier pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for ruler-querier
   labels: {}
@@ -7927,6 +8941,7 @@ rulerQuerier:
   # @schema skipProperties:true;additionalProperties:true
   # -- Startup probe settings for ruler-querier pods. If empty, use `loki.startupProbe`
   startupProbe: {}
+  # @schema additionalProperties:true
   # -- Lifecycle for the ruler-querier container
   lifecycle: {}
   # @schema additionalProperties:true
@@ -7960,7 +8975,7 @@ rulerQuerier:
     # @schema type:[string, null]
     # -- Pod Disruption Budget unhealthyPodEvictionPolicy
     unhealthyPodEvictionPolicy: null
-  # @schema item:object
+  # @schema infer:false;type:array;item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for ruler-querier pods.
   # @default -- Defaults to allow skew no more than 1 node
   # The value will be passed through tpl.
@@ -8017,6 +9032,8 @@ rulerQuerier:
 rulerQueryFrontend:
   # -- Kind of ruler-query-frontend workload. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the ruler-query-frontend workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the ruler-query-frontend. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 2
@@ -8091,6 +9108,10 @@ rulerQueryFrontend:
     # @schema type:[string, null]
     # -- Docker image tag for the ruler-query-frontend image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest. Overrides `loki.image.digest`
     digest: null
@@ -8103,6 +9124,21 @@ rulerQueryFrontend:
   # @schema type:[string, null]
   # -- The name of the PriorityClass for ruler-query-frontend pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the ruler-query-frontend StatefulSet. Only applicable if `rulerQueryFrontend.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for ruler-query-frontend pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the ruler-query-frontend container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for ruler-query-frontend pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into ruler-query-frontend pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for ruler-query-frontend
   labels: {}
@@ -8169,6 +9205,7 @@ rulerQueryFrontend:
   # @schema skipProperties:true;additionalProperties:true
   # -- Startup probe settings for ruler-query-frontend pods. If empty, use `loki.startupProbe`
   startupProbe: {}
+  # @schema additionalProperties:true
   # -- Lifecycle for the ruler-query-frontend container
   lifecycle: {}
   # @schema additionalProperties:true
@@ -8222,7 +9259,7 @@ rulerQueryFrontend:
   # @schema additionalProperties:true
   # -- Node selector for ruler-query-frontend pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for ruler-query-frontend pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -8254,6 +9291,8 @@ rulerQueryFrontend:
 rulerQueryScheduler:
   # -- Kind of ruler-query-scheduler workload. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the ruler-query-scheduler workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the ruler-query-scheduler.
   # It should be lower than `-querier.max-concurrent` to avoid generating back-pressure in queriers;
   # it is also recommended that this value evenly divides the latter.
@@ -8286,6 +9325,10 @@ rulerQueryScheduler:
     # @schema type:[string, null]
     # -- Docker image tag for the ruler-query-scheduler image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # @schema type:[string, null]
     # -- Overrides the image tag with an image digest. Overrides `loki.image.digest`
     digest: null
@@ -8298,6 +9341,21 @@ rulerQueryScheduler:
   # @schema type:[string, null]
   # -- The name of the PriorityClass for ruler-query-scheduler pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the ruler-query-scheduler StatefulSet. Only applicable if `rulerQueryScheduler.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for ruler-query-scheduler pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the ruler-query-scheduler container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for ruler-query-scheduler pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into ruler-query-scheduler pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for ruler-query-scheduler
   labels: {}
@@ -8365,6 +9423,7 @@ rulerQueryScheduler:
   # @schema skipProperties:true;additionalProperties:true
   # -- Startup probe settings for ruler-query-scheduler pods. If empty, use `loki.startupProbe`
   startupProbe: {}
+  # @schema additionalProperties:true
   # -- Lifecycle for the ruler-query-scheduler container
   lifecycle: {}
   # @schema additionalProperties:true
@@ -8414,7 +9473,7 @@ rulerQueryScheduler:
   # @schema additionalProperties:true
   # -- Node selector for ruler-query-scheduler pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for ruler-query-scheduler pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
@@ -8445,6 +9504,8 @@ overridesExporter:
   enabled: false
   # -- Kind of backend workload. StatefulSet and Deployment are supported.
   kind: Deployment
+  # -- Override for the name of the overrides-exporter workload. The value will be passed through tpl.
+  fullnameOverride: ""
   # -- Number of replicas for the overrides-exporter. Set to null to omit spec.replicas from the workload,
   # allowing an external controller (e.g. HPA, KEDA, rollout-operator) to manage replica counts without Helm resetting them.
   replicas: 0
@@ -8469,12 +9530,37 @@ overridesExporter:
     # @schema type:[string, null]
     # -- Docker image tag for the overrides-exporter image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for overrides-exporter pods
   priorityClassName: null
+  # @schema type:[string, null]
+  # -- PodManagementPolicy for the overrides-exporter StatefulSet. Only applicable if `overridesExporter.kind` is StatefulSet.
+  podManagementPolicy: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for overrides-exporter pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the overrides-exporter container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for overrides-exporter pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into overrides-exporter pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for overrides-exporter
   labels: {}
@@ -8506,6 +9592,9 @@ overridesExporter:
     type: "ClusterIP"
     # -- trafficDistribution for overrides-exporter Service
     trafficDistribution: ""
+    # @schema type:[boolean, null]
+    # -- publishNotReadyAddresses for the overrides-exporter Services. Overrides `defaults.service.publishNotReadyAddresses`
+    publishNotReadyAddresses: null
     # -- Session affinity for overrides-exporter Service
     sessionAffinity: ""
     # @schema additionalProperties:true
@@ -8557,6 +9646,9 @@ overridesExporter:
   initContainers: []
   # -- Grace period to allow the overrides-exporter to shutdown before it is killed
   terminationGracePeriodSeconds: 300
+  # @schema additionalProperties:true
+  # -- Lifecycle for the overrides-exporter container
+  lifecycle: {}
   podDisruptionBudget:
     # -- Enable Pod Disruption Budget
     enabled: true
@@ -8596,12 +9688,24 @@ overridesExporter:
   # @schema additionalProperties:true
   # -- Node selector for overrides-exporter pods
   nodeSelector: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- Topology Spread Constraints for overrides-exporter pods
   # The value will be passed through tpl.
   topologySpreadConstraints: []
   tolerations: []
-  # @schema additionalProperties:true;deprecated:true
+  # @schema skipProperties:true;additionalProperties:true
+  # -- UpdateStrategy or Strategy for the overrides-exporter workload.
+  strategy: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for overrides-exporter pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for overrides-exporter pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for overrides-exporter pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # @schema deprecated:true
   # -- Set the optional grpc service protocol. Ex: "grpc", "http2" or "https"
   # @deprecated -- This option is deprecated in favor of `overridesExporter.service.appProtocol`
   appProtocol:
@@ -8637,6 +9741,13 @@ memcached:
     repository: library/memcached
     # -- Memcached Docker image tag
     tag: 1.6.47-alpine
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # -- Memcached Docker image pull policy
     pullPolicy: IfNotPresent
   # @schema skipProperties:true;additionalProperties:true
@@ -8715,9 +9826,16 @@ memcachedExporter:
     repository: prom/memcached-exporter
     # -- Memcached exporter Docker image tag
     tag: v0.18.0
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
     # -- Memcached exporter Docker image pull policy
     pullPolicy: IfNotPresent
-  # @schema additionalProperties:true
+  # @schema skipProperties:true;additionalProperties:true
   resources:
     requests: {}
     limits: {}
@@ -8739,6 +9857,7 @@ memcachedExporter:
     runAsNonRoot: true
     seccompProfile:
       type: RuntimeDefault
+  # @schema additionalProperties:true
   # -- Extra args to add to the exporter container.
   # Example:
   # extraArgs:
@@ -8811,7 +9930,7 @@ resultsCache:
   # @schema skipProperties:true;additionalProperties:true
   # -- Affinity for results-cache pods
   affinity: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- topologySpreadConstraints allows to customize the default topologySpreadConstraints. This can be either a single dict as shown below or a slice of topologySpreadConstraints.
   # labelSelector is taken from the constraint itself (if it exists) or is generated by the chart using the same selectors as for services.
   topologySpreadConstraints: []
@@ -8869,6 +9988,7 @@ resultsCache:
   # Example:
   # extraExtendedOptions: 'tls,modern,track_sizes'
   extraExtendedOptions: ""
+  # @schema additionalProperties:true
   # -- Additional CLI args for results-cache
   extraArgs: {}
   # -- Additional containers to be added to the results-cache pod.
@@ -8972,7 +10092,7 @@ chunksCache:
   # @schema skipProperties:true;additionalProperties:true
   # -- Affinity for chunks-cache pods
   affinity: {}
-  # @schema item:object
+  # @schema item:object;itemAdditionalProperties:true
   # -- topologySpreadConstraints allows to customize the default topologySpreadConstraints. This can be either a single dict as shown below or a slice of topologySpreadConstraints.
   # labelSelector is taken from the constraint itself (if it exists) or is generated by the chart using the same selectors as for services.
   topologySpreadConstraints: []
@@ -9030,6 +10150,7 @@ chunksCache:
   # Example:
   # extraExtendedOptions: 'tls,no_hashexpand'
   extraExtendedOptions: ""
+  # @schema additionalProperties:true
   # -- Additional CLI args for chunks-cache
   extraArgs: {}
   # -- Additional containers to be added to the chunks-cache pod.
@@ -9136,7 +10257,7 @@ chunksCache:
     # @schema skipProperties:true;additionalProperties:true
     # -- Affinity for chunks-cache-l2 pods
     affinity: {}
-    # @schema item:object
+    # @schema item:object;itemAdditionalProperties:true
     # -- topologySpreadConstraints allows to customize the default topologySpreadConstraints. This can be either a single dict as shown below or a slice of topologySpreadConstraints.
     # labelSelector is taken from the constraint itself (if it exists) or is generated by the chart using the same selectors as for services.
     topologySpreadConstraints: []
@@ -9187,6 +10308,7 @@ chunksCache:
     # Example:
     # extraExtendedOptions: 'tls,no_hashexpand'
     extraExtendedOptions: ""
+    # @schema additionalProperties:true
     # -- Additional CLI args for chunks-cache-l2
     extraArgs: {}
     # -- Additional containers to be added to the chunks-cache-l2 pod.
@@ -9295,10 +10417,10 @@ rollout_operator:
     # without preparing for shutdown and remain in the ring. With `Fail`, StatefulSet updates and pod evictions
     # in the release namespace are rejected until the rollout-operator is reachable again.
     failurePolicy: "Fail"
-# @schema type:[array, object, string, null]
 # Create extra manifests via values
 # Can be a list or dictionary, both are passed through `tpl`.  If dict, keys are ignored and only values are used.
 # Objects can also be defined as multiline strings, useful for templating field names
+# @schema type:[array, object, string, null];additionalProperties:true
 extraObjects: null
 # - apiVersion: v1
 #   kind: ConfigMap
@@ -9336,6 +10458,9 @@ sidecar:
     repository: kiwigrid/k8s-sidecar
     # -- Docker image tag
     tag: 2.18.1
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
     # -- Docker image sha. If empty, no sha will be used
     sha: ""
     # -- Docker image pull policy
@@ -9411,6 +10536,9 @@ sidecar:
     labelValue: ""
     # -- Folder into which the rules will be placed.
     folder: /rules
+    # @schema type:[string, integer, null]
+    # -- Size limit of the emptyDir volume that holds the rules
+    sizeLimit: null
     # @schema type:[string, null]
     # -- The annotation overwriting the folder value.
     # The annotation value can be either an absolute or a relative path. Relative paths will be relative to FOLDER.
@@ -9542,8 +10670,10 @@ monitoring:
     # @schema additionalProperties:{"type":"string"}
     # -- Additional annotations for the PrometheusRule resource
     annotations: {}
+    # @schema additionalProperties:true
     # -- Additional labels applied to all individual recording rules
     additionalRuleLabels: {}
+    # @schema additionalProperties:true
     # -- Additional annotations applied to all individual recording rules
     additionalRuleAnnotations: {}
     # -- Extra label dimensions added to all by() aggregation clauses in recording rules
@@ -9553,25 +10683,32 @@ monitoring:
   alerts:
     # -- If enabled, create a PrometheusRule resource with Loki alert rules
     enabled: false
+    # @schema additionalProperties:true
     # -- Additional labels for the alerts PrometheusRule resource
     labels: {}
+    # @schema additionalProperties:true
     # -- Additional annotations for the alerts PrometheusRule resource
     annotations: {}
+    # @schema additionalProperties:true
     # -- Selectively disable individual alerts by name.
     # e.g.: disabled: { LokiRequestErrors: true }
     disabled: {}
+    # @schema additionalProperties:true
     # -- Override for/severity on individual alerts.
     # e.g.: overrides: { LokiRequestErrors: { for: 5m, severity: warning } }
     overrides: {}
     # -- Global keepFiringFor applied to all alert rules
     keepFiringFor: ""
+    # @schema additionalProperties:true
     # -- Additional labels applied to all individual alert rules
     additionalRuleLabels: {}
+    # @schema additionalProperties:true
     # -- Additional annotations applied to all individual alert rules
     additionalRuleAnnotations: {}
     # -- Extra label dimensions added to all by() aggregation clauses in alert expressions
     additionalAggregationLabels: []
 
+  # @schema additionalProperties:true
   # -- Additional PrometheusRule objects to create alongside the chart-managed ones.
   # Each key becomes the resource name suffix; the value must contain a 'groups' key
   # with standard Prometheus rule groups. Can contain both recording rules and alerts.
@@ -9589,6 +10726,7 @@ monitoring:
   serviceMonitor:
     # -- If enabled, ServiceMonitor resources for Prometheus Operator are created
     enabled: false
+    # @schema additionalProperties:true
     # -- Namespace selector for ServiceMonitor resources
     namespaceSelector: {}
     # @schema additionalProperties:{"type":"string"}
@@ -9612,7 +10750,7 @@ monitoring:
     metricRelabelings: []
     # -- ServiceMonitor will use http by default, but you can pick https as well
     scheme: http
-    # @schema type:[object, null]
+    # @schema type:[object, null];additionalProperties:true
     # -- ServiceMonitor will use these tlsConfig settings to make the health check requests
     tlsConfig: null
     # -- ServiceMonitor job label prefix will be used to generate the job label for the scraped metrics.
@@ -9636,12 +10774,36 @@ tableManager:
     # @schema type:[string, null]
     # -- Docker image tag for the table-manager image. Overrides `loki.image.tag`
     tag: null
+    # @schema type:[string, null]
+    # -- Overrides the image tag with an image digest
+    digest: null
+    # @schema type:[string, null];deprecated:true
+    # -- Overrides the image tag with a SHA256 checksum, without the `sha256:` prefix
+    # @deprecated -- This option is deprecated in favor of `digest`
+    sha: null
+    # @schema type:[string, null]
+    # -- Docker image pull policy. Overrides `loki.image.pullPolicy`
+    pullPolicy: null
   # @schema type:[string, null]
   # -- Command to execute instead of defined in Docker image
   command: null
   # @schema type:[string, null]
   # -- The name of the PriorityClass for table-manager pods
   priorityClassName: null
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for table-manager pods. If empty, use `defaults.podSecurityContext` or `loki.podSecurityContext`
+  podSecurityContext: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- The SecurityContext for the table-manager container. If empty, use `defaults.containerSecurityContext` or `loki.containerSecurityContext`
+  containerSecurityContext: {}
+  # @schema type:[boolean, null]
+  # -- Set this toggle to false to opt out of automounting API credentials for table-manager pods. Overrides `defaults.automountServiceAccountToken`
+  automountServiceAccountToken: null
+  # @schema type:[boolean, null]
+  # -- Set to false to not inject Service environment variables into table-manager pods. Overrides `defaults.enableServiceLinks`
+  enableServiceLinks: null
+  # -- hostAliases for table-manager pods
+  hostAliases: []
   # @schema additionalProperties:{"type":"string"}
   # -- Labels for table-manager pods
   podLabels: {}
@@ -9710,6 +10872,9 @@ tableManager:
   extraContainers: []
   # -- Grace period to allow the table-manager to shutdown before it is killed
   terminationGracePeriodSeconds: 30
+  # @schema additionalProperties:true
+  # -- Lifecycle for the table-manager container
+  lifecycle: {}
   # @schema type:[boolean, null]
   # -- Use the host's user namespace in table-manager pods
   hostUsers: null
@@ -9734,6 +10899,21 @@ tableManager:
   nodeSelector: {}
   # -- Tolerations for table-manager pods
   tolerations: []
+  # @schema skipProperties:true;additionalProperties:true
+  # -- readiness probe settings for table-manager pods. If empty, use `defaults.readinessProbe` or `loki.readinessProbe`
+  readinessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- liveness probe settings for table-manager pods. If empty, use `defaults.livenessProbe` or `loki.livenessProbe`
+  livenessProbe: {}
+  # @schema skipProperties:true;additionalProperties:true
+  # -- startup probe settings for table-manager pods. If empty, use `defaults.startupProbe` or `loki.startupProbe`
+  startupProbe: {}
+  # -- Topology Spread Constraints for table-manager pods.
+  # The value will be passed through tpl.
+  topologySpreadConstraints: []
+  # @schema type:[string, array]
+  # -- Init containers to add to the table-manager pods
+  initContainers: []
   # -- Enable deletes by retention
   retention_deletes_enabled: false
   # @schema type:[string, integer]
