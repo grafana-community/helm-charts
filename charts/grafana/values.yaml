@@ -52,7 +52,6 @@ serviceAccount:
   # autoMount: false
   automountServiceAccountToken: false
 
-# @schema type:[integer, null]
 replicas: 1
 
 ## Create a headless service for the deployment
@@ -67,9 +66,9 @@ autoscaling:
   enabled: false
   minReplicas: 1
   maxReplicas: 5
-  # @schema type:[string, integer, null]
+  # @schema type:[string, integer]
   targetCPU: "60"
-  # @schema type:[string, integer, null]
+  # @schema type:[string, integer]
   targetMemory: ""
   behavior: {}
 
@@ -526,7 +525,7 @@ extraInitContainers: []
 
 ## Enable an Specify container in extraContainers. This is meant to allow adding an authentication proxy to a grafana pod
 ## Accepts either a list of containers or a string. Both are evaluated as template.
-# @schema type:[string, array, null]
+# @schema type:[string, array]
 extraContainers: ""
 # extraContainers: |
 # - name: proxy
@@ -1132,7 +1131,7 @@ sidecar:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.18.1
+    tag: 2.19.0
     sha: ""
   imagePullPolicy: IfNotPresent
   resources: {}
@@ -1740,7 +1739,6 @@ namespaceOverride: ""
 
 ## Number of old ReplicaSets to retain
 ##
-# @schema type:[integer, null]
 revisionHistoryLimit: 10
 
 ## Add a separate remote image renderer deployment/service
@@ -1753,15 +1751,14 @@ imageRenderer:
   progressDeadlineSeconds: null
   # Enable the image-renderer deployment & service
   enabled: false
-  # @schema type:[integer, null]
   replicas: 1
   autoscaling:
     enabled: false
     minReplicas: 1
     maxReplicas: 5
-    # @schema type:[string, integer, null]
+    # @schema type:[string, integer]
     targetCPU: "60"
-    # @schema type:[string, integer, null]
+    # @schema type:[string, integer]
     targetMemory: ""
     behavior: {}
   # The url of remote image renderer if it is not in the same namespace with the grafana instance
@@ -1905,7 +1902,6 @@ imageRenderer:
   # name of the image-renderer port on the pod
   podPortName: http
   # number of image-renderer replica sets to keep
-  # @schema type:[integer, null]
   revisionHistoryLimit: 10
   networkPolicy:
     # Enable a NetworkPolicy to limit inbound traffic to only the created grafana pods
