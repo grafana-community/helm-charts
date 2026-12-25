@@ -1,6 +1,10 @@
 # $schema: ./values.schema.json
 # helm-schema-args: --schema-root.additional-properties=false
 
+# -- Not used by this chart. Lets a parent chart use `grafana-mcp.enabled` as the condition of its dependency without
+# failing schema validation.
+enabled: true
+
 # -- Override the chart name
 nameOverride: ""
 

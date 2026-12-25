@@ -236,3 +236,19 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: pullPolicy
+
+  - it: should accept enabled as the dependency condition of a parent chart
+    template: deployment.yaml
+    set:
+      enabled: true
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: should reject a dependency condition that is not a boolean
+    template: deployment.yaml
+    set:
+      enabled: "yes"
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/enabled': got string"
