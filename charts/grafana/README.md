@@ -531,8 +531,9 @@ Each key can contain one or more YAML or JSON documents. Use a Secret for manife
 - The sidecar labels both kinds of resources with `app.kubernetes.io/managed-by: grafana-repository-sidecar`.
   It takes over existing resources with the same kind and name, including those created in the UI.
 - When manifests disappear, the sidecar deletes managed repositories first. Grafana then removes the resources
-  synced from those repositories. The sidecar deletes a managed connection only if its manifest is gone and
-  no repository references it, including repositories created in the UI.
+  synced from those repositories. The sidecar then requests deletion of managed connections whose manifests
+  are gone. If Grafana rejects a deletion because a repository still references the connection (HTTP 422),
+  the sidecar logs a warning and retries on the next sync.
 - Without persistence, the sidecar recreates both connections and repositories whenever the pod starts.
 
 The admin credentials are taken from `admin.existingSecret` or the chart generated secret. If the admin user is set via
@@ -540,9 +541,9 @@ The admin credentials are taken from `admin.existingSecret` or the chart generat
 To provision both kinds of resources in another organization, set `sidecar.repositories.apiNamespace` to `org-<id>`.
 
 The sidecar lists connections to clean up resources after you remove their manifests. If your manifests define or
-reference a connection, the Grafana credentials must allow listing connections. Otherwise, a 403 on the initial
-list request logs a warning and skips connection cleanup for that sync. Repository-only setups using personal
-access tokens can continue to sync without this permission.
+reference a connection, the Grafana credentials must allow listing connections. Otherwise, a 403 or 404 on the
+initial list request logs a warning and skips connection cleanup for that sync. Repository-only setups using personal
+access tokens can continue to sync without this permission or on Grafana versions without the connections API.
 
 Choose one of the authentication examples below and enable the sidecar in your Helm values.
 

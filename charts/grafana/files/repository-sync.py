@@ -209,15 +209,15 @@ def apply(name, manifest):
     log("INFO", f"updated {kind.lower()} {name}" + (" including secure values" if "secure" in want else ""))
 
 
-def list_items(collection, *, allow_forbidden=False, **params):
+def list_items(collection, *, allow_unavailable=False, **params):
     while True:
         url = f"{collection}?{urllib.parse.urlencode(params)}" if params else collection
         try:
             page = api("GET", url)
         except ApiError as e:
-            if not allow_forbidden or e.status != 403 or "continue" in params:
+            if not allow_unavailable or e.status not in (403, 404) or "continue" in params:
                 raise
-            log("WARN", "skipping connection cleanup because Grafana denied listing connections (HTTP 403)")
+            log("WARN", f"skipping connection cleanup because listing connections failed (HTTP {e.status})")
             return
         yield from page.get("items", [])
         token = page.get("metadata", {}).get("continue")
@@ -226,12 +226,12 @@ def list_items(collection, *, allow_forbidden=False, **params):
         params["continue"] = token
 
 
-def prune(kind, keep, *, allow_forbidden=False):
+def prune(kind, keep, *, allow_unavailable=False):
     errors = 0
     collection = RESOURCE_URLS[kind]
     selector = f"{MANAGED_LABEL}={MANAGED_VALUE}"
     candidates = []
-    for item in list_items(collection, allow_forbidden=allow_forbidden, labelSelector=selector):
+    for item in list_items(collection, allow_unavailable=allow_unavailable, labelSelector=selector):
         metadata = item.get("metadata", {})
         name = metadata.get("name")
         if metadata.get("labels", {}).get(MANAGED_LABEL) != MANAGED_VALUE or name in keep:
@@ -240,42 +240,24 @@ def prune(kind, keep, *, allow_forbidden=False):
             continue
         candidates.append(name)
 
-    if kind == "Connection" and candidates:
-        active = set()
-
-        def repositories_settled():
-            nonlocal active
-            active, terminating = referenced_connections()
-            return (terminating - active).isdisjoint(candidates)
-
-        # Grafana can accept DELETE before the repository and its reference disappear.
-        wait_for(repositories_settled, "Grafana repository deletion")
-        candidates = [name for name in candidates if name not in active]
-
     for name in candidates:
         try:
             api("DELETE", f"{collection}/{name}")
             log("INFO", f"deleted {kind.lower()} {name}, its manifest is gone")
         except ApiError as e:
+            if kind == "Connection" and e.status == 422:
+                log("WARN", f"connection {name} may still be in use, retrying deletion on the next sync: {e}")
+                continue
             log("ERROR", f"deleting {kind.lower()} {name} failed: {e}")
             errors += 1
     return errors
 
 
 def connection_name(repository):
-    connection = (repository.get("spec") or {}).get("connection") or {}
-    return connection.get("name")
-
-
-def referenced_connections():
-    names = set()
-    terminating = set()
-    for repository in list_items(REPOSITORIES_URL):
-        name = connection_name(repository)
-        if name:
-            target = terminating if repository.get("metadata", {}).get("deletionTimestamp") else names
-            target.add(name)
-    return names, terminating
+    spec = repository.get("spec")
+    connection = spec.get("connection") if isinstance(spec, dict) else None
+    name = connection.get("name") if isinstance(connection, dict) else None
+    return name if isinstance(name, str) else None
 
 
 def sync(timeout):
@@ -297,14 +279,15 @@ def sync(timeout):
                     failed_connections.add(name)
                 log("ERROR", f"applying {kind.lower()} {name} failed: {e}")
                 errors += 1
-    if errors:
-        log("WARN", "skipping deletion of repositories and connections after errors reading or applying manifests")
+    if not complete:
+        log("WARN", "skipping deletion of repositories and connections after errors reading manifests")
         return errors
 
-    errors = prune("Repository", manifests["Repository"])
-    if not errors:
+    prune_errors = prune("Repository", manifests["Repository"])
+    errors += prune_errors
+    if not prune_errors:
         uses_connections = manifests["Connection"] or any(map(connection_name, manifests["Repository"].values()))
-        errors = prune("Connection", manifests["Connection"], allow_forbidden=not uses_connections)
+        errors += prune("Connection", manifests["Connection"], allow_unavailable=not uses_connections)
     return errors
 
 
