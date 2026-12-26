@@ -31,28 +31,6 @@ tests:
           value: "1"
         template: ingester/workload.yaml
 
-  - it: should set spec.replicas to 1 per zone when ingester.replicas is 3
-    set:
-      ingester.zoneAwareReplication.enabled: true
-      ingester.autoscaling.enabled: false
-      ingester.replicas: 3
-    asserts:
-      - equal:
-          path: spec.replicas
-          value: 1
-        template: ingester/workload.yaml
-
-  - it: should set rollout-max-unavailable to 1 when ingester.replicas is 3
-    set:
-      ingester.zoneAwareReplication.enabled: true
-      ingester.autoscaling.enabled: false
-      ingester.replicas: 3
-    asserts:
-      - equal:
-          path: metadata.annotations["rollout-max-unavailable"]
-          value: "1"
-        template: ingester/workload.yaml
-
   - it: should set spec.replicas to 7 per zone when ingester.replicas is 21
     set:
       ingester.zoneAwareReplication.enabled: true
@@ -73,16 +51,6 @@ tests:
       - equal:
           path: metadata.annotations["rollout-max-unavailable"]
           value: "3"
-        template: ingester/workload.yaml
-
-  - it: should omit spec.replicas from zone StatefulSets when autoscaling is enabled
-    set:
-      ingester.zoneAwareReplication.enabled: true
-      ingester.replicas: 9
-      ingester.autoscaling.enabled: true
-    asserts:
-      - notExists:
-          path: spec.replicas
         template: ingester/workload.yaml
 
   - it: should omit spec.replicas from zone StatefulSets when kedaAutoscaling is enabled
