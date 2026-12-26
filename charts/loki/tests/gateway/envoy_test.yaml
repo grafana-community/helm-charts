@@ -403,7 +403,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["envoy.yaml"]
-          pattern: 'name: distributor[\s\S]*trusted_ca:[\s\S]*filename: "/etc/envoy/ca/upstream.crt"[\s\S]*san_type: DNS[\s\S]*exact: "RELEASE-NAME-loki-write.NAMESPACE.svc.cluster.local"'
+          pattern: 'name: distributor[\s\S]*trusted_ca:[\s\S]*filename: "/etc/envoy/ca/upstream.crt"[\s\S]*san_type: DNS[\s\S]*exact: "RELEASE-NAME-loki-write.NAMESPACE.svc.cluster.local."'
         template: gateway/configmap.yaml
       - notMatchRegex:
           path: data["envoy.yaml"]
@@ -436,11 +436,11 @@ tests:
     asserts:
       - matchRegex:
           path: data["envoy.yaml"]
-          pattern: 'name: distributor[\s\S]*address: "RELEASE-NAME-loki-distributor.NAMESPACE.svc.cluster.local"'
+          pattern: 'name: distributor[\s\S]*address: "RELEASE-NAME-loki-distributor.NAMESPACE.svc.cluster.local."'
         template: gateway/configmap.yaml
       - matchRegex:
           path: data["envoy.yaml"]
-          pattern: 'name: query_frontend[\s\S]*address: "RELEASE-NAME-loki-query-frontend.NAMESPACE.svc.cluster.local"'
+          pattern: 'name: query_frontend[\s\S]*address: "RELEASE-NAME-loki-query-frontend.NAMESPACE.svc.cluster.local."'
         template: gateway/configmap.yaml
 
   - it: does not expose a password-derived checksum on the Envoy pod template
