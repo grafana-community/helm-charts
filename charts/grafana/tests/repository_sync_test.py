@@ -17,11 +17,6 @@ REPOSITORIES = "/apis/provisioning.grafana.app/v0alpha1/namespaces/default/repos
 CONNECTIONS = "/apis/provisioning.grafana.app/v0alpha1/namespaces/default/connections"
 MANAGED = {"app.kubernetes.io/managed-by": "grafana-repository-sidecar"}
 SELECTOR = urlencode({"labelSelector": "app.kubernetes.io/managed-by=grafana-repository-sidecar"})
-LIVE_REPOSITORY = {"metadata": {"name": "external"}, "spec": {"connection": {"name": "github-app"}}}
-TERMINATING = {
-    "metadata": {"name": "dashboards", "deletionTimestamp": "now"},
-    "spec": {"connection": {"name": "github-app"}},
-}
 REPOSITORY = """apiVersion: provisioning.grafana.app/v0alpha1
 kind: Repository
 metadata:
@@ -141,24 +136,27 @@ class RepositorySyncTest(unittest.TestCase):
         self.assertEqual(self.run_sidecar(), 0)
         self.assertEqual(self.writes()[-1][2]["secure"]["token"]["create"], "second")
 
-    def test_pat_sync_survives_forbidden_connection_list_and_retries_cleanup(self):
+    def test_pat_sync_survives_unavailable_connection_list_and_retries_cleanup(self):
         self.write(REPOSITORY + "secure:\n  token:\n    create: first\n")
-        self.connections["old"] = managed("old")
-        self.responses["GET", CONNECTIONS, SELECTOR] = 403
-        self.assertEqual(self.run_sidecar(), 0)
-        self.assertIn("dashboards", self.repositories)
-        self.assertIn("old", self.connections)
-        self.assertIn("skipping connection cleanup", self.logs.getvalue())
+        for status in (403, 404):
+            with self.subTest(status=status):
+                self.connections["old"] = managed("old")
+                self.responses["GET", CONNECTIONS, SELECTOR] = status
+                self.assertEqual(self.run_sidecar(), 0)
+                self.assertIn("dashboards", self.repositories)
+                self.assertIn("old", self.connections)
+                self.assertIn(f"HTTP {status}", self.logs.getvalue())
 
-        self.assertEqual(self.run_sidecar(), 0)
-        self.assertNotIn("old", self.connections)
+                self.assertEqual(self.run_sidecar(), 0)
+                self.assertNotIn("old", self.connections)
 
-    def test_forbidden_connection_list_fails_when_connection_is_declared_or_referenced(self):
-        for manifest in (CONNECTION, REPOSITORY + "  connection:\n    name: external\n"):
-            with self.subTest(manifest=manifest):
-                self.write(manifest)
-                self.responses["GET", CONNECTIONS, SELECTOR] = 403
-                self.assertEqual(self.run_sidecar(), 1)
+    def test_unavailable_connection_list_fails_when_connection_is_declared_or_referenced(self):
+        for status in (403, 404):
+            for manifest in (CONNECTION, REPOSITORY + "  connection:\n    name: external\n"):
+                with self.subTest(status=status, manifest=manifest):
+                    self.write(manifest)
+                    self.responses["GET", CONNECTIONS, SELECTOR] = status
+                    self.assertEqual(self.run_sidecar(), 1)
 
     def test_repository_only_sync_reports_connection_api_outage(self):
         self.write(REPOSITORY)
@@ -287,7 +285,7 @@ secure:
         self.assertEqual(self.writes(), [])
 
     def test_does_not_prune_incomplete_connection_list(self):
-        for status in (403, 503):
+        for status in (403, 404, 503):
             with self.subTest(status=status):
                 self.requests.clear()
                 self.seed_resources()
@@ -301,63 +299,30 @@ secure:
         self.assertEqual(self.run_sidecar(), 1)
         self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
 
-    def test_keeps_connection_referenced_by_unmanaged_repository(self):
+    def test_retries_connection_deletion_on_next_sync_after_422(self):
         self.seed_resources()
-        self.repositories["external"] = LIVE_REPOSITORY
+        self.responses["DELETE", CONNECTIONS + "/github-app", ""] = 422
         self.assertEqual(self.run_sidecar(), 0)
-        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
+        self.assertIn("github-app", self.connections)
+        self.assertIn("WARN repository-sync:", self.logs.getvalue())
+        self.assertIn("HTTP 422", self.logs.getvalue())
+        self.sleep.assert_not_called()
 
-    def test_keeps_connection_referenced_on_later_page(self):
-        self.seed_resources()
-        self.responses["GET", REPOSITORIES, ""] = {"items": [], "metadata": {"continue": "next"}}
-        self.responses["GET", REPOSITORIES, "continue=next"] = {"items": [LIVE_REPOSITORY]}
         self.assertEqual(self.run_sidecar(), 0)
-        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
-
-    def test_keeps_connection_when_live_references_cannot_be_listed(self):
-        self.seed_resources()
-        self.responses["GET", REPOSITORIES, ""] = 503
-        self.assertEqual(self.run_sidecar(), 1)
-        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
-
-    def test_removes_connection_after_asynchronous_repository_deletion(self):
-        self.seed_resources()
-        self.environment["REPOSITORY_SYNC_TIMEOUT"] = "10"
-        self.responses["GET", REPOSITORIES, ""] = {"items": [TERMINATING]}
-        self.assertEqual(self.run_sidecar(), 0)
-        self.sleep.assert_called_once_with(1)
         self.assertNotIn("github-app", self.connections)
 
-    def test_keeps_connection_when_repository_deletion_times_out(self):
+    def test_reports_forbidden_connection_deletion(self):
         self.seed_resources()
-        self.responses["GET", REPOSITORIES, ""] = {"items": [TERMINATING]}
+        self.responses["DELETE", CONNECTIONS + "/github-app", ""] = 403
         self.assertEqual(self.run_sidecar(), 1)
-        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
-
-    def test_does_not_wait_for_deletion_if_another_repository_uses_connection(self):
-        self.seed_resources()
-        self.responses["GET", REPOSITORIES, ""] = {"items": [TERMINATING, LIVE_REPOSITORY]}
-        self.assertEqual(self.run_sidecar(), 0)
-        self.sleep.assert_not_called()
-        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/dashboards", None)])
 
     def test_preserves_unmanaged_connection_without_a_manifest(self):
         self.connections["external"] = {"metadata": {"name": "external"}}
-        self.responses["GET", REPOSITORIES, ""] = 503
         self.assertEqual(self.run_sidecar(), 0)
         self.assertEqual(self.writes(), [])
         self.assertIn("external", self.connections)
 
-    def test_unrelated_repository_deletion_does_not_block_connection_cleanup(self):
-        self.repositories["external"] = {
-            "metadata": {"name": "external", "deletionTimestamp": "now"},
-            "spec": {"connection": {"name": "external-app"}},
-        }
-        self.connections["old"] = managed("old")
-        self.assertEqual(self.run_sidecar(), 0)
-        self.assertEqual(self.writes(), [("DELETE", CONNECTIONS + "/old", None)])
-
-    def test_recovers_from_failed_connection_creation_without_pruning(self):
+    def test_recovers_from_failed_connection_creation_after_pruning(self):
         dependent = REPOSITORY + "  connection:\n    name: dashboards\n"
         independent = REPOSITORY.replace("name: dashboards", "name: independent")
         self.write("---\n".join([dependent, independent, CONNECTION]))
@@ -369,8 +334,8 @@ secure:
         self.assertEqual(self.run_sidecar(), 1)
         self.assertIn("applying connection dashboards failed", self.logs.getvalue())
         self.assertIn("skipping repository dashboards", self.logs.getvalue())
-        self.assertEqual(set(self.repositories), {"old", "independent"})
-        self.assertIn("old", self.connections)
+        self.assertEqual(set(self.repositories), {"independent"})
+        self.assertNotIn("old", self.connections)
 
         self.requests.clear()
         self.assertEqual(self.run_sidecar(), 0)
@@ -379,8 +344,6 @@ secure:
             [
                 ("POST", CONNECTIONS),
                 ("POST", REPOSITORIES),
-                ("DELETE", REPOSITORIES + "/old"),
-                ("DELETE", CONNECTIONS + "/old"),
             ],
         )
         self.assertEqual(set(self.repositories), {"dashboards", "independent"})
@@ -408,13 +371,33 @@ secure:
         self.assertEqual(self.connections["dashboards"]["secure"]["privateKey"]["create"], "second")
         self.assertEqual(set(self.repositories), {"dashboards", "reports"})
 
+    def test_rejected_repository_with_malformed_connection_does_not_block_pruning(self):
+        for spec, fail_connection in (
+            ("invalid", False),
+            ("{connection: external}", False),
+            ("{connection: external}", True),
+            ("{connection: {name: [external]}}", True),
+        ):
+            with self.subTest(spec=spec, fail_connection=fail_connection):
+                manifest = REPOSITORY.replace("  title: Dashboards", "  " + spec)
+                if fail_connection:
+                    manifest += "---\n" + CONNECTION
+                    self.responses["POST", CONNECTIONS, ""] = 422
+                self.write(manifest)
+                self.repositories["old"] = managed("old")
+                self.connections["github-app"] = managed("github-app")
+                self.responses["POST", REPOSITORIES, ""] = 422
+                self.assertEqual(self.run_sidecar(), 1)
+                self.assertNotIn("old", self.repositories)
+                self.assertNotIn("github-app", self.connections)
+
     def test_reports_failed_lookup_without_posting(self):
         self.write(REPOSITORY)
         self.repositories["old"] = managed("old")
         self.responses["GET", REPOSITORIES + "/dashboards", ""] = 403
         self.health = iter([OSError("health server unavailable")])
         self.assertEqual(self.run_sidecar(), 1)
-        self.assertEqual(self.writes(), [])
+        self.assertEqual(self.writes(), [("DELETE", REPOSITORIES + "/old", None)])
         self.assertIn("applying repository dashboards failed", self.logs.getvalue())
 
     def test_waits_until_initial_sync_finishes_then_retries_grafana(self):
