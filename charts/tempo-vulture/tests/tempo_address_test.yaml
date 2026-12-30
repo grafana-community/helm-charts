@@ -1,0 +1,31 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: tempo-vulture tempoAddress
+templates:
+  - deployment.yaml
+release:
+  name: tv
+  namespace: obs
+set:
+  tempoAddress.push: http://distributor
+  tempoAddress.query: http://query-frontend:3200
+tests:
+  - it: keeps plain tempoAddress URLs unchanged
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[1]
+          value: -tempo-push-url=http://distributor
+      - equal:
+          path: spec.template.spec.containers[0].args[2]
+          value: -tempo-query-url=http://query-frontend:3200
+
+  - it: renders templated tempoAddress values with the release context
+    set:
+      tempoAddress.push: "http://{{ .Release.Name }}-tempo-distributor.{{ .Release.Namespace }}.svc:4317"
+      tempoAddress.query: "http://{{ .Release.Name }}-tempo-query-frontend.{{ .Release.Namespace }}.svc:3200"
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].args[1]
+          value: -tempo-push-url=http://tv-tempo-distributor.obs.svc:4317
+      - equal:
+          path: spec.template.spec.containers[0].args[2]
+          value: -tempo-query-url=http://tv-tempo-query-frontend.obs.svc:3200
