@@ -639,6 +639,34 @@ http {
     default   $http_x_query_tags; # Otherwise, preserve the original value
   }
 
+  {{- $adminUsername := include "loki.gatewayAdminUsername" . }}
+  {{- /* NGINX matches map string keys case-insensitively, so the admin is matched by an anchored, case-sensitive regex. */}}
+  {{- /* \z instead of $, because NGINX lets $ also match before a trailing newline. */}}
+  {{- $adminUsernameRegex := printf "~^%s\\z" (regexQuoteMeta $adminUsername) }}
+
+  # X-Scope-OrgID for gateway.nginxConfig.locationSnippet. With loki.tenants, each Basic Auth user
+  # is mapped to its tenant and the gateway admin may choose the tenant itself.
+  map $remote_user $loki_gateway_orgid {
+    default {{ ternary "$remote_user" "$http_x_scope_orgid" (not (empty .Values.loki.tenants)) }};
+    {{- if $adminUsername }}
+    {{ quote $adminUsernameRegex }} $http_x_scope_orgid;
+    {{- end }}
+  }
+  {{- if $adminUsername }}
+
+  # Only the gateway admin may use /ui, and the gateway admin may use nothing else.
+  map $remote_user $loki_gateway_admin {
+    default 0;
+    {{ quote $adminUsernameRegex }} 1;
+  }
+  map "$loki_gateway_admin:$uri" $loki_gateway_forbidden {
+    default    0;
+    "~^1:/ui/"  0;
+    "~^1:"      1;
+    "~^0:/ui/"  1;
+  }
+  {{- end }}
+
   server {
     {{- if .Values.gateway.nginxConfig.ssl }}
     listen             {{ .Values.gateway.containerPort }} ssl;
@@ -655,6 +683,20 @@ http {
     {{- if .Values.gateway.basicAuth.enabled }}
     auth_basic           "Loki";
     auth_basic_user_file /etc/nginx/secrets/.htpasswd;
+    {{- end }}
+    {{- if $adminUsername }}
+
+    # $remote_user is not verified before the access phase, so forbidden requests are redirected
+    # to a location that answers 403 only after Basic Auth succeeded. Unauthenticated requests
+    # still get the Basic Auth challenge.
+    if ($loki_gateway_forbidden) {
+      rewrite ^ /loki-gateway-forbidden last;
+    }
+
+    location = /loki-gateway-forbidden {
+      internal;
+      try_files /loki-gateway-forbidden =403;
+    }
     {{- end }}
 
     location = / {
@@ -708,47 +750,40 @@ http {
     {{- $monolithicUrl  := printf "%s://%s.%s.svc.%s:%s" $httpSchema $monolithicHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
 
     {{- $distributorHost := include "loki.resourceName" (dict "ctx" . "component" "distributor") }}
-    {{- $ingesterHost := include "loki.resourceName" (dict "ctx" . "component" "ingester") }}
     {{- $queryFrontendHost := include "loki.resourceName" (dict "ctx" . "component" "query-frontend") }}
-    {{- $indexGatewayHost := include "loki.resourceName" (dict "ctx" . "component" "index-gateway") }}
     {{- $rulerHost := include "loki.resourceName" (dict "ctx" . "component" "ruler") }}
     {{- $compactorHost := include "loki.resourceName" (dict "ctx" . "component" "compactor") }}
-    {{- $querySchedulerHost := include "loki.resourceName" (dict "ctx" . "component" "query-scheduler") }}
     {{- $querierHost := include "loki.resourceName" (dict "ctx" . "component" "querier") }}
 
     {{- $distributorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $distributorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) -}}
-    {{- $ingesterUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $ingesterHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
     {{- $queryFrontendUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $queryFrontendHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $indexGatewayUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $indexGatewayHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
     {{- $rulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $rulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
     {{- $compactorUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $compactorHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
-    {{- $querySchedulerUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querySchedulerHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
     {{- $querierUrl := printf "%s://%s.%s.svc.%s:%s" $httpSchema $querierHost $namespace .Values.global.clusterDomain (.Values.loki.server.http_listen_port | toString) }}
 
     {{- if eq (include "loki.deployment.isMonolithic" .) "true"}}
     {{- $distributorUrl = $monolithicUrl }}
-    {{- $ingesterUrl = $monolithicUrl }}
     {{- $queryFrontendUrl = $monolithicUrl }}
-    {{- $indexGatewayUrl = $monolithicUrl }}
     {{- $rulerUrl = $monolithicUrl }}
     {{- $compactorUrl = $monolithicUrl }}
-    {{- $querySchedulerUrl = $monolithicUrl }}
     {{- $querierUrl = $monolithicUrl }}
     {{- else if eq (include "loki.deployment.isScalable" .) "true"}}
     {{- $distributorUrl = $writeUrl }}
-    {{- $ingesterUrl = $writeUrl }}
     {{- $queryFrontendUrl = $readUrl }}
     {{- $querierUrl = $readUrl }}
-    {{- $indexGatewayUrl = $backendUrl }}
     {{- $rulerUrl = $backendUrl }}
     {{- $compactorUrl = $backendUrl }}
-    {{- $querySchedulerUrl = $backendUrl }}
     {{- end -}}
 
-    {{- if .Values.loki.ui.gateway.enabled }}
-    location ^~ /ui {
+    {{- /* With loki.tenants, /ui is only routed for the gateway admin because the Loki UI is not tenant-aware. */}}
+    {{- if and .Values.loki.ui.gateway.enabled (or (not .Values.loki.tenants) $adminUsername) }}
+    location ^~ /ui/ {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
+      {{- end }}
+      {{- if .Values.gateway.basicAuth.enabled }}
+      # Loki does not need the gateway credentials, and the UI proxy would relay them to other components.
+      proxy_set_header Authorization "";
       {{- end }}
       set $backend     "{{ $querierUrl }}";
       proxy_pass       $backend$request_uri;
@@ -770,13 +805,6 @@ http {
       set $backend     "{{ $distributorUrl }}";
       proxy_pass       $backend$request_uri;
     }
-    location = /distributor/ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $distributorUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
     location = /otlp/v1/logs {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
@@ -785,54 +813,7 @@ http {
       proxy_pass       $backend$request_uri;
     }
 
-    # Ingester
-    location = /flush {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-    location ^~ /ingester/ {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-    location = /ingester {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      internal;        # to suppress 301
-    }
-
-    # Ring
-    location = /ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-
-    # MemberListKV
-    location = /memberlist {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-
     # Ruler
-    location = /ruler/ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $rulerUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
     location = /api/prom/rules {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
@@ -877,13 +858,6 @@ http {
     }
 
     # Compactor
-    location = /compactor/ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $compactorUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
     location = /loki/api/v1/delete {
       {{- with .Values.gateway.nginxConfig.locationSnippet }}
       {{- tpl . $ | nindent 6 }}
@@ -896,33 +870,6 @@ http {
       {{- tpl . $ | nindent 6 }}
       {{- end }}
       set $backend     "{{ $compactorUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-
-    # IndexGateway
-    location = /indexgateway/ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $indexGatewayUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-
-    # QueryScheduler
-    location = /scheduler/ring {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $querySchedulerUrl }}";
-      proxy_pass       $backend$request_uri;
-    }
-
-    # Config
-    location = /config {
-      {{- with .Values.gateway.nginxConfig.locationSnippet }}
-      {{- tpl . $ | nindent 6 }}
-      {{- end }}
-      set $backend     "{{ $ingesterUrl }}";
       proxy_pass       $backend$request_uri;
     }
 
@@ -1223,3 +1170,79 @@ monolithic replicas calculation
 {{- end }}
 {{- printf "%d" $replicas }}
 {{- end }}
+
+{{/*
+Service accounts of the workloads that run the rules sidecar (single binary, backend or ruler,
+depending on the deployment mode and their `sidecar` toggle). Returned as a comma-separated list,
+empty when no rendered workload runs the sidecar.
+*/}}
+{{- define "loki.rulesSidecar.serviceAccounts" -}}
+{{- $serviceAccounts := list -}}
+{{- if .Values.sidecar.rules.enabled -}}
+{{- if and (eq (include "loki.deployment.isMonolithic" .) "true") .Values.singleBinary.sidecar (ne .Values.singleBinary.enabled false) -}}
+{{- $serviceAccounts = append $serviceAccounts (include "loki.serviceAccountName" (dict "ctx" . "component" .Values "target" "")) -}}
+{{- end -}}
+{{- if and (eq (include "loki.deployment.isScalable" .) "true") .Values.backend.sidecar (ne .Values.backend.enabled false) -}}
+{{- $serviceAccounts = append $serviceAccounts (include "loki.serviceAccountName" (dict "ctx" . "component" .Values.backend "target" "backend")) -}}
+{{- end -}}
+{{- if and (eq (include "loki.deployment.isDistributed" .) "true") .Values.ruler.sidecar .Values.ruler.enabled -}}
+{{- $serviceAccounts = append $serviceAccounts (include "loki.serviceAccountName" (dict "ctx" . "component" .Values.ruler "target" "ruler")) -}}
+{{- end -}}
+{{- end -}}
+{{- $serviceAccounts | uniq | join "," -}}
+{{- end -}}
+
+{{/*
+Core API resources ("configmaps", "secrets") read by the rules sidecar, derived from
+`sidecar.rules.resource` (configmap, secret or both). Returned as a comma-separated list.
+*/}}
+{{- define "loki.rulesSidecar.resources" -}}
+{{- $resources := list -}}
+{{- if has .Values.sidecar.rules.resource (list "configmap" "both") -}}
+{{- $resources = append $resources "configmaps" -}}
+{{- end -}}
+{{- if has .Values.sidecar.rules.resource (list "secret" "both") -}}
+{{- $resources = append $resources "secrets" -}}
+{{- end -}}
+{{- $resources | join "," -}}
+{{- end -}}
+
+{{/*
+Namespaces the rules sidecar reads from: `sidecar.rules.searchNamespace`, or the release namespace
+when it is unset. "ALL" stands for every namespace. Returned as a comma-separated list.
+*/}}
+{{- define "loki.rulesSidecar.searchNamespaces" -}}
+{{- $namespaces := list -}}
+{{- range splitList "," (join "," (.Values.sidecar.rules.searchNamespace | default list)) -}}
+{{- with trim . -}}
+{{- $namespaces = append $namespaces . -}}
+{{- end -}}
+{{- end -}}
+{{- $namespaces | default (list (include "loki.namespace" .)) | uniq | join "," -}}
+{{- end -}}
+
+{{/*
+"true" when the rules sidecar needs a ClusterRole: it runs, searches "ALL" namespaces, and
+RBAC is not restricted to namespaces (`rbac.namespaced`) or provided through `rbac.useExistingRole`.
+*/}}
+{{- define "loki.rulesSidecar.clusterWide" -}}
+{{- if and (include "loki.rulesSidecar.serviceAccounts" .) (include "loki.rulesSidecar.resources" .) (not .Values.rbac.namespaced) (not .Values.rbac.useExistingRole) -}}
+{{- has "ALL" (splitList "," (include "loki.rulesSidecar.searchNamespaces" .)) -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Namespaces that get a Role (and RoleBinding) for the rules sidecar, as a comma-separated list.
+Empty when no workload runs the sidecar, when a ClusterRole is used instead, or when
+`rbac.useExistingRole` provides the permissions. With `rbac.namespaced`, "ALL" falls back to
+the release namespace.
+*/}}
+{{- define "loki.rulesSidecar.roleNamespaces" -}}
+{{- if and (include "loki.rulesSidecar.serviceAccounts" .) (include "loki.rulesSidecar.resources" .) (or .Values.rbac.namespaced (not .Values.rbac.useExistingRole)) (ne (include "loki.rulesSidecar.clusterWide" .) "true") -}}
+{{- $namespaces := splitList "," (include "loki.rulesSidecar.searchNamespaces" .) -}}
+{{- if has "ALL" $namespaces -}}
+{{- $namespaces = list (include "loki.namespace" .) -}}
+{{- end -}}
+{{- $namespaces | join "," -}}
+{{- end -}}
+{{- end -}}

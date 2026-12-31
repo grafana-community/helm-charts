@@ -1,0 +1,47 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: query-frontend route
+templates:
+  - query-frontend/route-query-frontend.yaml
+set:
+  queryFrontend.query.enabled: true
+  queryFrontend.route.main.enabled: true
+  queryFrontend.route.main.parentRefs:
+    - name: gw
+
+tests:
+  - it: renders one route by default
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tempo-query-frontend-main
+
+  - it: renders one route per enabled entry
+    set:
+      queryFrontend.route.second.enabled: true
+      queryFrontend.route.second.parentRefs:
+        - name: gw
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tempo-query-frontend-main
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tempo-query-frontend-second
+        documentIndex: 1
+
+  - it: skips a disabled entry
+    set:
+      queryFrontend.route.second.enabled: false
+      queryFrontend.route.second.parentRefs:
+        - name: gw
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-tempo-query-frontend-main

@@ -26,3 +26,12 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should reject invalid sidecar resource values
+    set:
+      sidecar:
+        rules:
+          resource: configmaps
+    asserts:
+      - failedTemplate:
+          errorPattern: sidecar/rules/resource

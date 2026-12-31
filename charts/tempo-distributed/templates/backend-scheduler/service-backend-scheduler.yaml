@@ -21,6 +21,9 @@ spec:
     - name: grpc
       port: 9095
       targetPort: 9095
+      {{- if .Values.backendScheduler.appProtocol.grpc }}
+      appProtocol: {{ .Values.backendScheduler.appProtocol.grpc }}
+      {{- end }}
   {{- if .Values.tempo.useHeadlessGoverningService }}
   publishNotReadyAddresses: true
   {{- end }}

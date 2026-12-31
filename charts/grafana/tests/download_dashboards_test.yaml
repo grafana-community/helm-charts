@@ -1,0 +1,48 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: grafana download dashboards
+templates:
+  - configmap.yaml
+  - deployment.yaml
+  - dashboards-json-configmap.yaml
+
+set:
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          folder: ""
+          type: file
+          options:
+            path: /var/lib/grafana/dashboards/default
+  extraSecretMounts:
+    - name: dashboard-auth
+      mountPath: /etc/secrets/dashboards
+      secretName: dashboard-auth
+      readOnly: true
+  dashboards:
+    default:
+      private-dashboard:
+        url: https://example.com/dashboards/private-dashboard.json
+        curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
+
+tests:
+  - it: should read the auth header from the mounted file, with certificate checks enabled
+    template: configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["download_dashboards.sh"]
+          pattern: 'curl -sfL --header @/etc/secrets/dashboards/auth-header \\'
+      - notMatchRegex:
+          path: data["download_dashboards.sh"]
+          pattern: "Authorization:"
+
+  - it: should mount extraSecretMounts into the download-dashboards container
+    template: deployment.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[?(@.name == "download-dashboards")].volumeMounts
+          content:
+            name: dashboard-auth
+            mountPath: /etc/secrets/dashboards
+            readOnly: true

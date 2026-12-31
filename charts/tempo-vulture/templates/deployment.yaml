@@ -22,7 +22,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       labels:
-        {{- include "tempo-vulture.labels" . | nindent 8 }}
+        {{- include "tempo-vulture.podLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -43,6 +43,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "tempo-vulture.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
       containers:
         - name: tempo-vulture
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
@@ -59,8 +60,8 @@ spec:
           {{- end }}
           args:
             - -prometheus-listen-address=:8080
-            - -tempo-push-url={{- required "'tempoAddress.push' must be set" .Values.tempoAddress.push }}
-            - -tempo-query-url={{- required "'tempoAddress.query' must be set" .Values.tempoAddress.query }}
+            - -tempo-push-url={{- tpl (required "'tempoAddress.push' must be set" .Values.tempoAddress.push) $ }}
+            - -tempo-query-url={{- tpl (required "'tempoAddress.query' must be set" .Values.tempoAddress.query) $ }}
             {{- with .Values.extraArgs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -82,4 +83,8 @@ spec:
       {{- with .Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- tpl (toYaml .) $ | nindent 8 }}
       {{- end }}

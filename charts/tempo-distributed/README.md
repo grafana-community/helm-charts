@@ -4,6 +4,7 @@ Grafana Tempo in MicroService mode
 
 ## Source Code
 
+* <https://github.com/grafana-community/helm-charts>
 * <https://github.com/grafana/tempo>
 
 ## Requirements
@@ -50,6 +51,22 @@ See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?c
 ## Upgrading
 
 A major chart version change indicates that there is an incompatible breaking change needing manual actions.
+
+### From chart versions < 4.5.0
+
+Memcached liveness defaults to TCP on the client port. Enabled memcached StatefulSets
+using the default probe roll on upgrade, clearing the restarted pods' in-memory caches.
+Explicit probe handlers and timing settings are preserved. To retain `pgrep memcached`,
+set `livenessProbe.exec.command: [pgrep, memcached]` in each enabled cache section.
+See [UPGRADE.md](./UPGRADE.md#v44--v45) for details.
+
+### From chart versions < 4.0.0
+
+Every Tempo, gateway and memcached pod now runs with `runAsNonRoot: true` and the
+`RuntimeDefault` seccomp profile, so these workloads pass the `restricted` Pod Security
+Standard. They all roll once on upgrade. Custom `initContainers` or `extraContainers` whose
+image runs as root need their own numeric `runAsUser`. See [`UPGRADE.md`](./UPGRADE.md#v330--v40)
+for details, the parts of the chart not covered yet, and how to keep the previous behaviour.
 
 ### StatefulSet governing service (`tempo.useHeadlessGoverningService`)
 

@@ -1,0 +1,500 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: gateway admin and operational routes
+templates:
+  - gateway/configmap.yaml
+  - gateway/deployment.yaml
+  - gateway/secret.yaml
+
+set:
+  gateway.enabled: true
+  loki.useTestSchema: true
+  loki.storage.bucketNames.chunks: chunks
+  loki.storage.bucketNames.ruler: ruler
+
+tests:
+  - it: does not route operational endpoints through the nginx gateway
+    set:
+      deploymentMode: Distributed
+    asserts:
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location (=|\^~) /(flush|ingester|ring|memberlist|config|distributor/ring|ruler/ring|compactor/ring|indexgateway/ring|scheduler/ring)\b'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location = /loki/api/v1/push \{'
+        template: gateway/configmap.yaml
+
+  - it: does not route operational endpoints through the Envoy gateway
+    set:
+      deploymentMode: Distributed
+      gateway.type: envoy
+    asserts:
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: '(flush|ingester/|memberlist|config\)|/ring|ring\|)'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'name: (ingester|index_gateway|query_scheduler)\b'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'regex: \^/\(api/prom/push\|loki/api/v1/push\|otlp/v1/logs\)\$'
+        template: gateway/configmap.yaml
+
+  - it: keeps routing /ui without loki.tenants
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.basicAuth.username: grafana
+      gateway.basicAuth.password: test-password
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui/ \{'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location (\^~ |= )?/ui \{|location \^~ /ui[^/ ]'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_orgid \{\s*default \$http_x_scope_orgid;\s*\}'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'loki_gateway_(admin|forbidden)'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui/ \{\s*(#[^\n]*\s*)*proxy_set_header Authorization "";'
+        template: gateway/configmap.yaml
+
+  - it: keeps routing /ui without loki.tenants on Envoy
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.basicAuth.username: grafana
+      gateway.basicAuth.password: test-password
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: '(?m)^\s*prefix: /ui/$'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: '(?m)^\s*(prefix|path): /ui$'
+        template: gateway/configmap.yaml
+
+  - it: does not route /ui for tenants on nginx without a gateway admin
+    set:
+      gateway.basicAuth.enabled: true
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: '/ui'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_orgid \{\s*default \$remote_user;\s*\}'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location = /loki/api/v1/push \{\s*proxy_set_header X-Scope-OrgID \$loki_gateway_orgid;'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'loki_gateway_forbidden'
+        template: gateway/configmap.yaml
+
+  - it: does not route /ui for tenants on Envoy without a gateway admin
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: '/ui|admin_username|x-loki-gateway-admin-orgid'
+        template: gateway/configmap.yaml
+
+  - it: restricts /ui to the gateway admin on nginx
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: admin-password
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_orgid \{\s*default \$remote_user;\s*"~\^ops\\\\z" \$http_x_scope_orgid;\s*\}'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_admin \{\s*default 0;\s*"~\^ops\\\\z" 1;\s*\}'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map "\$loki_gateway_admin:\$uri" \$loki_gateway_forbidden \{\s*default\s+0;\s*"~\^1:/ui/"\s+0;\s*"~\^1:"\s+1;\s*"~\^0:/ui/"\s+1;\s*\}'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'auth_basic_user_file /etc/nginx/secrets/.htpasswd;\s*(#[^\n]*\s*)*if \(\$loki_gateway_forbidden\) \{\s*rewrite \^ /loki-gateway-forbidden last;\s*\}\s*location = /loki-gateway-forbidden \{\s*internal;\s*try_files /loki-gateway-forbidden =403;\s*\}'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'return 403'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui/ \{\s*proxy_set_header X-Scope-OrgID \$loki_gateway_orgid;'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: stringData[".htpasswd"]
+          pattern: '^tenant-a:\$2a\$10\$\S+\nops:\$2a\$10\$\S+\n$'
+        template: gateway/secret.yaml
+
+  - it: matches the nginx gateway admin case-sensitively with an escaped regex
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: Ops.Admin+1
+      gateway.admin.password: admin-password
+      loki.tenants:
+        - name: ops.admin+1
+          password: test-password
+    asserts:
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_orgid \{\s*default \$remote_user;\s*"~\^Ops\\\\\.Admin\\\\\+1\\\\z" \$http_x_scope_orgid;\s*\}'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_admin \{\s*default 0;\s*"~\^Ops\\\\\.Admin\\\\\+1\\\\z" 1;\s*\}'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: '"Ops\.Admin\+1"'
+        template: gateway/configmap.yaml
+
+  - it: rejects an admin username with characters outside the allowed set
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops$admin
+      gateway.admin.password: admin-password
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.username may only contain letters, digits and the characters
+        template: gateway/secret.yaml
+
+  - it: uses the nginx admin passwordHash verbatim
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.passwordHash: $apr1$abc$def
+      loki.tenants:
+        - name: tenant-a
+          passwordHash: $apr1$ghi$jkl
+    asserts:
+      - equal:
+          path: stringData[".htpasswd"]
+          value: |
+            tenant-a:$apr1$ghi$jkl
+            ops:$apr1$abc$def
+        template: gateway/secret.yaml
+
+  - it: restricts /ui to the gateway admin on Envoy
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'mutations:\s*- remove: x-loki-gateway-admin-orgid\s*- append:\s*header:\s*key: x-loki-gateway-admin-orgid\s*value: "%REQ\(x-scope-orgid\)%"\s*append_action: OVERWRITE_IF_EXISTS_OR_ADD\s*- remove: x-scope-orgid'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'prefix: /ui/\s*route:\s*cluster: querier'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'local admin_username = "ops"'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'headers:remove\("x-loki-gateway-admin-orgid"\)[\s\S]*local is_ui = string.sub\(path, 1, 4\) == "/ui/"\s*if basic_username == admin_username then[\s\S]*if not is_ui then\s*return deny\(handle, "403", "Forbidden\\n"\)[\s\S]*headers:replace\("x-scope-orgid", admin_orgid\)\s*end\s*-- [^\n]*\s*headers:remove\("authorization"\)\s*return\s*end\s*if is_ui then\s*return deny\(handle, "403", "Forbidden\\n"\)'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: '\["ops"\]'
+        template: gateway/configmap.yaml
+      - equal:
+          path: stringData[".htpasswd"]
+          value: |
+            tenant-a:{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw=
+            ops:{SHA}5en6G6MezRroT3XKqkdPOmY/BfQ=
+        template: gateway/secret.yaml
+
+  - it: challenges /ui requests without credentials on Envoy when Basic Auth is optional
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.envoyConfig.jwt.enabled: true
+      gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
+      gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
+          jwtSubClaim:
+            - service-a
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'if is_ui then\s*-- [^\n]*\s*if basic_username == nil then\s*return handle:respond\(\{\[":status"\] = "401", \["content-type"\] = "text/plain", \["www-authenticate"\] = "Basic realm=\\"Loki\\""\}, "Unauthorized\\n"\)\s*end\s*return deny\(handle, "403", "Forbidden\\n"\)'
+        template: gateway/configmap.yaml
+
+  - it: rejects a non-SHA admin passwordHash on Envoy
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.passwordHash: $apr1$abc$def
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.passwordHash must use the \{SHA\} format for the Envoy gateway
+        template: gateway/secret.yaml
+
+  - it: requires Basic Auth for the gateway admin
+    set:
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.enabled requires gateway.basicAuth.enabled
+        template: gateway/deployment.yaml
+
+  - it: requires loki.tenants for the gateway admin
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.basicAuth.username: grafana
+      gateway.basicAuth.password: test-password
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.enabled requires loki.tenants
+        template: gateway/secret.yaml
+
+  - it: rejects an admin username that is also a tenant username
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: grafana
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          basicAuthUsername: grafana
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.username "grafana" must differ from every tenant's Basic Auth username
+        template: gateway/secret.yaml
+
+  - it: requires an admin password
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.password or gateway.admin.passwordHash is required
+        template: gateway/secret.yaml
+
+  - it: challenges /ui requests without a Basic Auth user on Envoy with mTLS tenants
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.envoyConfig.tls.enabled: true
+      gateway.envoyConfig.tls.existingSecret: gateway-tls
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          clientCertificateCN:
+            - client-a
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'if is_ui then\s*-- [^\n]*\s*if basic_username == nil then\s*return handle:respond\(\{\[":status"\] = "401"'
+        template: gateway/configmap.yaml
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'has_certificate'
+        template: gateway/configmap.yaml
+
+  - it: renders Envoy when only the gateway admin has a Basic Auth credential
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.envoyConfig.jwt.enabled: true
+      gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
+      gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          jwtSubClaim:
+            - service-a
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'prefix: /ui/'
+        template: gateway/configmap.yaml
+      - equal:
+          path: stringData[".htpasswd"]
+          value: |
+            ops:{SHA}5en6G6MezRroT3XKqkdPOmY/BfQ=
+        template: gateway/secret.yaml
+
+  - it: still fails on Envoy when neither a tenant nor the admin has a Basic Auth credential
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      gateway.envoyConfig.jwt.enabled: true
+      gateway.envoyConfig.jwt.issuer: https://issuer.example.com/
+      gateway.envoyConfig.jwt.remoteJwks.uri: https://issuer.example.com/.well-known/jwks.json
+      loki.tenants:
+        - name: tenant-a
+          jwtSubClaim:
+            - service-a
+    asserts:
+      - failedTemplate:
+          errorPattern: no tenant in loki.tenants sets password or passwordHash, and neither does gateway.admin
+        template: gateway/deployment.yaml
+
+  - it: renders the admin configuration with an existing Basic Auth secret
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.basicAuth.existingSecret: my-htpasswd
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      loki.tenants:
+        - name: tenant-a
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: gateway/secret.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'map \$remote_user \$loki_gateway_admin \{'
+        template: gateway/configmap.yaml
+      - matchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui/ \{'
+        template: gateway/configmap.yaml
+
+  - it: rejects an nginx admin username that equals a tenant name
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: tenant-a
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.username "tenant-a" must differ from every tenant's Basic Auth username
+        template: gateway/secret.yaml
+
+  - it: rejects an nginx admin passwordHash with a line break
+    set:
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.passwordHash: "$apr1$abc$def\nother:$apr1$x$y"
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - failedTemplate:
+          errorPattern: gateway.admin.passwordHash must not contain whitespace or ':'
+        template: gateway/secret.yaml
+
+  - it: does not route /ui for the admin when loki.ui.gateway.enabled is false
+    set:
+      loki.ui.gateway.enabled: false
+      gateway.basicAuth.enabled: true
+      gateway.admin.enabled: true
+      gateway.admin.username: ops
+      gateway.admin.password: secret
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - notMatchRegex:
+          path: data["nginx.conf"]
+          pattern: 'location \^~ /ui/'
+        template: gateway/configmap.yaml
+
+  - it: does not route /ui on Envoy with loki.tenants but without gateway auth
+    set:
+      gateway.type: envoy
+      loki.tenants:
+        - name: tenant-a
+          password: test-password
+    asserts:
+      - notMatchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'prefix: /ui/'
+        template: gateway/configmap.yaml
+
+  - it: keeps stripping X-Scope-OrgID for Envoy tenants without a gateway admin
+    set:
+      gateway.type: envoy
+      gateway.basicAuth.enabled: true
+      loki.tenants:
+        - name: tenant-a
+          passwordHash: '{SHA}eJy+BAeECxwgQcszRS/2Dxm/WMw='
+    asserts:
+      - matchRegex:
+          path: data["envoy.yaml"]
+          pattern: 'mutations:\s*- remove: x-scope-orgid'
+        template: gateway/configmap.yaml

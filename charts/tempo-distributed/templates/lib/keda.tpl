@@ -25,11 +25,8 @@ kind: ScaledObject
 metadata:
   name: {{ include "tempo.resourceName" (dict "ctx" . "component" $target "suffix" $suffix) }}
   namespace: {{ .Release.Namespace }}
-  {{- with $component.annotations }}
+  {{- with merge (dict) ($component.autoscaling.keda.annotations | default dict) ($component.annotations | default dict) }}
   annotations:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with $component.autoscaling.keda.annotations }}
     {{- toYaml . | nindent 4 }}
   {{- end }}
   labels:
@@ -79,8 +76,8 @@ spec:
     {{- end }}
     {{- with .scalingModifiers }}
     scalingModifiers:
-      formula: {{ . | quote }}
-      target: {{ . | quote }}
+      formula: {{ .formula | quote }}
+      target: {{ .target | quote }}
       {{- with .activationTarget }}
       activationTarget: {{ . | quote }}
       {{- end }}
@@ -91,7 +88,6 @@ spec:
   {{- end }}
   {{- with $kedaAutoScaling.triggers }}
   triggers:
-    {{- $root := $ }}
     {{- range . }}
     - type: {{ .type | quote }}
       {{- with .name }}
@@ -112,7 +108,7 @@ spec:
       {{- end }}
       metadata:
         {{- range $key, $value := .metadata }}
-        {{ $key }}: {{ tpl $value $root | quote }}
+        {{ $key }}: {{ tpl $value $ctx | quote }}
         {{- end }}
     {{- end }}
   {{- end }}

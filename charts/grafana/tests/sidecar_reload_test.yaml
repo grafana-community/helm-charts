@@ -1,0 +1,263 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: grafana sidecar reload
+templates:
+  - deployment.yaml
+  - configmap-sidecar-reload.yaml
+chart:
+  version: 0.0.0
+  appVersion: 0.0.0
+release:
+  name: test
+tests:
+  - it: should not render the reload script without sidecars
+    asserts:
+      - template: configmap-sidecar-reload.yaml
+        hasDocuments:
+          count: 0
+      - template: deployment.yaml
+        notExists:
+          path: spec.template.metadata.annotations["checksum/sidecar-reload"]
+
+  - it: should render the reload script when a sidecar is enabled
+    set:
+      sidecar.dashboards.enabled: true
+    asserts:
+      - template: configmap-sidecar-reload.yaml
+        equal:
+          path: metadata.name
+          value: test-grafana-sidecar-reload
+      - template: configmap-sidecar-reload.yaml
+        exists:
+          path: data["sidecar-reload.py"]
+      - template: deployment.yaml
+        exists:
+          path: spec.template.metadata.annotations["checksum/sidecar-reload"]
+      - template: deployment.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: sc-reload-script
+            configMap:
+              name: test-grafana-sidecar-reload
+              defaultMode: 0555
+
+  # k8s-sidecar sends REQ_USERNAME/REQ_PASSWORD with every request, including *.url downloads.
+  - it: should not pass the admin credentials to k8s-sidecar
+    template: deployment.yaml
+    set:
+      sidecar.alerts.enabled: true
+      sidecar.dashboards.enabled: true
+      sidecar.datasources.enabled: true
+      sidecar.notifiers.enabled: true
+      sidecar.plugins.enabled: true
+      sidecar.repositories.enabled: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: REQ_USERNAME
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: REQ_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: REQ_URL
+          any: true
+
+  - it: should not pass the admin credentials to k8s-sidecar init containers
+    template: deployment.yaml
+    set:
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.initDashboards: true
+      sidecar.dashboards.restartPolicy: Always
+      sidecar.datasources.enabled: true
+      sidecar.datasources.initDatasources: true
+      sidecar.datasources.restartPolicy: Always
+      sidecar.plugins.enabled: true
+      sidecar.plugins.initPlugins: true
+      sidecar.plugins.restartPolicy: Always
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[*].env
+          content:
+            name: REQ_USERNAME
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers[*].env
+          content:
+            name: REQ_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.initContainers[*].env
+          content:
+            name: REQ_URL
+          any: true
+      - contains:
+          path: spec.template.spec.initContainers[0].env
+          content:
+            name: RELOAD_SKIP_INIT
+            value: "true"
+
+  - it: should reload Grafana through the reload script
+    template: deployment.yaml
+    set:
+      sidecar.datasources.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: grafana-sc-datasources
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCRIPT
+            value: /opt/sidecar-reload/sidecar-reload.py
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: RELOAD_URL
+            value: http://localhost:3000/api/admin/provisioning/datasources/reload
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GRAFANA_API_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: test-grafana
+                key: admin-user
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GRAFANA_API_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: test-grafana
+                key: admin-password
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: sc-reload-script
+            mountPath: /opt/sidecar-reload
+            readOnly: true
+
+  - it: should run the user script from the reload script
+    template: deployment.yaml
+    set:
+      sidecar.alerts.enabled: true
+      sidecar.alerts.script: /opt/custom/script.sh
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCRIPT
+            value: /opt/sidecar-reload/sidecar-reload.py
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SIDECAR_USER_SCRIPT
+            value: /opt/custom/script.sh
+
+  - it: should neither pass credentials nor the reload script with skipReload
+    template: deployment.yaml
+    set:
+      sidecar.notifiers.enabled: true
+      sidecar.notifiers.skipReload: true
+      sidecar.notifiers.script: /opt/custom/script.sh
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCRIPT
+            value: /opt/custom/script.sh
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: GRAFANA_API_USERNAME
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: GRAFANA_API_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: RELOAD_URL
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: REQ_USERNAME
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: REQ_PASSWORD
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: sc-reload-script
+          any: true
+
+  - it: should use the existing admin secret
+    template: deployment.yaml
+    set:
+      sidecar.plugins.enabled: true
+      admin.existingSecret: my-admin
+      admin.userKey: user
+      admin.passwordKey: pass
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GRAFANA_API_USERNAME
+            valueFrom:
+              secretKeyRef:
+                name: my-admin
+                key: user
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GRAFANA_API_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: my-admin
+                key: pass
+
+  - it: should not pass admin credentials when the admin user is set via env
+    template: deployment.yaml
+    set:
+      sidecar.dashboards.enabled: true
+      env:
+        GF_SECURITY_ADMIN_USER: admin
+        GF_SECURITY_ADMIN_PASSWORD: secret
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: GRAFANA_API_USERNAME
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[*].env
+          content:
+            name: GRAFANA_API_PASSWORD
+          any: true
+
+  - it: should not render the reload script when every sidecar skips the reload
+    set:
+      sidecar.dashboards.enabled: true
+      sidecar.dashboards.skipReload: true
+    asserts:
+      - template: configmap-sidecar-reload.yaml
+        hasDocuments:
+          count: 0
+      - template: deployment.yaml
+        notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: sc-reload-script
+          any: true
