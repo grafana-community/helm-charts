@@ -3,10 +3,8 @@
 
 k8s-sidecar writes every key of the labelled Secrets/ConfigMaps into FOLDER and
 runs this script after each change. The script applies every
-provisioning.grafana.app/v0alpha1 Repository found there through the Grafana API
-and deletes repositories it created earlier whose manifest is gone.
-Repositories without the managed-by label (e.g. created in the UI) are never
-touched.
+provisioning.grafana.app/v0alpha1 Connection and Repository found there through
+the Grafana API and prunes managed resources whose manifests are gone.
 """
 
 import base64
@@ -19,12 +17,12 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import yaml
 
 API_GROUP_VERSION = "provisioning.grafana.app/v0alpha1"
-KIND = "Repository"
 MANAGED_LABEL = "app.kubernetes.io/managed-by"
 MANAGED_VALUE = "grafana-repository-sidecar"
 SPEC_CHECKSUM = "grafana-repository-sidecar/spec-checksum"
@@ -39,7 +37,12 @@ HEALTH_PORT = os.environ.get("HEALTH_PORT", "8080")
 USERNAME = os.environ.get("GRAFANA_API_USERNAME", "")
 PASSWORD = os.environ.get("GRAFANA_API_PASSWORD", "")
 
-COLLECTION = f"{API_URL}/apis/{API_GROUP_VERSION}/namespaces/{API_NAMESPACE}/repositories"
+REPOSITORIES_URL = f"{API_URL}/apis/{API_GROUP_VERSION}/namespaces/{API_NAMESPACE}/repositories"
+CONNECTIONS_URL = f"{API_URL}/apis/{API_GROUP_VERSION}/namespaces/{API_NAMESPACE}/connections"
+RESOURCE_URLS = {
+    "Connection": CONNECTIONS_URL,
+    "Repository": REPOSITORIES_URL,
+}
 DEFERRED_MARKER = os.path.join(FOLDER, ".repository-sync.deferred")
 LOCK_FILE = os.path.join(FOLDER, ".repository-sync.lock")
 
@@ -98,7 +101,7 @@ def sidecar_ready():
 
 
 def grafana_ready():
-    api("GET", COLLECTION + "?limit=1")
+    api("GET", REPOSITORIES_URL + "?limit=1")
     return True
 
 
@@ -124,8 +127,9 @@ def checksum(value):
 
 
 def load_manifests():
-    """Return ({name: manifest}, complete). complete is False if anything could not be used."""
-    manifests, complete = {}, True
+    """Return manifests grouped by kind and name, and whether all inputs could be used."""
+    manifests = {kind: {} for kind in RESOURCE_URLS}
+    complete = True
     for filename in sorted(os.listdir(FOLDER)):
         path = os.path.join(FOLDER, filename)
         if filename.startswith(".") or not os.path.isfile(path):
@@ -138,20 +142,21 @@ def load_manifests():
             complete = False
             continue
         for doc in docs:
-            if not isinstance(doc, dict) or doc.get("apiVersion") != API_GROUP_VERSION or doc.get("kind") != KIND:
-                log("ERROR", f"{filename}: skipping document, expected apiVersion {API_GROUP_VERSION} and kind {KIND}")
+            kind = doc.get("kind") if isinstance(doc, dict) else None
+            if not isinstance(kind, str) or kind not in manifests or doc.get("apiVersion") != API_GROUP_VERSION:
+                log("ERROR", f"{filename}: skipping document, expected {API_GROUP_VERSION} Connection or Repository")
                 complete = False
                 continue
             name = (doc.get("metadata") or {}).get("name")
             if not name:
-                log("ERROR", f"{filename}: skipping {KIND} without metadata.name")
+                log("ERROR", f"{filename}: skipping {kind} without metadata.name")
                 complete = False
                 continue
-            if name in manifests:
-                log("ERROR", f"{filename}: duplicate {KIND} {name}, keeping the first one")
+            if name in manifests[kind]:
+                log("ERROR", f"{filename}: duplicate {kind} {name}, keeping the first one")
                 complete = False
                 continue
-            manifests[name] = doc
+            manifests[kind][name] = doc
     return manifests, complete
 
 
@@ -164,7 +169,7 @@ def desired_object(name, manifest, existing=None):
     annotations[SECURE_CHECKSUM] = checksum(manifest.get("secure"))
     obj = {
         "apiVersion": API_GROUP_VERSION,
-        "kind": KIND,
+        "kind": manifest["kind"],
         "metadata": {"name": name, "namespace": API_NAMESPACE, "labels": labels, "annotations": annotations},
         "spec": manifest.get("spec") or {},
     }
@@ -179,62 +184,110 @@ def desired_object(name, manifest, existing=None):
 
 
 def apply(name, manifest):
-    url = f"{COLLECTION}/{name}"
+    kind = manifest["kind"]
+    collection = RESOURCE_URLS[kind]
+    url = f"{collection}/{name}"
     try:
         existing = api("GET", url)
     except ApiError as e:
         if e.status != 404:
             raise
-        api("POST", COLLECTION, desired_object(name, manifest))
-        log("INFO", f"created repository {name}")
+        api("POST", collection, desired_object(name, manifest))
+        log("INFO", f"created {kind.lower()} {name}")
         return
 
     existing_metadata = existing.get("metadata", {})
     managed = existing_metadata.get("labels", {}).get(MANAGED_LABEL) == MANAGED_VALUE
     if not managed:
-        log("WARN", f"repository {name} already exists and was not created by this sidecar, taking it over")
+        log("WARN", f"{kind.lower()} {name} already exists and was not created by this sidecar, taking it over")
     want = desired_object(name, manifest, existing)
     have_annotations = existing_metadata.get("annotations", {})
     if managed and all(have_annotations.get(k) == want["metadata"]["annotations"][k]
                        for k in (SPEC_CHECKSUM, SECURE_CHECKSUM)):
         return
     api("PUT", url, want)
-    log("INFO", f"updated repository {name}" + (" including secure values" if "secure" in want else ""))
+    log("INFO", f"updated {kind.lower()} {name}" + (" including secure values" if "secure" in want else ""))
 
 
-def prune(manifests):
+def list_items(collection, *, allow_unavailable=False, **params):
+    while True:
+        url = f"{collection}?{urllib.parse.urlencode(params)}" if params else collection
+        try:
+            page = api("GET", url)
+        except ApiError as e:
+            if not allow_unavailable or e.status not in (403, 404) or "continue" in params:
+                raise
+            log("WARN", f"skipping connection cleanup because listing connections failed (HTTP {e.status})")
+            return
+        yield from page.get("items", [])
+        token = page.get("metadata", {}).get("continue")
+        if not token:
+            return
+        params["continue"] = token
+
+
+def prune(kind, keep, *, allow_unavailable=False):
     errors = 0
-    selector = urllib.request.quote(f"{MANAGED_LABEL}={MANAGED_VALUE}")
-    for item in api("GET", f"{COLLECTION}?labelSelector={selector}").get("items", []):
+    collection = RESOURCE_URLS[kind]
+    selector = f"{MANAGED_LABEL}={MANAGED_VALUE}"
+    candidates = []
+    for item in list_items(collection, allow_unavailable=allow_unavailable, labelSelector=selector):
         metadata = item.get("metadata", {})
         name = metadata.get("name")
-        if metadata.get("labels", {}).get(MANAGED_LABEL) != MANAGED_VALUE or name in manifests:
+        if metadata.get("labels", {}).get(MANAGED_LABEL) != MANAGED_VALUE or name in keep:
             continue
         if metadata.get("deletionTimestamp"):
             continue
+        candidates.append(name)
+
+    for name in candidates:
         try:
-            api("DELETE", f"{COLLECTION}/{name}")
-            log("INFO", f"deleted repository {name}, its manifest is gone")
+            api("DELETE", f"{collection}/{name}")
+            log("INFO", f"deleted {kind.lower()} {name}, its manifest is gone")
         except ApiError as e:
-            log("ERROR", f"deleting repository {name} failed: {e}")
+            if kind == "Connection" and e.status == 422:
+                log("WARN", f"connection {name} may still be in use, retrying deletion on the next sync: {e}")
+                continue
+            log("ERROR", f"deleting {kind.lower()} {name} failed: {e}")
             errors += 1
     return errors
+
+
+def connection_name(repository):
+    spec = repository.get("spec")
+    connection = spec.get("connection") if isinstance(spec, dict) else None
+    name = connection.get("name") if isinstance(connection, dict) else None
+    return name if isinstance(name, str) else None
 
 
 def sync(timeout):
     wait_for(grafana_ready, f"Grafana API at {API_URL}", timeout)
     manifests, complete = load_manifests()
     errors = 0 if complete else 1
-    for name, manifest in manifests.items():
-        try:
-            apply(name, manifest)
-        except ApiError as e:
-            log("ERROR", f"applying repository {name} failed: {e}")
-            errors += 1
-    if complete:
-        errors += prune(manifests)
-    else:
-        log("WARN", "not deleting any repositories because some manifests could not be read")
+    failed_connections = set()
+    for kind, by_name in manifests.items():
+        for name, manifest in by_name.items():
+            if kind == "Repository" and failed_connections:
+                connection = connection_name(manifest)
+                if connection in failed_connections:
+                    log("WARN", f"skipping repository {name} because applying connection {connection} failed")
+                    continue
+            try:
+                apply(name, manifest)
+            except ApiError as e:
+                if kind == "Connection":
+                    failed_connections.add(name)
+                log("ERROR", f"applying {kind.lower()} {name} failed: {e}")
+                errors += 1
+    if not complete:
+        log("WARN", "skipping deletion of repositories and connections after errors reading manifests")
+        return errors
+
+    prune_errors = prune("Repository", manifests["Repository"])
+    errors += prune_errors
+    if not prune_errors:
+        uses_connections = manifests["Connection"] or any(map(connection_name, manifests["Repository"].values()))
+        errors += prune("Connection", manifests["Connection"], allow_unavailable=not uses_connections)
     return errors
 
 
@@ -273,10 +326,10 @@ def main():
 
     if not sidecar_ready():
         # The sidecar runs the script after each resource type and namespace of its initial list.
-        # Syncing now could delete repositories whose manifests just are not written yet, so sync
+        # Syncing now could delete resources whose manifests have not been written yet, so sync
         # once in the background when the initial list is done. This also keeps the sidecar from
         # blocking while Grafana is still starting.
-        log("INFO", "initial sidecar sync in progress, syncing repositories once it is done")
+        log("INFO", "initial sidecar sync in progress, syncing connections and repositories once it is done")
         subprocess.Popen([sys.executable, os.path.abspath(__file__), "--deferred"],
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)

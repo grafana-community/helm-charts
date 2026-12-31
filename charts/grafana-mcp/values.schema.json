@@ -3,6 +3,13 @@
     "$id": "https://github.com/grafana-community/helm-charts",
     "type": "object",
     "properties": {
+        "enabled": {
+            "description": "Not used by this chart. Lets a parent chart use `grafana-mcp.enabled` as the condition of its dependency without failing schema validation.",
+            "type": [
+                "boolean",
+                "null"
+            ]
+        },
         "nameOverride": {
             "description": "Override the chart name",
             "type": [

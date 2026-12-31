@@ -1,0 +1,22 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: backend-scheduler Service
+templates:
+  - backend-scheduler/service-backend-scheduler.yaml
+
+tests:
+  - it: does not set appProtocol on the gRPC port by default
+    asserts:
+      - notExists:
+          path: spec.ports[?(@.name == "grpc")].appProtocol
+
+  - it: sets appProtocol on the gRPC port
+    set:
+      backendScheduler:
+        appProtocol:
+          grpc: tcp
+    asserts:
+      - equal:
+          path: spec.ports[?(@.name == "grpc")].appProtocol
+          value: tcp
+      - notExists:
+          path: spec.ports[?(@.name == "http-metrics")].appProtocol
