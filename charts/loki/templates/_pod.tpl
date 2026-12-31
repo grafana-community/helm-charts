@@ -67,7 +67,7 @@ spec:
   dnsConfig:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- with (coalesce $component.hostAliases .Values.defaults.hostAliases .Values.loki.hostAliases) }}
+  {{- with (coalesce $component.hostAliases .Values.defaults.hostAliases) }}
   hostAliases:
     {{- toYaml . | nindent 4 }}
   {{- end }}
@@ -75,17 +75,15 @@ spec:
   hostUsers: {{ $component.hostUsers }}
   {{- else if (kindIs "bool" .Values.defaults.hostUsers) }}
   hostUsers: {{ .Values.defaults.hostUsers }}
-  {{- else if (kindIs "bool" .Values.loki.hostUsers) }}
-  hostUsers: {{ .Values.loki.hostUsers }}
   {{- end }}
-  {{- with (coalesce $component.priorityClassName .Values.defaults.priorityClassName .Values.loki.priorityClassName .Values.global.priorityClassName) }}
+  {{- with (coalesce $component.priorityClassName .Values.defaults.priorityClassName .Values.global.priorityClassName) }}
   priorityClassName: {{ . }}
   {{- end }}
   {{- with (coalesce $component.podSecurityContext .Values.defaults.podSecurityContext .Values.loki.podSecurityContext) }}
   securityContext:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- with (coalesce $component.terminationGracePeriodSeconds .Values.defaults.terminationGracePeriodSeconds .Values.loki.terminationGracePeriodSeconds) }}
+  {{- with (coalesce $component.terminationGracePeriodSeconds .Values.defaults.terminationGracePeriodSeconds) }}
   terminationGracePeriodSeconds: {{ . }}
   {{- end }}
   {{- with $component.initContainers }}
@@ -126,12 +124,12 @@ spec:
     {{- tpl ( . | toYaml) $ctx | nindent 4 }}
   {{- end }}
   {{- else }}
-  {{- with (coalesce $component.nodeSelector .Values.defaults.nodeSelector .Values.loki.nodeSelector) }}
+  {{- with (coalesce $component.nodeSelector .Values.defaults.nodeSelector) }}
   nodeSelector:
     {{- tpl ( . | toYaml) $ctx | nindent 4 }}
   {{- end }}
   {{- end }}
-  {{- with (coalesce $component.tolerations .Values.defaults.tolerations .Values.loki.tolerations) }}
+  {{- with (coalesce $component.tolerations .Values.defaults.tolerations) }}
   tolerations:
     {{- tpl ( . | toYaml) $ctx | nindent 4 }}
   {{- end }}
@@ -215,7 +213,7 @@ spec:
     - name: {{ replace "single-binary" "loki" $target }}
       image: {{ include "loki.image" (dict "ctx" . "component" $component.image "default" .Values.loki.image "defaultVersion" .Chart.AppVersion) }}
       imagePullPolicy: {{ coalesce $component.image.pullPolicy .Values.loki.image.pullPolicy }}
-      {{- with coalesce $component.command .Values.defaults.command .Values.loki.command }}
+      {{- with coalesce $component.command .Values.defaults.command }}
       command:
         - {{ . | quote }}
       {{- end }}
@@ -303,7 +301,7 @@ spec:
         {{- with (concat .Values.global.extraVolumeMounts .Values.defaults.extraVolumeMounts $component.extraVolumeMounts) | uniq }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- with (coalesce $component.resources .Values.defaults.resources .Values.loki.resources) }}
+      {{- with (coalesce $component.resources .Values.defaults.resources) }}
       resources:
         {{- toYaml . | nindent 8 }}
       {{- end }}

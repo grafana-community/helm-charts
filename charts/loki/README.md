@@ -177,14 +177,30 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 ## Upgrading
 
-### 23.0.0
+### From 22.x to 23.0.0
 
-**Breaking** The leftover `CiliumNetworkPolicy` template has been removed ([#1117](https://github.com/grafana-community/helm-charts/pull/1117)). Cilium support was dropped in 15.0.0 (see [From 14.x to 15.0.0](#from-14x-to-1500-413)), but the schema does not reject the old `networkPolicy` keys, so the template could still be reached:
+**Breaking** `values.schema.json` now rejects unknown keys at every level, not only at the top level. Previously a misspelled or misplaced nested key, for example `memcached.replicas` or `querier.persistance`, was silently ignored.
 
-- With `networkPolicy.flavor: cilium` alone, rendering failed with a nil pointer error. It now renders Kubernetes `NetworkPolicy` resources only.
+Free-form values stay open. These are `global`, the raw Loki configuration sections under `loki`, the values of the `rollout_operator` subchart, labels, annotations, and Kubernetes objects such as probes, security contexts, resources and affinity.
+
+Who is affected: every installation whose values contain a key that is not listed in `values.yaml`. `helm install`, `helm upgrade`, `helm template` and `helm lint` then fail with a message such as `at '/memcached': additional properties 'replicas' not allowed`.
+
+How to proceed: run `helm template` with your values against the new version, and remove or correct every key that the error message lists. Many keys that the templates already supported but `values.yaml` did not list are now documented there, for example `<component>.podSecurityContext`, `<component>.image.digest` and `rbac.useExistingRole`. These undocumented keys worked before and are now rejected:
+
+| Rejected key | Use instead |
+| --- | --- |
+| `loki.command`, `loki.hostAliases`, `loki.hostUsers`, `loki.nodeSelector`, `loki.priorityClassName`, `loki.resources`, `loki.terminationGracePeriodSeconds`, `loki.tolerations` | The same key under `defaults` |
+| `<component>.serviceLabels`, `<component>.serviceAnnotations`, `<component>.serviceType`, `<component>.appProtocol`, `<component>.trafficDistribution` where `values.yaml` does not list them | The same setting under `<component>.service` |
+| `<component>.maxUnavailable` where `values.yaml` does not list it | `<component>.podDisruptionBudget.maxUnavailable` |
+| `<component>.persistence.inMemory` where `values.yaml` does not list it | `<component>.persistence.dataVolumeParameters` |
+| `<component>.persistence` for components without persistence in `values.yaml` | `<component>.extraVolumes` and `<component>.extraVolumeMounts` |
+
+**Breaking** The leftover `CiliumNetworkPolicy` template has been removed ([#1117](https://github.com/grafana-community/helm-charts/pull/1117)). Cilium support was dropped in 15.0.0 (see [From 14.x to 15.0.0](#from-14x-to-1500-413)), but the schema did not reject the old `networkPolicy` keys, so the template could still be reached:
+
+- With `networkPolicy.flavor: cilium` alone, rendering failed with a nil pointer error.
 - With `networkPolicy.flavor: cilium` and the removed `networkPolicy.egressWorld.enabled` and `networkPolicy.egressKubeApiserver.enabled` values still set, `CiliumNetworkPolicy` resources were rendered. They are deleted on upgrade.
 
-In both cases, remove these values as described in the 15.0.0 notes, and manage any Cilium rules outside this chart.
+The schema now rejects these keys. In both cases, remove these values as described in the 15.0.0 notes, and manage any Cilium rules outside this chart.
 
 ### From 22.1.x to 22.2.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
 

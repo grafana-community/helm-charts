@@ -74,7 +74,6 @@ tests:
   - it: should render initContainers and extraContainers for simple scalable components
     set:
       deploymentMode: SimpleScalable
-      read.legacyReadTarget: false
       write.initContainers:
         - name: init-write
           image: busybox:1.36

@@ -63,7 +63,6 @@ distributor:
   affinity: null
 memcached:
   enabled: false
-  replicas: 1
 compactor:
   replicas: 1
   persistence:

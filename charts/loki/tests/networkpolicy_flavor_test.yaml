@@ -6,10 +6,10 @@ set:
   deploymentMode: SingleBinary
   singleBinary.replicas: 1
 tests:
-  - it: renders only Kubernetes NetworkPolicies with a leftover cilium flavor
+  - it: rejects a leftover cilium flavor
     set:
       networkPolicy.enabled: true
       networkPolicy.flavor: cilium
     asserts:
-      - isKind:
-          of: NetworkPolicy
+      - failedTemplate:
+          errorPattern: "at '/networkPolicy': additional properties 'flavor' not allowed"

@@ -82,7 +82,6 @@ tests:
   - it: defaults to true on the query-scheduler-discovery service
     set:
       deploymentMode: SimpleScalable
-      read.legacyReadTarget: false
     asserts:
       - equal:
           path: spec.publishNotReadyAddresses
@@ -92,7 +91,6 @@ tests:
   - it: sets publishNotReadyAddresses on the query-scheduler-discovery service via backend.service value
     set:
       deploymentMode: SimpleScalable
-      read.legacyReadTarget: false
       backend.service.publishNotReadyAddresses: false
     asserts:
       - notExists:
