@@ -11,6 +11,8 @@
   "dependencyDashboardApproval": false,
   "labels": ["dependencies"],
   "rebaseWhen": "behind-base-branch",
+  "platformAutomerge": false,
+  "gitIgnoredAuthors": ["41898282+github-actions[bot]@users.noreply.github.com"],
   "customManagers": [
     {
       "customType": "regex",
@@ -55,7 +57,7 @@
         "*"
       ],
       "schedule": null,
-      "labels": ["dependencies", "dependencies/auto-merge"]
+      "automerge": true
     },
     {
       "enabled": true,
@@ -68,7 +70,7 @@
         "*"
       ],
       "schedule": null,
-      "labels": ["dependencies", "dependencies/auto-merge"]
+      "automerge": true
     },
     {
       "enabled": true,
@@ -82,10 +84,10 @@
         "helmUpdateSubChartArchives"
       ],
       "schedule": null,
-      "labels": ["dependencies", "dependencies/auto-merge"],
+      "automerge": true,
       "major": {
         "description": "Exclude major version bumps from auto merge.",
-        "labels": ["dependencies"],
+        "automerge": false,
         "groupName": "{{ lookup (split packageFileDir '/') 1 }} dependency major updates"
       },
       "matchPackageNames": [
