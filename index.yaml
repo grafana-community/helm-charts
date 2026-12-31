@@ -27675,6 +27675,41 @@ entries:
   loki:
   - apiVersion: v2
     appVersion: 3.7.11
+    created: "2026-12-31T03:36:24.722304281Z"
+    dependencies:
+    - alias: rollout_operator
+      condition: rollout_operator.enabled
+      name: rollout-operator
+      repository: oci://ghcr.io/grafana/helm-charts
+      version: 0.57.0
+    description: Helm chart for Grafana Loki supporting monolithic, simple scalable,
+      and microservices modes.
+    digest: 9f884cfb2033ba587c1188df49b8a3df15d158d2565ce870e25e37fe3488cb2e
+    home: https://grafana-community.github.io/helm-charts
+    icon: https://grafana.com/docs/loki/latest/logo_and_name.png
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - email: mike1118@live.com
+      name: Michael Timmerman
+      url: https://github.com/TheRealNoob
+    - email: github@jkroepke.de
+      name: Jan-Otto Kröpke
+      url: https://github.com/jkroepke
+    - email: quentin.bisson@gmail.com
+      name: Quentin Bisson
+      url: https://github.com/QuentinBisson
+    name: loki
+    sources:
+    - https://github.com/grafana-community/helm-charts
+    - https://github.com/grafana/loki
+    - https://grafana.com/oss/loki/
+    - https://grafana.com/docs/loki/latest/
+    type: application
+    urls:
+    - https://github.com/grafana-community/helm-charts/releases/download/loki-22.8.2/loki-22.8.2.tgz
+    version: 22.8.2
+  - apiVersion: v2
+    appVersion: 3.7.11
     created: "2026-12-28T18:09:28.627474399Z"
     dependencies:
     - alias: rollout_operator
@@ -70489,4 +70524,4 @@ entries:
     urls:
     - https://github.com/grafana-community/helm-charts/releases/download/tempo-vulture-0.1.0/tempo-vulture-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-30T22:16:31.179500939Z"
+generated: "2026-12-31T03:36:24.727356639Z"
