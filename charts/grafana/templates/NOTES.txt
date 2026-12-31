@@ -46,3 +46,29 @@
 ######            the Grafana pod is terminated.                            #####
 #################################################################################
 {{- end }}
+
+{{- $plainCredentials := list }}
+{{- range $provider, $dashboards := .Values.dashboards }}
+  {{- range $dashboard, $value := $dashboards }}
+    {{- range $credential := include "grafana.dashboardCredentialHeaders" $ | fromJsonArray }}
+      {{- $credentialValue := get $value $credential.field }}
+      {{- if and $credentialValue (not (kindIs "map" $credentialValue)) }}
+        {{- $plainCredentials = append $plainCredentials (printf "dashboards.%s.%s.%s" $provider $dashboard $credential.field) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- if $plainCredentials }}
+
+#################################################################################
+######   WARNING: Dashboard download credentials are set as plain text.     #####
+#################################################################################
+The following values are rendered into a ConfigMap and passed to curl as command
+line arguments, where anyone who can read ConfigMaps or the process list can see
+them. Plain text values are deprecated and will be removed in a future major release.
+{{- range $plainCredentials }}
+  - {{ . }}
+{{- end }}
+Move each credential into a Secret and reference it with secretKeyRef, then
+rotate it. See "Authenticated dashboard downloads" in the chart's README.
+{{- end }}

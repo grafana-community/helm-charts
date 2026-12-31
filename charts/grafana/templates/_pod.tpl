@@ -92,6 +92,9 @@ initContainers:
         valueFrom:
           {{- tpl (toYaml $value) $ | nindent 10 }}
       {{- end }}
+      {{- with include "grafana.dashboardCredentialEnv" . | trim }}
+      {{- . | nindent 6 }}
+      {{- end }}
     {{- with .Values.downloadDashboards.securityContext }}
     securityContext:
       {{- toYaml . | nindent 6 }}

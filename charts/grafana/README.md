@@ -264,9 +264,26 @@ dashboards:
 
 ## Authenticated dashboard downloads
 
-The `token`, `bearerToken`, `basic` and `gitlabToken` keys are rendered in plain text into the chart's ConfigMap and passed to cURL as command line arguments, where anything that can read the process list (`ps`, `/proc/<pid>/cmdline`, or a runtime security tool such as Falco) can see them.
+The `token`, `bearerToken`, `basic` and `gitlabToken` keys add an `Authorization: token`, `Authorization: Bearer`, `Authorization: Basic` or `PRIVATE-TOKEN` header to the download. Give them as a reference to a Secret:
 
-To keep the credential out of both, store a complete header line in a Secret, mount it with `extraSecretMounts` (which is also mounted into the `download-dashboards` init container), and have cURL read the header from the file with `--header @<file>` in `curlOptions`. `extraSecretMounts` mounts the Secret into the Grafana container as well, so Grafana can read the header file too. This works for both JSON and `b64content` dashboards.
+```yaml
+dashboards:
+  default:
+    private-dashboard:
+      url: https://raw.githubusercontent.com/example-org/dashboards/main/private-dashboard.json
+      token:
+        secretKeyRef:
+          name: dashboard-auth
+          key: token
+```
+
+The chart adds the Secret to the `download-dashboards` init container as an environment variable, and cURL reads it with `--variable` and `--expand-header`, so the credential is neither in the chart's ConfigMap nor on cURL's command line. This needs cURL 8.3.0 or later in `downloadDashboardsImage`. The `secretKeyRef` fields are templated, so `name: "{{ .Release.Name }}-dashboards"` works.
+
+Plain text values are deprecated: they are rendered into the ConfigMap and passed to cURL as command line arguments, where anything that can read the process list (`ps`, `/proc/<pid>/cmdline`, or a runtime security tool such as Falco) can see them. The chart prints a warning when one is set. Move the credential into a Secret and rotate it.
+
+### Any other header
+
+For a header these keys do not cover, store a complete header line in a Secret, mount it with `extraSecretMounts` (which is also mounted into the `download-dashboards` init container), and have cURL read the header from the file with `--header @<file>` in `curlOptions`. `extraSecretMounts` mounts the Secret into the Grafana container as well, so Grafana can read the header file too. This works for both JSON and `b64content` dashboards.
 
 Write the header line to a file only you can read and create the Secret from it, so the token does not end up in `kubectl`'s command line:
 
@@ -292,7 +309,7 @@ dashboards:
       curlOptions: -sfL --header @/etc/secrets/dashboards/auth-header
 ```
 
-The header file holds the whole header, so the same approach works for any scheme, for example `Authorization: token <token>` for GitHub or `PRIVATE-TOKEN: <token>` for GitLab.
+The header file holds the whole header, so the same approach works for any scheme.
 
 ## BASE64 dashboards
 
