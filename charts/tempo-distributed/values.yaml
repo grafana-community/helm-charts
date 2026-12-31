@@ -842,6 +842,10 @@ backendScheduler:
   service:
     # -- Annotations for backend-scheduler service
     annotations: {}
+  # -- Adds the appProtocol field to the backendScheduler service. This allows backendScheduler to work with istio protocol selection.
+  appProtocol:
+    # -- Set the optional gRPC service protocol. Ex: "grpc", "http2", "https" or "tcp". "tcp" lets the backend-worker reconnect after the backend-scheduler pod moves when Istio sidecars are injected
+    grpc: null
 
 # Configuration for the backend-worker
 backendWorker:

@@ -52,7 +52,6 @@ serviceAccount:
   # autoMount: false
   automountServiceAccountToken: false
 
-# @schema type:[integer, null]
 replicas: 1
 
 ## Create a headless service for the deployment
@@ -67,9 +66,9 @@ autoscaling:
   enabled: false
   minReplicas: 1
   maxReplicas: 5
-  # @schema type:[string, integer, null]
+  # @schema type:[string, integer]
   targetCPU: "60"
-  # @schema type:[string, integer, null]
+  # @schema type:[string, integer]
   targetMemory: ""
   behavior: {}
 
@@ -526,7 +525,7 @@ extraInitContainers: []
 
 ## Enable an Specify container in extraContainers. This is meant to allow adding an authentication proxy to a grafana pod
 ## Accepts either a list of containers or a string. Both are evaluated as template.
-# @schema type:[string, array, null]
+# @schema type:[string, array]
 extraContainers: ""
 # extraContainers: |
 # - name: proxy
@@ -1141,7 +1140,7 @@ sidecar:
     # -- The Docker registry
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.18.1
+    tag: 2.20.1
     sha: ""
   imagePullPolicy: IfNotPresent
   resources: {}
@@ -1657,10 +1656,9 @@ sidecar:
     # Sets the size limit of the notifier sidecar emptyDir volume
     # @schema type:[string, integer]
     sizeLimit: ""
-  # Provisions Git Sync repositories (provisioning.grafana.app/v0alpha1 Repository objects) from labelled
-  # secrets or configmaps. Git Sync repositories can't be provisioned from files, so the sidecar applies them
-  # through the Grafana API using the admin credentials. Repositories it created are deleted again
-  # when their manifest disappears; repositories created in the UI are left alone.
+  # Applies Git Sync Connection and Repository manifests from labelled Secrets or ConfigMaps through the
+  # Grafana API using the admin credentials. The sidecar takes over existing resources of the same kind and name.
+  # When manifests disappear, it deletes managed repositories first, then unreferenced managed connections.
   # ref: https://grafana.com/docs/grafana/latest/as-code/observability-as-code/git-sync/git-sync-setup/set-up-code/
   repositories:
     enabled: false
@@ -1683,13 +1681,13 @@ sidecar:
     # ignoreAlreadyProcessed: true
     # Set to true to skip tls verification for kube api calls. Overrides sidecar.skipTlsVerify
     # skipTlsVerify: true
-    # label that the secrets with repositories are marked with (can be templated)
+    # Label used to select Secrets or ConfigMaps with Git Sync manifests (can be templated)
     label: grafana_repository
-    # value of label that the secrets with repositories are set to (can be templated)
+    # Value of the Git Sync label (can be templated)
     labelValue: ""
     # Log level. Can be one of: DEBUG, INFO, WARN, ERROR, CRITICAL.
     # logLevel: INFO
-    # If specified, the sidecar will search for repository secrets inside this namespace.
+    # If specified, the sidecar will search for Git Sync Secrets or ConfigMaps inside this namespace.
     # Otherwise the namespace in which the sidecar is running will be used.
     # It's also possible to specify ALL to search in all namespaces
     # @schema type:[string, array, null]
@@ -1697,7 +1695,7 @@ sidecar:
     # Method to use to detect secret changes. With WATCH the sidecar will do a WATCH requests, with SLEEP it will list all secrets, then sleep for 60 seconds.
     # @schema enum:[WATCH, SLEEP]
     watchMethod: WATCH
-    # search in configmap, secret or both. Defaults to secret, as repository manifests usually contain tokens.
+    # Search in configmap, secret or both. Use Secrets for manifests containing tokens or private keys.
     # @schema enum:[configmap, secret, both]
     resource: secret
     #
@@ -1724,11 +1722,11 @@ sidecar:
     # maxReadRetries: How many times to retry on read errors for any k8s api request.
     # maxReadRetries: 5
     #
-    # Base URL of the Grafana API the repositories are applied to
+    # Base URL of the Grafana API for connections and repositories
     apiURL: "http://localhost:3000"
     # Set to true to skip tls verification for calls to apiURL
     apiSkipTlsVerify: false
-    # Kubernetes-style namespace of the Grafana organization the repositories belong to. "default" is org 1, other orgs use "org-<id>".
+    # Grafana API namespace for connections and repositories. "default" is org 1, other orgs use "org-<id>".
     apiNamespace: default
     # Seconds to wait for the Grafana API to answer before a sync attempt fails.
     # The first sync after the pod starts always waits until Grafana is up.
@@ -1749,7 +1747,6 @@ namespaceOverride: ""
 
 ## Number of old ReplicaSets to retain
 ##
-# @schema type:[integer, null]
 revisionHistoryLimit: 10
 
 ## Add a separate remote image renderer deployment/service
@@ -1762,15 +1759,14 @@ imageRenderer:
   progressDeadlineSeconds: null
   # Enable the image-renderer deployment & service
   enabled: false
-  # @schema type:[integer, null]
   replicas: 1
   autoscaling:
     enabled: false
     minReplicas: 1
     maxReplicas: 5
-    # @schema type:[string, integer, null]
+    # @schema type:[string, integer]
     targetCPU: "60"
-    # @schema type:[string, integer, null]
+    # @schema type:[string, integer]
     targetMemory: ""
     behavior: {}
   # The url of remote image renderer if it is not in the same namespace with the grafana instance
@@ -1914,7 +1910,6 @@ imageRenderer:
   # name of the image-renderer port on the pod
   podPortName: http
   # number of image-renderer replica sets to keep
-  # @schema type:[integer, null]
   revisionHistoryLimit: 10
   networkPolicy:
     # Enable a NetworkPolicy to limit inbound traffic to only the created grafana pods

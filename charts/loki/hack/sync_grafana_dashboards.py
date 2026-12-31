@@ -127,7 +127,30 @@ replacement_map = {
     'cluster, ': {
         'replacement': '`}}{{ if .Values.monitoring.multiCluster.enabled }}{{`cluster, `}}{{ end }}{{ $.Values.monitoring.appInstanceLabelName }}{{`, ',
     },
+    # Kubernetes metric selectors (placeholders set in patch_kubernetes_selectors): conditionally
+    # keep cluster, never add app_instance. Must come after the cluster entries above, which
+    # would otherwise rewrite the cluster matcher in these replacements.
+    ':kubernetesCluster:': {
+        'replacement': '`}}{{ if .Values.monitoring.multiCluster.enabled }}{{`cluster=\\"$cluster\\", `}}{{ end }}{{`',
+    },
+    ':kubernetesClusterRegex:': {
+        'replacement': '`}}{{ if .Values.monitoring.multiCluster.enabled }}{{`cluster=~\\"$cluster\\", `}}{{ end }}{{`',
+    },
 }
+
+# Metrics scraped by kube-prometheus-stack (cAdvisor, kube-state-metrics, kubelet, node-exporter),
+# including recording rules on them such as
+# node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate.
+# The chart cannot relabel these scrapes, so they never carry appInstanceLabelName.
+KUBERNETES_METRIC_PREFIXES = ('container_', 'kube_', 'kubelet_', 'node_', 'machine_')
+
+KUBERNETES_CLUSTER_MATCHERS = {
+    'cluster=\\"$cluster\\", ': ':kubernetesCluster:',
+    'cluster=~\\"$cluster\\", ': ':kubernetesClusterRegex:',
+}
+
+# A PromQL selector in the JSON-encoded dashboard: metric name, then its matchers.
+SELECTOR_PATTERN = re.compile(r'([a-zA-Z_:][a-zA-Z0-9_:]*)\{([^{}]*)\}')
 
 # standard header
 header = '''{{- /*
@@ -211,6 +234,26 @@ def replace_nested_key(data, key, value, replace):
         return data
 
 
+def patch_kubernetes_selectors(content):
+    """Rewrite the cluster matcher of Kubernetes metric selectors to a placeholder.
+
+    The placeholders render the cluster matcher only with multiCluster enabled and never add
+    appInstanceLabelName, unlike the generic cluster replacements applied afterwards.
+    """
+    def patch_selector(match):
+        metric, matchers = match.group(1), match.group(2)
+        if not metric.startswith(KUBERNETES_METRIC_PREFIXES):
+            return match.group(0)
+        for matcher, placeholder in KUBERNETES_CLUSTER_MATCHERS.items():
+            matchers = matchers.replace(matcher, placeholder)
+        if '\\"$cluster\\"' in matchers:
+            raise RuntimeError(
+                'Kubernetes selector with an unsupported cluster matcher position: %s' % match.group(0))
+        return '%s{%s}' % (metric, matchers)
+
+    return SELECTOR_PATTERN.sub(patch_selector, content)
+
+
 def patch_dashboards_json(content, multicluster_key):
     try:
         content_struct = json.loads(content)
@@ -251,6 +294,7 @@ def patch_dashboards_json(content, multicluster_key):
                 '":CLUSTER_VAR:",',
                 '`}}{{ if %s }}{{`%s,`}}{{ end }}{{`' % (multicluster_key, cluster_var_json),
             )
+        content = patch_kubernetes_selectors(content)
         init_line = ''
 
         for line in replacement_map:
