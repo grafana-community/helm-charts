@@ -56,8 +56,8 @@ tests:
           enabled: false
         kedaAutoscaling:
           enabled: true
-          minReplicaCount: 1
-          maxReplicaCount: 4
+          minReplicas: 1
+          maxReplicas: 4
     asserts:
       - template: templates/monolithic/hpa.yaml
         hasDocuments:

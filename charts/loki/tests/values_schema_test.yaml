@@ -103,10 +103,10 @@ tests:
 
   - it: should accept arbitrary keys in free-form maps and Kubernetes objects
     set:
-      loki:
-        useTestSchema: true
+      config:
         limits_config:
           some_new_limit: 1
+      loki:
         runtimeConfig:
           overrides:
             tenant: {}

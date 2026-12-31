@@ -2,6 +2,8 @@
 
 Chart `23.0.0` replaces the legacy templated/builder configuration pipeline with native top-level `config` / `extraConfig`, per-role `<component>.config` / `<component>.extraConfig`, generated-object metadata (`configStorage`), and explicit external object references (`existingConfig`).
 
+> **Warning — Memcached caches are now disabled by default:** `chunksCache.enabled` and `resultsCache.enabled` changed from `true` to `false`. Upgrading without explicitly setting `chunksCache.enabled: true` and/or `resultsCache.enabled: true` will **delete the memcached StatefulSets and Services** and disable caching. When enabled, the chart auto-wires `memcached_client.addresses`; move any custom client tuning (`batch_size`, `parallelism`, `timeout`, `default_validity`, `writeback_*`) into native `config.chunk_store_config` and `config.query_range.results_cache`.
+
 ## Security and credential handling
 
 - Prefer exporting the chart-rendered mounted ConfigMap/Secret file over dumping Loki's expanded in-memory runtime config, which expands environment variables.

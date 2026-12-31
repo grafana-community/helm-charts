@@ -238,7 +238,7 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 **Breaking** `values.schema.json` now rejects unknown keys at every level, not only at the top level. Previously a misspelled or misplaced nested key, for example `memcached.replicas` or `querier.persistance`, was silently ignored.
 
-Free-form values stay open. These are `global`, the raw Loki configuration sections under `loki`, the values of the `rollout_operator` subchart, labels, annotations, and Kubernetes objects such as probes, security contexts, resources and affinity.
+Free-form values stay open. These are `global`, top-level `config` and per-component `<component>.config` (raw native Loki configuration maps), the values of the `rollout_operator` subchart, labels, annotations, and Kubernetes objects such as probes, security contexts, resources and affinity.
 
 Who is affected: every installation whose values contain a key that is not listed in `values.yaml`. `helm install`, `helm upgrade`, `helm template` and `helm lint` then fail with a message such as `at '/memcached': additional properties 'replicas' not allowed`.
 
@@ -259,13 +259,27 @@ How to proceed: run `helm template` with your values against the new version, an
 
 The schema now rejects these keys. In both cases, remove these values as described in the 15.0.0 notes, and manage any Cilium rules outside this chart.
 
+**Breaking — Memcached caches (`chunksCache` and `resultsCache`) are now disabled by default (`enabled: false`).**
+
+> **Warning:** Upgrading from `22.x` without setting `chunksCache.enabled: true` / `resultsCache.enabled: true` will **delete the `chunks-cache` and `results-cache` StatefulSets and Services** and stop Loki from using memcached caching.
+
+- **Who is affected:** Every `22.x` deployment that relied on the default `chunksCache.enabled: true` or `resultsCache.enabled: true`.
+- **How to proceed:** To keep memcached caches on upgrade, explicitly enable them in your values file. When enabled, the chart automatically wires `memcached_client.addresses` in `config` (while any custom cache client settings such as `batch_size`, `parallelism`, `timeout`, `default_validity`, or `writeback_buffer` must be moved from the removed `chunksCache.*` / `resultsCache.*` keys into native `config.chunk_store_config` and `config.query_range.results_cache`):
+
+```yaml
+chunksCache:
+  enabled: true
+resultsCache:
+  enabled: true
+```
+
 **Breaking** The legacy Loki application-configuration pipeline (`loki.config`, `loki.structuredConfig`, `loki.storage`, `loki.schemaConfig`, `loki.commonConfig`, `loki.rulerConfig`, `loki.useTestSchema`, `loki.configStorageType`, `loki.configObjectName`, `loki.generatedConfigObjectName`, component `structuredConfig`, and other `loki.*` startup aliases) has been replaced by native top-level `config` / `extraConfig`, per-role `<component>.config` / `<component>.extraConfig`, `configStorage`, and `existingConfig`.
 
 Additional breaking value changes:
 
 - `loki.ui` split into native `config.ui.enabled` (which also appends `,ui` to `-target=` on eligible workloads) and gateway proxy control `gateway.ui.enabled`.
 - `loki.logline` moved to native `config.logline` (Loki 4.0+ only; the chart retains only the three workload mount/discovery flags and Loki `>=4.0.0-0` image checks).
-- `chunksCache` and `resultsCache` are now disabled by default (`enabled: false`) and only configure the memcached workloads; removed unused Loki client keys (`addresses`, `batchSize`, `parallelism`, `timeout`, `defaultValidity`, `writeback*`, `l2ChunkCacheHandoff`) belong in native `config` (`chunk_store_config`, `query_range.results_cache`).
+- `chunksCache` and `resultsCache` now only configure the memcached workloads and default to `enabled: false` (see the warning above); removed Loki client keys (`addresses`, `batchSize`, `parallelism`, `timeout`, `defaultValidity`, `writeback*`, `l2ChunkCacheHandoff`) belong in native `config` (`chunk_store_config`, `query_range.results_cache`).
 - `migrate.fromDistributed.*` and `tableManager.retention_*` were removed in favor of native `config.memberlist.join_members` and `config.table_manager.*`.
 - `loki.tenants`, `lokiCanary`, `singleBinary.replicas`, and `loki.runtimeConfig` retain their existing interfaces.
 
