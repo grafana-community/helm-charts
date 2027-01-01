@@ -102,7 +102,7 @@ tests:
     asserts:
       - matchRegex:
           path: data["config.yaml"]
-          pattern: '(?ms)^ruler:\n.*?^  evaluation:\n.*?^    max_jitter: 10s\n    mode: remote\n    query_frontend:\n      address: dns:///RELEASE-NAME-loki-ruler-query-frontend-headless\.NAMESPACE\.svc\.cluster\.local:9095$'
+          pattern: '(?ms)^ruler:\n.*?^  evaluation:\n.*?^    max_jitter: 10s\n    mode: remote\n    query_frontend:\n      address: dns:///RELEASE-NAME-loki-ruler-query-frontend-headless\.NAMESPACE\.svc\.cluster\.local\.:9095$'
         template: config.yaml
 
   - it: should render ruler-query-frontend, ruler-querier, and ruler-query-scheduler workloads with expected flags
@@ -142,7 +142,7 @@ tests:
         template: ruler-query-frontend/workload.yaml
       - contains:
           path: spec.template.spec.containers[0].args
-          content: -frontend.scheduler-address=RELEASE-NAME-loki-ruler-query-scheduler-headless.NAMESPACE.svc.cluster.local:9095
+          content: -frontend.scheduler-address=RELEASE-NAME-loki-ruler-query-scheduler-headless.NAMESPACE.svc.cluster.local.:9095
         template: ruler-query-frontend/workload.yaml
       - contains:
           path: spec.template.spec.containers[0].args
@@ -188,7 +188,7 @@ tests:
         template: ruler-querier/workload.yaml
       - contains:
           path: spec.template.spec.containers[0].args
-          content: -querier.scheduler-address=RELEASE-NAME-loki-ruler-query-scheduler-headless.NAMESPACE.svc.cluster.local:9095
+          content: -querier.scheduler-address=RELEASE-NAME-loki-ruler-query-scheduler-headless.NAMESPACE.svc.cluster.local.:9095
         template: ruler-querier/workload.yaml
       - contains:
           path: spec.template.spec.containers[0].args

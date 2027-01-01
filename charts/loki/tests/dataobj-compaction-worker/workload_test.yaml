@@ -102,7 +102,7 @@ tests:
       - template: dataobj-compaction-worker/workload.yaml
         contains:
           path: spec.template.spec.containers[0].args
-          content: -dataobj.compaction.worker.scheduler-lookup-address=dnssrv+_http-metrics._tcp.RELEASE-NAME-loki-dataobj-compaction-planner-headless.logging.svc.example.local
+          content: -dataobj.compaction.worker.scheduler-lookup-address=dnssrv+_http-metrics._tcp.RELEASE-NAME-loki-dataobj-compaction-planner-headless.logging.svc.example.local.
 
   - it: is not a memberlist seed node
     set:
