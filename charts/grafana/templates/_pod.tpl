@@ -1729,7 +1729,12 @@ tolerations:
 {{- end }}
 volumes:
   - name: tmp
+    {{- if .Values.tmp.sizeLimit }}
+    emptyDir:
+      sizeLimit: {{ .Values.tmp.sizeLimit }}
+    {{- else }}
     emptyDir: {}
+    {{- end }}
   - name: config
     configMap:
       name: {{ include "grafana.fullname" . }}
@@ -1796,7 +1801,12 @@ volumes:
     {{- end }}
   {{- end }}
   - name: search
+    {{- if .Values.search.sizeLimit }}
+    emptyDir:
+      sizeLimit: {{ .Values.search.sizeLimit }}
+    {{- else }}
     emptyDir: {}
+    {{- end }}
   {{- if .Values.sidecar.alerts.enabled }}
   - name: sc-alerts-volume
     {{- if .Values.sidecar.alerts.sizeLimit }}

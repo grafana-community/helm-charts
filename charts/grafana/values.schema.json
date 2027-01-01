@@ -1078,6 +1078,36 @@
                 }
             }
         },
+        "tmp": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "sizeLimit": {
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
+        "search": {
+            "type": [
+                "object",
+                "null"
+            ],
+            "properties": {
+                "sizeLimit": {
+                    "type": [
+                        "integer",
+                        "string",
+                        "null"
+                    ]
+                }
+            }
+        },
         "initChownData": {
             "type": [
                 "object",
