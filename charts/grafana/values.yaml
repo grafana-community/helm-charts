@@ -598,6 +598,17 @@ persistence:
   ## the current value of 'spec.volumeName' and incorporate it into the template.
   lookupVolumeName: true
 
+tmp:
+  # Sets the size limit of the /tmp emptyDir volume
+  # @schema type:[string, integer]
+  sizeLimit: ""
+
+search:
+  # Sets the size limit of the /var/lib/grafana-search emptyDir volume
+  # (the Bleve dashboard-search index)
+  # @schema type:[string, integer]
+  sizeLimit: ""
+
 initChownData:
   ## If false, data ownership will not be reset at startup
   ## This allows the grafana-server to be run with an arbitrary user

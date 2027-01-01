@@ -1,0 +1,44 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: tmp and search emptyDir sizeLimit
+templates:
+  - deployment.yaml
+  - statefulset.yaml
+  - dashboards-json-configmap.yaml
+tests:
+  - it: should not render a sizeLimit on tmp or search by default
+    asserts:
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "tmp")].emptyDir
+          value: {}
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "search")].emptyDir
+          value: {}
+  - it: should render a sizeLimit on tmp and search when set
+    set:
+      tmp.sizeLimit: 100Mi
+      search.sizeLimit: 200Mi
+    asserts:
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "tmp")].emptyDir.sizeLimit
+          value: 100Mi
+      - template: deployment.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "search")].emptyDir.sizeLimit
+          value: 200Mi
+  - it: should render a sizeLimit on tmp and search when using a StatefulSet
+    set:
+      useStatefulSet: true
+      tmp.sizeLimit: 100Mi
+      search.sizeLimit: 200Mi
+    asserts:
+      - template: statefulset.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "tmp")].emptyDir.sizeLimit
+          value: 100Mi
+      - template: statefulset.yaml
+        equal:
+          path: spec.template.spec.volumes[?(@.name == "search")].emptyDir.sizeLimit
+          value: 200Mi
