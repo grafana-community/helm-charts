@@ -1,0 +1,108 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Component configuration determinism and byte-checksum agreement
+values:
+  - ../../ci/fixtures/native-s3.yaml
+templates:
+  - config.yaml
+  - distributor/workload.yaml
+  - querier/workload.yaml
+  - extra-manifests.yaml
+set:
+  deploymentMode: Distributed
+
+tests:
+  - it: deduplicates the shared ConfigMap across all empty-override active roles
+    template: config.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: loki
+
+  - it: produces identical bytes and SHA-256 checksum between config.yaml and pod workload regardless of caller
+    set:
+      distributor.config.server.log_level: debug
+      extraObjects:
+        - |
+          {{- $rendered := include "loki.config.render" (dict "ctx" . "roleId" "distributor") | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: checksum-probe
+          data:
+            checksum: {{ $rendered.checksum }}
+            file_hash: {{ sha256sum $rendered.fileBytes }}
+            has_single_trailing_lf: {{ and (hasSuffix "\n" $rendered.fileBytes) (not (hasSuffix "\n\n" $rendered.fileBytes)) | quote }}
+            no_crlf: {{ not (contains "\r" $rendered.fileBytes) | quote }}
+    asserts:
+      - template: extra-manifests.yaml
+        equal:
+          path: data.has_single_trailing_lf
+          value: "true"
+      - template: extra-manifests.yaml
+        equal:
+          path: data.no_crlf
+          value: "true"
+      - template: distributor/workload.yaml
+        matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: '^[0-9a-f]{64}$'
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        matchRegex:
+          path: data["config.yaml"]
+          pattern: "log_level: debug"
+
+  - it: produces identical base64-decoded Secret bytes matching the rendered checksum
+    set:
+      configStorage.kind: Secret
+      distributor.config.server.log_level: debug
+      extraObjects:
+        - |
+          {{- $rendered := include "loki.config.render" (dict "ctx" . "roleId" "distributor") | fromYaml -}}
+          {{- $encoded := $rendered.fileBytes | b64enc -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: secret-probe
+          data:
+            decoded_matches: {{ eq ($encoded | b64dec) $rendered.fileBytes | quote }}
+            hash_matches: {{ eq (sha256sum ($encoded | b64dec)) $rendered.checksum | quote }}
+    asserts:
+      - template: extra-manifests.yaml
+        equal:
+          path: data.decoded_matches
+          value: "true"
+      - template: extra-manifests.yaml
+        equal:
+          path: data.hash_matches
+          value: "true"
+      - template: config.yaml
+        documentSelector:
+          path: metadata.name
+          value: loki-distributor
+        isKind:
+          of: Secret
+
+  - it: enforces chart-owned checksum/config over conflicting user podAnnotations
+    set:
+      distributor.config.server.log_level: debug
+      distributor.podAnnotations:
+        checksum/config: manual-override
+        custom/annotation: keep-me
+    asserts:
+      - template: distributor/workload.yaml
+        notEqual:
+          path: spec.template.metadata.annotations["checksum/config"]
+          value: manual-override
+      - template: distributor/workload.yaml
+        matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: '^[0-9a-f]{64}$'
+      - template: distributor/workload.yaml
+        equal:
+          path: spec.template.metadata.annotations["custom/annotation"]
+          value: keep-me

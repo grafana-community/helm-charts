@@ -1,0 +1,199 @@
+{
+  "target_sha256": "eccdec6bdda685273ebec8ecffccda4a3bfc55027f33d62dd8c97a710be8672d",
+  "major_actions": [
+    "R2-M-01",
+    "R2-M-02",
+    "R2-M-03",
+    "R2-M-04",
+    "R2-M-05",
+    "R2-M-06",
+    "R2-M-07",
+    "R2-M-08"
+  ],
+  "nit_actions": [
+    "R2-N-01",
+    "R2-N-02",
+    "R2-N-03",
+    "R2-N-04",
+    "R2-N-05",
+    "R2-N-06"
+  ],
+  "rows": [
+    {
+      "raw_id": "R2-S5-ZO-01",
+      "report": "zoom_out_report.md",
+      "actions": [
+        "R2-M-01"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S5-ZO-02",
+      "report": "zoom_out_report.md",
+      "actions": [
+        "R2-N-01"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S5-ZO-03",
+      "report": "zoom_out_report.md",
+      "actions": [
+        "R2-M-08"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S6-01",
+      "report": "comprehension_report.md",
+      "actions": [
+        "R2-M-02"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S6-02",
+      "report": "comprehension_report.md",
+      "actions": [
+        "R2-N-03"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STR-01",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-N-02"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STY-01",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-M-08"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STY-02",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-M-07"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STY-03",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-N-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STY-04",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-N-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S7-STY-05",
+      "report": "critic_report.md",
+      "actions": [
+        "R2-N-05"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S8-01",
+      "report": "intermediate_zoom_out_report.md",
+      "actions": [
+        "R2-M-01"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S8-02",
+      "report": "intermediate_zoom_out_report.md",
+      "actions": [
+        "R2-M-02"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S8-03",
+      "report": "intermediate_zoom_out_report.md",
+      "actions": [
+        "R2-N-01"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-IR-01",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-M-05"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-IR-02",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-M-06"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-CB-01",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-M-03"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-CB-02",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-M-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-STY-01",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-N-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-STY-02",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-N-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-STY-03",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-N-04"
+      ],
+      "citation_status": "verified"
+    },
+    {
+      "raw_id": "R2-S9-STY-04",
+      "report": "implementation_readiness_report.md",
+      "actions": [
+        "R2-N-06"
+      ],
+      "citation_status": "verified"
+    }
+  ]
+}

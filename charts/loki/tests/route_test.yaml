@@ -5,9 +5,6 @@ templates:
   - config.yaml
 
 set:
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
   deploymentMode: SingleBinary
   singleBinary.replicas: 1
   route.main.enabled: true
@@ -87,7 +84,7 @@ tests:
   - it: should use grpc_listen_port automatically for GRPCRoute
     set:
       route.main.kind: GRPCRoute
-      loki.server.grpc_listen_port: 9095
+      config.server.grpc_listen_port: 9095
     asserts:
       - equal:
           path: spec.rules[0].backendRefs[0].port
@@ -98,7 +95,7 @@ tests:
     set:
       route.main.kind: GRPCRoute
       route.main.backendPort: 9999
-      loki.server.grpc_listen_port: 9095
+      config.server.grpc_listen_port: 9095
     asserts:
       - equal:
           path: spec.rules[0].backendRefs[0].port

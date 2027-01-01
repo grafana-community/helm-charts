@@ -1,5 +1,4 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "ruler")) "true" }}
 {{- $args := list }}
 {{- $zoneAware := .Values.ingester.zoneAwareReplication }}
 {{- if $zoneAware.enabled }}
@@ -11,6 +10,10 @@
   {{- if and $zoneAware.migration.enabled $zoneAware.migration.excludeDefaultZone }}
     {{- $args = append $args "-distributor.excluded-zones=zone-default" }}
   {{- end }}
+{{- end }}
+{{- if eq (include "loki.ruler.dedicatedQueryPathEnabled" .) "true" }}
+  {{- $args = append $args "-ruler.evaluation.mode=remote" }}
+  {{- $args = append $args (printf "-ruler.evaluation.query-frontend.address=dns:///%s" (include "loki.rulerQueryFrontendAddress" .)) }}
 {{- end }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.ruler "target" "ruler" "args" $args) }}
 {{- end }}

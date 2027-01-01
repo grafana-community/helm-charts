@@ -1,0 +1,202 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: Component configuration merge and pure renderer helpers
+templates:
+  - extra-manifests.yaml
+tests:
+  - it: merges nested maps recursively and preserves inherited keys when component map is empty
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "server" (dict "http_listen_port" 3100 "log_level" "info") "limits_config" (dict "retention_period" "24h" "max_query_series" 500) -}}
+          {{- $override := dict "server" (dict "log_level" "debug") "limits_config" (dict) -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: merge-result
+          data:
+            merged:
+              {{- toYaml $merged | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.merged.server.http_listen_port
+          value: 3100
+      - equal:
+          path: data.merged.server.log_level
+          value: debug
+      - equal:
+          path: data.merged.limits_config.retention_period
+          value: 24h
+      - equal:
+          path: data.merged.limits_config.max_query_series
+          value: 500
+
+  - it: replaces lists completely rather than appending
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "memberlist" (dict "join_members" (list "a:7946" "b:7946" "c:7946")) -}}
+          {{- $override := dict "memberlist" (dict "join_members" (list "only-peer:7946")) -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: list-result
+          data:
+            join_members:
+              {{- toYaml $merged.memberlist.join_members | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.join_members
+          value:
+            - only-peer:7946
+
+  - it: preserves explicit false, zero, empty string, and empty list overrides
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict
+            "auth_enabled" true
+            "limits_config" (dict "ingestion_rate_mb" 16 "reject_old_samples_max_age" "168h")
+            "memberlist" (dict "join_members" (list "a:7946"))
+          -}}
+          {{- $override := dict
+            "auth_enabled" false
+            "limits_config" (dict "ingestion_rate_mb" 0 "reject_old_samples_max_age" "")
+            "memberlist" (dict "join_members" (list))
+          -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: zero-values-result
+          data:
+            merged:
+              {{- toYaml $merged | nindent 4 }}
+    asserts:
+      - equal:
+          path: data.merged.auth_enabled
+          value: false
+      - equal:
+          path: data.merged.limits_config.ingestion_rate_mb
+          value: 0
+      - equal:
+          path: data.merged.limits_config.reject_old_samples_max_age
+          value: ""
+      - equal:
+          path: data.merged.memberlist.join_members
+          value: []
+
+  - it: handles null values in overrides without panicking by removing the inherited key
+    set:
+      extraObjects:
+        - |
+          {{- $base := dict "server" (dict "log_level" "info" "http_listen_port" 3100) -}}
+          {{- $override := fromYaml "server:\n  log_level: null\n" -}}
+          {{- $merged := include "loki.config.merge" (dict "base" $base "override" $override) | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: null-merge-result
+          data:
+            has_log_level: {{ hasKey $merged.server "log_level" | quote }}
+            port: {{ $merged.server.http_listen_port }}
+    asserts:
+      - equal:
+          path: data.has_log_level
+          value: "false"
+      - equal:
+          path: data.port
+          value: 3100
+
+  - it: copies inputs so one role override never mutates shared values or sibling roles
+    set:
+      extraObjects:
+        - |
+          {{- $shared := dict "server" (dict "http_listen_port" 3100 "grpc_listen_port" 9095 "log_level" "info") "memberlist" (dict "bind_port" 7946) -}}
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" $shared
+            "configStorage" (dict "kind" "ConfigMap" "name" "")
+            "distributor" (dict "config" (dict "server" (dict "log_level" "debug")))
+            "querier" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- $dist := include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") | fromYaml -}}
+          {{- $querier := include "loki.config.render" (dict "ctx" $ctx "roleId" "querier") | fromYaml -}}
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: isolation-result
+          data:
+            shared_after: {{ $shared.server.log_level }}
+            dist_level: {{ (fromYaml $dist.fileBytes).server.log_level }}
+            querier_level: {{ (fromYaml $querier.fileBytes).server.log_level }}
+            dist_name: {{ $dist.reference.name }}
+            querier_name: {{ $querier.reference.name }}
+    asserts:
+      - equal:
+          path: data.shared_after
+          value: info
+      - equal:
+          path: data.dist_level
+          value: debug
+      - equal:
+          path: data.querier_level
+          value: info
+      - equal:
+          path: data.dist_name
+          value: loki-distributor
+      - equal:
+          path: data.querier_name
+          value: loki
+
+  - it: rejects invalid YAML produced during tpl instead of accepting an Error map
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "Distributed"
+            "config" (dict "bad" "{{ printf \"%c\\n[unclosed\" 39 }}")
+            "distributor" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.render" (dict "ctx" $ctx "roleId" "distributor") -}}
+    asserts:
+      - failedTemplate:
+          errorPattern: "role distributor: rendered configuration is not a valid YAML map:"
+
+  - it: emits deduplicated shared and role-specific Secrets
+    set:
+      extraObjects:
+        - |
+          {{- $vals := dict
+            "deploymentMode" "SimpleScalable"
+            "loki" (dict "image" (dict "tag" "3.7.11"))
+            "config" (dict "server" (dict "http_listen_port" 3100 "grpc_listen_port" 9095) "memberlist" (dict "bind_port" 7946))
+            "configStorage" (dict "kind" "Secret" "name" "custom-loki")
+            "read" (dict "config" (dict "server" (dict "log_level" "debug")))
+            "write" (dict "config" (dict))
+            "backend" (dict "config" (dict))
+          -}}
+          {{- $ctx := dict "Release" .Release "Chart" .Chart "Template" .Template "Files" .Files "Capabilities" .Capabilities "Values" $vals -}}
+          {{- include "loki.config.emit" $ctx -}}
+    asserts:
+      - hasDocuments:
+          count: 2
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki
+        isKind:
+          of: Secret
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki-read
+        isKind:
+          of: Secret
+      - documentSelector:
+          path: metadata.name
+          value: custom-loki-read
+        equal:
+          path: metadata.labels["app.kubernetes.io/component"]
+          value: read

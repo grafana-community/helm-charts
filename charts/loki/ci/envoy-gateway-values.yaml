@@ -1,10 +1,10 @@
 ---
-loki:
-  commonConfig:
+config:
+  common:
     replication_factor: 1
   server:
     log_level: warn
-  schemaConfig:
+  schema_config:
     configs:
       # Write new data to external S3
       - from: "2026-06-23"  # Adjust this date as needed based on your retention period. Should be in the near future
@@ -14,11 +14,6 @@ loki:
         index:
           prefix: index_
           period: 24h
-  storage:
-    bucketNames:
-      chunks: chunks
-      ruler: ruler
-    type: s3
   storage_config:
     use_thanos_objstore: true
     object_store:
@@ -31,6 +26,7 @@ loki:
         bucket_lookup_type: path
   querier:
     multi_tenant_queries_enabled: true
+loki:
   tenants:
     - name: cluster1|cluster2|cluster3
       basicAuthUsername: grafana

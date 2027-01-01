@@ -1,0 +1,93 @@
+# $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
+suite: External configuration source contract
+values:
+  - ../../ci/fixtures/native-s3.yaml
+templates:
+  - config.yaml
+  - distributor/workload.yaml
+  - querier/workload.yaml
+  - validate.yaml
+set:
+  deploymentMode: Distributed
+
+tests:
+  - it: inherits global existingConfig when component existingConfig is null and emits no generated objects
+    set:
+      existingConfig:
+        kind: Secret
+        name: ext-shared-secret
+        key: loki.yaml
+      distributor.existingConfig: null
+    asserts:
+      - template: config.yaml
+        hasDocuments:
+          count: 0
+      - template: distributor/workload.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            secret:
+              secretName: ext-shared-secret
+              items:
+                - key: loki.yaml
+                  path: config.yaml
+      - template: distributor/workload.yaml
+        notExists:
+          path: spec.template.metadata.annotations["checksum/config"]
+
+  - it: allows component existingConfig to override global existingConfig
+    set:
+      existingConfig:
+        kind: Secret
+        name: ext-shared-secret
+        key: loki.yaml
+      distributor.existingConfig:
+        kind: ConfigMap
+        name: ext-dist-cm
+        key: dist.yaml
+    asserts:
+      - template: distributor/workload.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            configMap:
+              name: ext-dist-cm
+              items:
+                - key: dist.yaml
+                  path: config.yaml
+      - template: querier/workload.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            secret:
+              secretName: ext-shared-secret
+              items:
+                - key: loki.yaml
+                  path: config.yaml
+
+  - it: rejects empty map as component existingConfig reset syntax
+    template: validate.yaml
+    set:
+      existingConfig:
+        kind: ConfigMap
+        name: ext-all
+        key: config.yaml
+      distributor.existingConfig: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "existingConfig"
+
+  - it: rejects boolean false as component existingConfig reset syntax
+    template: validate.yaml
+    set:
+      existingConfig:
+        kind: ConfigMap
+        name: ext-all
+        key: config.yaml
+      distributor.existingConfig: false
+    asserts:
+      - failedTemplate:
+          errorPattern: "existingConfig"

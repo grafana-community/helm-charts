@@ -133,6 +133,63 @@ See the [changelog](https://grafana-community.github.io/helm-charts/changelog/?c
 
 ---
 
+## Component configuration
+
+Loki application configuration uses a native top-level `config` map and optional per-role `<component>.config` override maps across all 27 Loki process roles (Monolithic, SimpleScalable, Distributed, dedicated ruler query path, Bloom, dataobj, logline, overrides-exporter, and table-manager).
+
+### Generated configuration
+
+- Top-level `config` holds shared native Loki configuration keys, including tuned chart defaults (`server`, `limits_config`, `memberlist`), in-cluster discovery addresses (`common.compactor_grpc_address`, `frontend`, `frontend_worker`, `storage_config.tsdb_shipper.index_gateway_client`, `memberlist.join_members`), `common.path_prefix: /var/loki`, `runtime_config.file`, and local ruler storage (`ruler.storage.type: local`, `ruler.storage.local.directory: '{{ .Values.sidecar.rules.folder }}'`). Supply native storage and `schema_config` explicitly (set `storage_config.use_thanos_objstore` explicitly when using S3 so configurations behave identically on Loki 3 and Loki 4). Users who want rules in object storage can override `config.ruler.storage` directly.
+- Each active role may set `<component>.config` with only the keys that differ from `config`. For conditional YAML blocks or loops, use top-level `extraConfig` and/or per-role `<component>.extraConfig` (raw YAML strings rendered with `tpl`, parsed, and merged in precedence order: `config` < `extraConfig` < `<component>.config` < `<component>.extraConfig`). Maps merge recursively; lists and explicit `false`, `0`, `""`, and `[]` replace inherited values; `null` removes an inherited key; empty maps preserve inherited keys. Note that `containerPort`, Service, and Route ports are read from `.Values.config` only; ports set through `extraConfig` or `<component>.config` are not picked up by Kubernetes workload/Service/Route templates.
+- `configStorage.kind` selects `ConfigMap` (default) or `Secret`. `configStorage.name` sets an optional literal base name (empty uses `loki.name`). Roles without overrides share `<base>`; roles with overrides receive `<base>-<roleId>`.
+- Container, Service, and gateway ports read `config.server.http_listen_port`, `config.server.grpc_listen_port`, and `config.memberlist.bind_port` directly. Setting `config.ui.enabled: true` appends `,ui` to `-target=` on UI-eligible workloads.
+- `loki.runtimeConfig` remains a separate reloadable ConfigMap (`/etc/loki/runtime-config/runtime-config.yaml`) and does not change the main `checksum/config` annotation.
+
+```yaml
+config:
+  server:
+    http_listen_port: 3100
+    grpc_listen_port: 9095
+    log_level: info
+
+distributor:
+  config:
+    server:
+      log_level: debug
+```
+
+### Memcached caches (`chunksCache` and `resultsCache`)
+
+`chunksCache` and `resultsCache` are disabled by default (`enabled: false`) and only configure the memcached workloads. When `chunksCache.enabled`, `chunksCache.l2.enabled`, or `resultsCache.enabled` is `true` (with `memcached.enabled: true`), the chart automatically wires the corresponding `memcached_client.addresses` in Loki's generated configuration (`chunk_store_config.chunk_cache_config`, `chunk_store_config.chunk_cache_config_l2`, and `query_range.results_cache.cache`). Any value set in `config` wins, and all other cache client settings (such as `timeout`, `default_validity`, `consistent_hash`, or `query_range.cache_results`) belong in `config`:
+
+```yaml
+chunksCache:
+  enabled: true
+resultsCache:
+  enabled: true
+config:
+  chunk_store_config:
+    chunk_cache_config:
+      default_validity: 0s
+      memcached_client:
+        consistent_hash: true
+        timeout: 2000ms
+  query_range:
+    cache_results: true
+    results_cache:
+      cache:
+        default_validity: 12h
+        memcached_client:
+          consistent_hash: true
+          timeout: 500ms
+```
+
+### External configuration
+
+Set global `existingConfig` or per-role `<component>.existingConfig` (`kind`, `name`, `key`) to mount a separately managed ConfigMap or Secret instead of generating one. A `null` component `existingConfig` inherits the global reference. External roles project only `key` to `/etc/loki/config/config.yaml`, emit no synthetic `checksum/config`, and cannot set a non-empty `<component>.config` or `<component>.extraConfig`.
+
+See [`examples/configuration/`](./examples/configuration/) and [`docs/configuration-migration.md`](./docs/configuration-migration.md) for complete examples and upgrade instructions.
+
 ## StatefulSet immutability
 
 Most StatefulSet spec fields are immutable. Storage class, PVC size, access modes, `podManagementPolicy`, selector, and `serviceName` are install-time unless the recreate job below covers the change.
@@ -181,7 +238,7 @@ This chart emits `apiVersion: v1` and `kind: PersistentVolumeClaim` on each VCT.
 
 **Breaking** `values.schema.json` now rejects unknown keys at every level, not only at the top level. Previously a misspelled or misplaced nested key, for example `memcached.replicas` or `querier.persistance`, was silently ignored.
 
-Free-form values stay open. These are `global`, the raw Loki configuration sections under `loki`, the values of the `rollout_operator` subchart, labels, annotations, and Kubernetes objects such as probes, security contexts, resources and affinity.
+Free-form values stay open. These are `global`, top-level `config` and per-component `<component>.config` (raw native Loki configuration maps), the values of the `rollout_operator` subchart, labels, annotations, and Kubernetes objects such as probes, security contexts, resources and affinity.
 
 Who is affected: every installation whose values contain a key that is not listed in `values.yaml`. `helm install`, `helm upgrade`, `helm template` and `helm lint` then fail with a message such as `at '/memcached': additional properties 'replicas' not allowed`.
 
@@ -201,6 +258,34 @@ How to proceed: run `helm template` with your values against the new version, an
 - With `networkPolicy.flavor: cilium` and the removed `networkPolicy.egressWorld.enabled` and `networkPolicy.egressKubeApiserver.enabled` values still set, `CiliumNetworkPolicy` resources were rendered. They are deleted on upgrade.
 
 The schema now rejects these keys. In both cases, remove these values as described in the 15.0.0 notes, and manage any Cilium rules outside this chart.
+
+**Breaking — Memcached caches (`chunksCache` and `resultsCache`) are now disabled by default (`enabled: false`).**
+
+> **Warning:** Upgrading from `22.x` without setting `chunksCache.enabled: true` / `resultsCache.enabled: true` will **delete the `chunks-cache` and `results-cache` StatefulSets and Services** and stop Loki from using memcached caching.
+
+- **Who is affected:** Every `22.x` deployment that relied on the default `chunksCache.enabled: true` or `resultsCache.enabled: true`.
+- **How to proceed:** To keep memcached caches on upgrade, explicitly enable them in your values file. When enabled, the chart automatically wires `memcached_client.addresses` in `config` (while any custom cache client settings such as `batch_size`, `parallelism`, `timeout`, `default_validity`, or `writeback_buffer` must be moved from the removed `chunksCache.*` / `resultsCache.*` keys into native `config.chunk_store_config` and `config.query_range.results_cache`):
+
+```yaml
+chunksCache:
+  enabled: true
+resultsCache:
+  enabled: true
+```
+
+**Breaking** The legacy Loki application-configuration pipeline (`loki.config`, `loki.structuredConfig`, `loki.storage`, `loki.schemaConfig`, `loki.commonConfig`, `loki.rulerConfig`, `loki.useTestSchema`, `loki.configStorageType`, `loki.configObjectName`, `loki.generatedConfigObjectName`, component `structuredConfig`, and other `loki.*` startup aliases) has been replaced by native top-level `config` / `extraConfig`, per-role `<component>.config` / `<component>.extraConfig`, `configStorage`, and `existingConfig`.
+
+Additional breaking value changes:
+
+- `loki.ui` split into native `config.ui.enabled` (which also appends `,ui` to `-target=` on eligible workloads) and gateway proxy control `gateway.ui.enabled`.
+- `loki.logline` moved to native `config.logline` (Loki 4.0+ only; the chart retains only the three workload mount/discovery flags and Loki `>=4.0.0-0` image checks).
+- `chunksCache` and `resultsCache` now only configure the memcached workloads and default to `enabled: false` (see the warning above); removed Loki client keys (`addresses`, `batchSize`, `parallelism`, `timeout`, `defaultValidity`, `writeback*`, `l2ChunkCacheHandoff`) belong in native `config` (`chunk_store_config`, `query_range.results_cache`).
+- `migrate.fromDistributed.*` and `tableManager.retention_*` were removed in favor of native `config.memberlist.join_members` and `config.table_manager.*`.
+- `loki.tenants`, `lokiCanary`, `singleBinary.replicas`, and `loki.runtimeConfig` retain their existing interfaces.
+
+**Who is affected:** Every user upgrading from `22.x` or earlier.
+
+**How to proceed:** Follow the step-by-step migration guide in [`docs/configuration-migration.md`](./docs/configuration-migration.md) to export your current effective configuration, map removed keys to native `config` / `extraConfig` or `existingConfig`, preserve StatefulSet and PVC identities, and validate the exported configuration with your target Loki binary before upgrading.
 
 ### From 22.1.x to 22.2.0 ([#1028](https://github.com/grafana-community/helm-charts/pull/1028))
 
@@ -240,7 +325,7 @@ The memberlist Service, used as the seed list for `memberlist.join_members`, now
 
 The unused `indexGateway.joinMemberlist` value has been removed.
 
-If you run custom NetworkPolicies that allow port 7946 only between pods labeled `app.kubernetes.io/part-of: memberlist`, also allow the components that listen in some setups: query-frontend and query-scheduler with `loki.query_scheduler.use_scheduler_ring`, index-gateway and the bloom components with `loki.index_gateway.mode: ring`, and every component with `loki.ui.enabled`.
+If you run custom NetworkPolicies that allow port 7946 only between pods labeled `app.kubernetes.io/part-of: memberlist`, also allow the components that listen in some setups: query-frontend and query-scheduler with `config.query_scheduler.use_scheduler_ring`, index-gateway and the bloom components with `config.index_gateway.mode: ring`, and every component with `config.ui.enabled`.
 
 ### From 19.x to 20.0.0
 

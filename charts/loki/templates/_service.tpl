@@ -43,11 +43,11 @@ spec:
   {{- end }}
   ports:
     - name: http-metrics
-      port: {{ .Values.loki.server.http_listen_port }}
+      port: {{ dig "server" "http_listen_port" 3100 .Values.config }}
       targetPort: http-metrics
       protocol: TCP
     - name: grpc
-      port: {{ .Values.loki.server.grpc_listen_port }}
+      port: {{ dig "server" "grpc_listen_port" 9095 .Values.config }}
       targetPort: grpc
       protocol: TCP
       {{- with (dig "appProtocol" "grpc" "" $component | default $component.service.appProtocol.grpc) }}
@@ -112,11 +112,11 @@ spec:
   {{- end }}
   ports:
     - name: http-metrics
-      port: {{ .Values.loki.server.http_listen_port }}
+      port: {{ dig "server" "http_listen_port" 3100 .Values.config }}
       targetPort: http-metrics
       protocol: TCP
     - name: grpc
-      port: {{ .Values.loki.server.grpc_listen_port }}
+      port: {{ dig "server" "grpc_listen_port" 9095 .Values.config }}
       targetPort: grpc
       protocol: TCP
       {{- with (dig "appProtocol" "grpc" "" $component | default $component.service.appProtocol.grpc) }}

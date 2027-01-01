@@ -1,36 +1,63 @@
 # $schema: https://raw.githubusercontent.com/helm-unittest/helm-unittest/refs/heads/main/schema/helm-testsuite.json
 suite: config object
+values:
+  - ../ci/fixtures/native-filesystem.yaml
 templates:
   - config.yaml
   - monolithic/workload.yaml
+  - validate.yaml
 set:
   deploymentMode: Monolithic
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
-  - it: generates a ConfigMap with the config under config.yaml by default
+  - it: generates a ConfigMap with the default base name and config.yaml key
     template: config.yaml
     asserts:
       - isKind:
           of: ConfigMap
+      - equal:
+          path: metadata.name
+          value: loki
       - exists:
           path: data["config.yaml"]
 
-  - it: generates nothing when generatedConfigObjectName is empty
+  - it: supports a custom literal base name via configStorage.name
+    set:
+      configStorage.name: my-custom-loki
+    asserts:
+      - template: config.yaml
+        equal:
+          path: metadata.name
+          value: my-custom-loki
+      - template: monolithic/workload.yaml
+        contains:
+          path: spec.template.spec.volumes
+          content:
+            name: config
+            configMap:
+              name: my-custom-loki
+              items:
+                - key: config.yaml
+                  path: config.yaml
+
+  - it: generates nothing when global existingConfig is set
     template: config.yaml
     set:
-      loki.generatedConfigObjectName: ""
+      existingConfig:
+        kind: ConfigMap
+        name: my-loki-config
+        key: custom.yaml
     asserts:
       - hasDocuments:
           count: 0
 
-  - it: mounts an existing ConfigMap named by configObjectName
+  - it: mounts an external ConfigMap and projects only the selected key to config.yaml
     template: monolithic/workload.yaml
     set:
-      loki.generatedConfigObjectName: ""
-      loki.configObjectName: my-loki-config
+      existingConfig:
+        kind: ConfigMap
+        name: my-loki-config
+        key: custom.yaml
     asserts:
       - contains:
           path: spec.template.spec.volumes
@@ -39,19 +66,33 @@ tests:
             configMap:
               name: my-loki-config
               items:
-                - key: config.yaml
+                - key: custom.yaml
                   path: config.yaml
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/config"]
 
-  - it: mounts an existing Secret when configStorageType is Secret
+  - it: mounts an external Secret and projects only the selected key to config.yaml
     template: monolithic/workload.yaml
     set:
-      loki.generatedConfigObjectName: ""
-      loki.configStorageType: Secret
-      loki.configObjectName: my-loki-config
+      existingConfig:
+        kind: Secret
+        name: my-loki-secret
+        key: loki.yaml
     asserts:
       - contains:
           path: spec.template.spec.volumes
           content:
             name: config
             secret:
-              secretName: my-loki-config
+              secretName: my-loki-secret
+              items:
+                - key: loki.yaml
+                  path: config.yaml
+
+  - it: rejects retired loki.configObjectName with a migration error
+    template: validate.yaml
+    set:
+      loki.configObjectName: my-old-config
+    asserts:
+      - failedTemplate:
+          errorPattern: "Removed legacy input `loki.configObjectName`"

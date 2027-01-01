@@ -3,10 +3,6 @@ templates:
   - templates/querier/pdb.yaml
 set:
   deploymentMode: Distributed
-  loki.storage.type: gcs
-  loki.storage.bucketNames.chunks: test
-  loki.storage.bucketNames.ruler: test
-  loki.storage.bucketNames.admin: test
   querier.podDisruptionBudget.enabled: true
   querier.maxUnavailable: 1
 tests:

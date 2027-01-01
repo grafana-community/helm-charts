@@ -3,11 +3,10 @@ suite: single-binary statefulset
 templates:
   - monolithic/workload.yaml
   - config.yaml
+values:
+  - ../../ci/fixtures/native-filesystem.yaml
 set:
   deploymentMode: SingleBinary
-  loki.useTestSchema: true
-  loki.storage.bucketNames.chunks: chunks
-  loki.storage.bucketNames.ruler: ruler
 
 tests:
   - it: should not render when deploymentMode is not single binary
@@ -57,7 +56,7 @@ tests:
           value: 1
         template: monolithic/workload.yaml
 
-  - it: should set replicas from singleBinary.replicas when using object storage and replicas is greater than 1
+  - it: should set positive replicas directly without storage-derived clamping
     set:
       singleBinary.replicas: 3
     asserts:

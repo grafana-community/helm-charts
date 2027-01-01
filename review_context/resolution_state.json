@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-16",
+  "target": "loki-component-configuration.md",
+  "original_reviewed_sha256": "637d67d7c6022609cd953d4645b6907ef5955bb3c87dce303ac5eeead68053dc",
+  "revised_sha256": "eccdec6bdda685273ebec8ecffccda4a3bfc55027f33d62dd8c97a710be8672d",
+  "original_snapshot": "review_context/loki-component-configuration.reviewed.md",
+  "accepted_proposal_snapshot": "review_context/goldfish_review_report.proposed.md",
+  "accepted_major_ids": [
+    "M-01",
+    "M-02",
+    "M-03",
+    "M-04",
+    "M-05",
+    "M-06",
+    "M-07",
+    "M-08",
+    "M-09",
+    "M-10",
+    "M-11"
+  ],
+  "accepted": 11,
+  "contested": 0,
+  "escalated": 0,
+  "declined": 0,
+  "nits_outside_scope": [
+    "N-01",
+    "N-02",
+    "N-03",
+    "N-04"
+  ],
+  "independent_reaudit": "not run",
+  "implementation_started": false,
+  "committed": false,
+  "file_inventory_count": 158
+}

@@ -1,4 +1,3 @@
-{{- $isDistributed := eq (include "loki.deployment.isDistributed" .) "true" -}}
-{{- if $isDistributed }}
+{{- if eq (include "loki.components.isActive" (dict "ctx" . "roleId" "bloom-builder")) "true" }}
 {{- include "loki.component" (dict "ctx" . "component" .Values.bloomBuilder "target" "bloom-builder" "memberlist" false) }}
 {{- end }}

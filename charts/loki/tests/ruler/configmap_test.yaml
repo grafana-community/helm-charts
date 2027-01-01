@@ -5,7 +5,6 @@ templates:
 
 set:
   deploymentMode: Distributed
-  loki.storage.type: s3
 
 tests:
   - it: should render one configmap for ruler.directories.fake and keep rule file content

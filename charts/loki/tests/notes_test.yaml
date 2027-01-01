@@ -3,11 +3,11 @@ suite: Loki NOTES
 templates:
   - NOTES.txt
 
+values:
+  - ../ci/fixtures/native-s3.yaml
 set:
   gateway.enabled: false
   deploymentMode: Monolithic
-  loki.storage.type: s3
-  loki.auth_enabled: false
 
 tests:
   - it: renders monolithic instructions without gateway
@@ -109,9 +109,12 @@ tests:
           pattern: "Loki has been configured with a gateway \\(envoy\\)"
         template: NOTES.txt
 
-  - it: renders multi-tenancy instructions when auth is enabled
+  - it: describes multi-tenancy without inspecting external config content
     set:
-      loki.auth_enabled: true
+      existingConfig:
+        kind: ConfigMap
+        name: external-loki
+        key: config.yaml
     asserts:
       - matchRegexRaw:
           pattern: "Multi-tenancy"
@@ -123,16 +126,15 @@ tests:
           pattern: "-H X-Scope-OrgId:foo"
         template: NOTES.txt
 
-  - it: omits tenant headers and multi-tenancy section when auth is disabled
+  - it: uses source-aware custom HTTP ports in direct service URLs
+    set:
+      config.server.http_listen_port: 3200
     asserts:
-      - notMatchRegexRaw:
-          pattern: "Multi-tenancy"
+      - matchRegexRaw:
+          pattern: "http://RELEASE-NAME-loki\\.NAMESPACE\\.svc\\.cluster\\.local:3200/loki/api/v1/push"
         template: NOTES.txt
-      - notMatchRegexRaw:
-          pattern: "X-Scope-OrgID"
-        template: NOTES.txt
-      - notMatchRegexRaw:
-          pattern: "-H X-Scope-OrgId:foo"
+      - matchRegexRaw:
+          pattern: "kubectl port-forward --namespace NAMESPACE svc/RELEASE-NAME-loki 3100:3200"
         template: NOTES.txt
 
   - it: renders distributed instructions without gateway

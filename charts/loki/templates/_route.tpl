@@ -129,7 +129,7 @@ Params:
   ctx         - chart root context ($)
   serviceName - fully qualified k8s service name
   paths       - list of URL path prefixes to match; rule is skipped when empty
-  port        - optional backend port; falls back to loki.server.http_listen_port
+  port        - optional backend port; falls back to config.server.http_listen_port
 */}}
 {{- define "loki.route.serviceRule" -}}
 {{- if .paths }}
@@ -137,7 +137,7 @@ Params:
     - group: ""
       kind: Service
       name: {{ .serviceName }}
-      port: {{ .port | default .ctx.Values.loki.server.http_listen_port }}
+      port: {{ .port | default (dig "server" "http_listen_port" 3100 .ctx.Values.config) }}
       weight: 1
   matches:
     {{- range .paths }}
