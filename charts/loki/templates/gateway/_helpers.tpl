@@ -46,26 +46,26 @@ priorityClassName: {{ $pcn }}
 {{- $schema := $ctx.Values.gateway.nginxConfig.schema -}}
 {{- $port := $ctx.Values.loki.server.http_listen_port | toString -}}
 {{- $host := include "loki.resourceName" (dict "ctx" $ctx "component" $target) -}}
-{{- $url := printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+{{- $url := printf "%s://%s.%s.svc.%s.:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- if eq (include "loki.deployment.isMonolithic" $ctx) "true" -}}
   {{- $host = include "loki.fullname" $ctx -}}
-  {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+  {{- $url = printf "%s://%s.%s.svc.%s.:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
 {{- else if eq (include "loki.deployment.isScalable" $ctx) "true" -}}
   {{- if eq $target "distributor" -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "write") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+    {{- $url = printf "%s://%s.%s.svc.%s.:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customWriteUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else if has $target (list "query-frontend" "querier") -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "read") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+    {{- $url = printf "%s://%s.%s.svc.%s.:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customReadUrl -}}
       {{- $url = . -}}
     {{- end -}}
   {{- else -}}
     {{- $host = include "loki.resourceName" (dict "ctx" $ctx "component" "backend") -}}
-    {{- $url = printf "%s://%s.%s.svc.%s:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
+    {{- $url = printf "%s://%s.%s.svc.%s.:%s" $schema $host $namespace $ctx.Values.global.clusterDomain $port -}}
     {{- with $ctx.Values.gateway.nginxConfig.customBackendUrl -}}
       {{- $url = . -}}
     {{- end -}}

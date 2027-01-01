@@ -93,7 +93,7 @@ tests:
       - template: logline-compactor/workload.yaml
         contains:
           path: spec.template.spec.containers[0].args
-          content: -logline-compaction.scheduler-address=http://RELEASE-NAME-loki-logline-scheduler.logging.svc.example.local:3200
+          content: -logline-compaction.scheduler-address=http://RELEASE-NAME-loki-logline-scheduler.logging.svc.example.local.:3200
 
   - it: is not a memberlist seed node
     set:
