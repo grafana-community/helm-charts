@@ -364,7 +364,7 @@ loki:
     {{- toYaml .Values.loki.extraMemberlistConfig | nindent 2}}
     {{- end }}
       join_members:
-        - {{ include "loki.memberlist" . }}.{{ include "loki.namespace" $ }}.svc.{{ .Values.global.clusterDomain }}
+        - {{ include "loki.memberlist" . }}.{{ include "loki.namespace" $ }}.svc.{{ .Values.global.clusterDomain }}.
         {{- with .Values.migrate.fromDistributed }}
         {{- if .enabled }}
         - {{ .memberlistService }}
